@@ -1,7 +1,9 @@
 // Home: greeting, profile readiness, upcoming dates, next steps and progress.
-import { $, el, daysUntil, shortDate, downloadCalendar, applicationEvent, toast } from './ui.js';
+import { $, el, daysUntil, shortDate, downloadCalendar, applicationEvent, toast, fillStateSelect } from './ui.js';
 import { getState, getResume, allOutreach, getOutreach } from './store.js';
 import { icon } from './icons.js';
+import { isPro } from './pro.js';
+import { openScoutFor } from './studio.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -42,7 +44,48 @@ function nextSteps() {
   return steps.slice(0, 5);
 }
 
+/** Local Scout on Home: a short form that runs the search on Discover. */
+function buildHomeScout() {
+  const box = $('home-scout');
+  if (!box || box.dataset.built) return;
+  box.dataset.built = '1';
+  const p = getState().profile;
+  const head = el('div', null, 'home-scout-head');
+  const title = el('h2', null, 'home-scout-title');
+  title.id = 'home-scout-title';
+  title.append(icon('target'), el('span', 'Find internships in your city'));
+  const badge = el('em', 'One free search a day', 'free-badge');
+  head.append(title, badge);
+  const lead = el('p', 'Local Scout searches hospitals, labs, local companies, nonprofits and city offices near you — on their own websites — and checks that every posting is still open.', 'home-scout-lead');
+  const form = el('form', null, 'home-scout-form');
+  const mk = (label, control) => {
+    const l = el('label', null, 'field');
+    l.append(el('span', label, 'field-label'), control);
+    return l;
+  };
+  const what = Object.assign(document.createElement('input'), { placeholder: 'e.g. marketing, medical devices', maxLength: 200, value: [p.major, p.interests].filter(Boolean).join(', ').slice(0, 200) });
+  const city = Object.assign(document.createElement('input'), { placeholder: 'City', maxLength: 80, value: p.city || '' });
+  const state = document.createElement('select');
+  fillStateSelect(state, 'State');
+  state.value = p.state || '';
+  const go = el('button', null, 'button gold');
+  go.type = 'submit';
+  go.append(icon('target'), el('span', 'Scout'));
+  form.append(mk('What kind of internship?', what), mk('City', city), mk('State', state), go);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (what.value.trim().length < 2) return toast('Say what kind of internship you want.');
+    if (!city.value.trim() || !state.value) return toast('Add your city and state.');
+    openScoutFor({ field: what.value.trim(), city: city.value.trim(), state: state.value }, { run: true });
+  });
+  box.append(head, lead, form);
+  const paint = () => (badge.hidden = isPro());
+  window.addEventListener('fieldwork:plan', paint);
+  paint();
+}
+
 export function renderHome() {
+  buildHomeScout();
   const { profile, saved, applications } = getState();
   $('home-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   $('home-hello').textContent = greeting(profile.name);

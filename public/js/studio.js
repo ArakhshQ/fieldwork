@@ -1080,24 +1080,32 @@ const freeUsedToday = () => {
   }
 };
 
-/** Open Local Scout with a search filled in from Discover. */
-export function openScoutFor(wishes) {
+/**
+ * Run Local Scout on the Discover page with these wishes, e.g. from Home.
+ * With run: true the search starts as soon as Discover opens.
+ */
+export function openScoutFor(wishes, { run = false } = {}) {
   try {
-    sessionStorage.setItem(SCOUT_HANDOFF, JSON.stringify(wishes));
+    sessionStorage.setItem(SCOUT_HANDOFF, JSON.stringify({ wishes, run }));
   } catch {
     /* storage blocked */
   }
-  location.hash = '#ai/local';
+  if (location.hash.startsWith('#discover')) window.dispatchEvent(new Event('fieldwork:scout-handoff'));
+  else location.hash = '#discover';
+}
+/** The pending handoff, if any (read once). */
+export function takeScoutHandoff() {
+  try {
+    const h = JSON.parse(sessionStorage.getItem(SCOUT_HANDOFF) || 'null');
+    sessionStorage.removeItem(SCOUT_HANDOFF);
+    return h;
+  } catch {
+    return null;
+  }
 }
 function scoutHandoff() {
-  let w = null;
-  try {
-    w = JSON.parse(sessionStorage.getItem(SCOUT_HANDOFF) || 'null');
-    sessionStorage.removeItem(SCOUT_HANDOFF);
-  } catch {
-    /* storage blocked */
-  }
-  if (w && scoutForm) scoutForm.fill(w);
+  const h = takeScoutHandoff();
+  if (h?.wishes && scoutForm) scoutForm.fill(h.wishes, { run: h.run });
 }
 
 function segmented(options, value, onPick) {
@@ -1127,12 +1135,24 @@ function toggle(label) {
 }
 
 function buildScout() {
-  const wrap = el('div', null, 'tool-body scout');
-  const form = el('form', null, 'tool-form card-surface scout-form');
+  const scout = createScout({ layout: 'tool' });
+  scoutForm = scout;
+  return scout.node;
+}
+
+/**
+ * A Local Scout search box with its results. layout 'tool' is the AI Studio
+ * page (form beside results); 'band' is the full-width version for Discover.
+ * Free visitors get the daily free search; Pro gets the full one.
+ */
+export function createScout({ layout = 'tool' } = {}) {
+  const band = layout === 'band';
+  const wrap = el(band ? 'section' : 'div', null, band ? 'scout-band' : 'tool-body scout');
+  const form = el('form', null, band ? 'scout-band-form' : 'tool-form card-surface scout-form');
   const p = getState().profile;
   const city = input({ placeholder: 'e.g. Cambridge', maxLength: 80, value: p.city || '', required: true });
   const state = el('select');
-  fillStateSelect(state, 'Choose a state');
+  fillStateSelect(state, band ? 'State' : 'Choose a state');
   state.value = p.state || '';
   let radius = 25;
   const radii = segmented(RADII.map((r) => [r, `${r} mi`]), 25, (v) => (radius = v));
@@ -1150,20 +1170,17 @@ function buildScout() {
   const remote = toggle('Remote roles are fine too');
   const avoid = input({ placeholder: 'Anything to skip? e.g. sales, unpaid, night shifts', maxLength: 200 });
 
-  const where = el('div', null, 'inline-fields');
-  where.append(field('City', city), field('State', state));
-  const prefs = el('div', null, 'inline-fields');
-  prefs.append(field('Year', year), field('When', season));
-  const switches = el('div', null, 'row-actions');
-  switches.append(paid.node, remote.node);
-  const go = button('Scout my area', 'target', 'button big');
+  const go = button('Scout my area', 'target', band ? 'button gold' : 'button big');
   go.type = 'submit';
   const note = el('p', '', 'fine scout-note');
+  const badge = el('em', '', 'free-badge');
   const paintNote = () => {
+    badge.hidden = isPro();
+    badge.textContent = 'One free search a day';
     if (!isPro()) {
       note.textContent = freeUsedToday()
         ? 'You’ve used today’s free search on this device. You get another tomorrow — or go Pro for full searches with fit ranking and places to email.'
-        : 'Free: one search a day, up to 8 postings, each checked on the employer’s page. Pro searches wider, ranks every posting by fit, and finds local places to email.';
+        : 'Free: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.';
       return;
     }
     const cost = creditCost('scout');
@@ -1172,22 +1189,48 @@ function buildScout() {
   };
   window.addEventListener('fieldwork:plan', paintNote);
   paintNote();
-  form.append(field('What kind of internship?', what), where, field('How far you’ll travel', radii.row), prefs, field('Hours', hoursSeg.row), switches, field('Skip', avoid), go, note);
 
-  const out = el('div', null, 'tool-result');
+  const switches = el('div', null, 'row-actions');
+  switches.append(paid.node, remote.node);
+  if (band) {
+    const head = el('div', null, 'scout-band-head');
+    const title = el('div');
+    const h = el('h2', null, 'scout-band-title');
+    h.append(icon('target'), el('span', 'Local Scout'));
+    title.append(h, el('p', 'Searches hospitals, labs, local companies, nonprofits and city offices around you — on their own websites — and opens every posting to check it’s still open.', 'scout-band-lead'));
+    head.append(title, badge);
+    const row = el('div', null, 'scout-band-row');
+    row.append(field('What kind of internship?', what), field('City', city), field('State', state), field('Distance', radii.row), go);
+    const more = el('details', null, 'scout-more');
+    more.append(el('summary', 'More options: year, season, hours, pay'));
+    const grid = el('div', null, 'scout-more-grid');
+    grid.append(field('Year', year), field('When', season), field('Hours', hoursSeg.row), field('Skip', avoid), switches);
+    more.append(grid);
+    form.append(row, more, note);
+    wrap.append(head);
+  } else {
+    const where = el('div', null, 'inline-fields');
+    where.append(field('City', city), field('State', state));
+    const prefs = el('div', null, 'inline-fields');
+    prefs.append(field('Year', year), field('When', season));
+    form.append(field('What kind of internship?', what), where, field('How far you’ll travel', radii.row), prefs, field('Hours', hoursSeg.row), switches, field('Skip', avoid), go, note);
+  }
+
+  const out = el('div', null, band ? 'scout-band-results' : 'tool-result');
   const last = loadScout();
-  if (last?.result) out.replaceChildren(...renderScout(last.result, last.wishes, last.at, () => form.requestSubmit()));
-  else out.append(emptyResult('target', 'Internships near you show up here', 'We search employers’ own websites around your city — hospitals, labs, local companies, nonprofits, city offices — then open every posting to make sure it’s real and still open.'));
-
-  scoutForm = {
-    fill(w) {
-      if (w.city) city.value = w.city;
-      if (w.state) state.value = w.state;
-      if (w.field) what.value = w.field;
-      if (RADII.includes(Number(w.radius))) radii.set(Number(w.radius));
-      what.focus();
-    },
-  };
+  if (last?.result && band) {
+    // Keep Discover tidy: earlier results are one click away.
+    const show = el('button', `Show your last Local Scout results (${last.wishes?.city || 'your area'}, ${shortDate(last.at)})`, 'link-button');
+    show.type = 'button';
+    show.addEventListener('click', () => out.replaceChildren(...renderScout(last.result, last.wishes, last.at, () => form.requestSubmit())));
+    out.append(show);
+  } else if (last?.result) out.replaceChildren(...renderScout(last.result, last.wishes, last.at, () => form.requestSubmit()));
+  else if (!band)
+    out.append(emptyResult('target', 'Internships near you show up here', 'We search employers’ own websites around your city — hospitals, labs, local companies, nonprofits, city offices — then open every posting to make sure it’s real and still open.'));
+  // Another Local Scout box (Studio or Discover) finished a search: show it here too.
+  window.addEventListener('fieldwork:scout-results', (e) => {
+    if (e.detail?.from !== wrap && e.detail?.saved) out.replaceChildren(...renderScout(e.detail.saved.result, e.detail.saved.wishes, e.detail.saved.at, () => form.requestSubmit()));
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1228,9 +1271,10 @@ function buildScout() {
           }
         }
         const result = { postings: done.postings || [], contacts: done.contacts || [], stats: done.stats || {}, refunded: !!done.refunded, lite: !!done.lite };
-        const at = new Date().toISOString();
-        saveScout({ wishes, result, at });
-        out.replaceChildren(...renderScout(result, wishes, at, () => form.requestSubmit()));
+        const saved = { wishes, result, at: new Date().toISOString() };
+        saveScout(saved);
+        out.replaceChildren(...renderScout(result, wishes, saved.at, () => form.requestSubmit()));
+        window.dispatchEvent(new CustomEvent('fieldwork:scout-results', { detail: { from: wrap, saved } }));
         if (result.postings.length) celebrate();
       } catch (err) {
         out.replaceChildren(errorBox(err.message));
@@ -1240,7 +1284,22 @@ function buildScout() {
     });
   });
   wrap.append(form, out);
-  return wrap;
+
+  return {
+    node: wrap,
+    /** Fill the search; with run, start it right away. */
+    fill(w = {}, { run = false } = {}) {
+      if (w.city) city.value = w.city;
+      if (w.state) state.value = w.state;
+      if (w.field) what.value = w.field;
+      if (RADII.includes(Number(w.radius))) radii.set(Number(w.radius));
+      if (run && city.value.trim() && state.value && what.value.trim().length >= 2) form.requestSubmit();
+      else (what.value.trim() ? city : what).focus();
+    },
+    scrollIntoView() {
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  };
 }
 
 function scoutProgress(w) {
