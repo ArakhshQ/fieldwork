@@ -45,13 +45,17 @@ The browser talks to Supabase directly with the publishable key. The CSP's `conn
 
 ## Fieldwork for Schools
 
-`/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $6,000 a year for up to 500 students; larger campuses get a quote), how a pilot runs, and a pilot request form. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
+`/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $6,000 a year for up to 500 students), a **Build your own plan** calculator (100 to 10,000 students, one- or two-year agreements with 10% off for two years, AI credit bundles of 10,000 credits a month for $2,000 a year or 50,000 for $9,500, and launch support for $750), how a pilot runs, and a request form. Prices live in `public/js/school-pricing.js`; a custom plan always costs more than the fixed plan of the same size, and the tests check every size keeps at least a 40% margin even if every credit is used. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
 
 Schools live in the database (`supabase/006_schools.sql`). To add one, run in the SQL Editor:
 
 ```sql
 select public.create_school('Dartmouth College', array['dartmouth.edu'], 'pilot', 'career.office@dartmouth.edu', '2027-06-30');
 -- plans: 'pilot' and 'department' (100 seats), 'campus' (pass seats as a 6th argument)
+-- custom plans (007_custom_plans.sql), with seats and the monthly pool from the quote:
+select public.create_custom_school('State University', array['state.edu'], 'career@state.edu', '2027-08-31', 1200, 48500);
+-- a credit bundle on any plan (negative to remove it when it ends):
+select public.add_school_credits('State University', 10000);
 ```
 
 - **Students** who sign in with an email at that domain (or a subdomain) join automatically, up to the seat count, and get Pro (`kind: 'school'` in `lib/pro.mjs`). Credits come from `consume_school_credits()`: up to 300 per student a month, inside the school's monthly pool (60 credits a seat for pilots, 80 for departments, 40 for campus plans).
@@ -102,7 +106,7 @@ Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once a
 
 Free search costs nothing per student: it reads our own internship and research catalogs. The one paid thing free visitors get is Scout Lite, capped at a few dollars a day in total. The live web search (Tavily) is Pro-only unless `FREE_WEB_SEARCH=on`. Undergraduates don't see PhD, master's or MBA-only internships.
 
-Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql` and `006_schools.sql` in order.
+Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql`, `006_schools.sql` and `007_custom_plans.sql` in order.
 
 ## Search flow
 

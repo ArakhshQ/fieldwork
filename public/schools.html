@@ -186,10 +186,80 @@
           </article>
         </div>
         <p class="sch-note">
-          Each student can use up to 300 AI credits a month — about three full Local Scout searches or twelve
-          application builds — drawn from the school’s shared monthly pool. Most students use far less, so the
+          Each of your students can use up to 300 AI credits a month — about three full Local Scout searches
+          or twelve application builds — drawn from your shared monthly pool. Most students use far less, so the
           pool goes further than it looks. Students who already pay for Pro keep their own plan.
         </p>
+        <div class="sch-bundles">
+          <h3>Need more AI credits?</h3>
+          <p>Add credits to any plan, including a custom one, for the whole year.</p>
+          <dl>
+            <div><dt>10,000 more credits a month</dt><dd>$2,000 a year</dd></div>
+            <div><dt>50,000 more credits a month</dt><dd>$9,500 a year</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="sch-custom" id="custom" aria-labelledby="custom-title">
+        <div class="sch-custom-intro">
+          <h2 id="custom-title">Build your own plan</h2>
+          <p class="sch-sub">
+            Choose exactly how many of your students to cover and what to add. The fixed plans above are the best
+            value for their size; a custom plan fits your campus, whatever its size.
+          </p>
+        </div>
+        <form class="sch-builder" id="sch-builder" novalidate>
+          <div class="sch-builder-controls">
+            <fieldset class="sch-students">
+              <legend>How many of your students?</legend>
+              <div class="sch-students-row">
+                <input type="range" id="cb-range" min="100" max="10000" step="50" value="1000" aria-label="Number of students" />
+                <input type="number" id="cb-number" min="100" max="10000" step="50" value="1000" aria-label="Number of students" />
+              </div>
+              <p class="fine">From 100 to 10,000 students. More than that? Tell us in the form below.</p>
+            </fieldset>
+
+            <fieldset class="sch-term">
+              <legend>Agreement</legend>
+              <label class="sch-choice"><input type="radio" name="years" value="1" checked /><span><strong>One year</strong> Renew each year</span></label>
+              <label class="sch-choice"><input type="radio" name="years" value="2" /><span><strong>Two years</strong> 10% off every year</span></label>
+            </fieldset>
+
+            <fieldset class="sch-addons">
+              <legend>Add-ons</legend>
+              <div class="sch-stepper">
+                <span><strong>10,000 more AI credits a month</strong> $2,000 a year each</span>
+                <div class="sch-step" data-for="small">
+                  <button type="button" data-step="-1" aria-label="Remove a 10,000-credit bundle">−</button>
+                  <output id="cb-small">0</output>
+                  <button type="button" data-step="1" aria-label="Add a 10,000-credit bundle">+</button>
+                </div>
+              </div>
+              <div class="sch-stepper">
+                <span><strong>50,000 more AI credits a month</strong> $9,500 a year each</span>
+                <div class="sch-step" data-for="large">
+                  <button type="button" data-step="-1" aria-label="Remove a 50,000-credit bundle">−</button>
+                  <output id="cb-large">0</output>
+                  <button type="button" data-step="1" aria-label="Add a 50,000-credit bundle">+</button>
+                </div>
+              </div>
+              <label class="sch-check">
+                <input type="checkbox" id="cb-launch" />
+                <span><strong>Launch support</strong> A live training session for your staff, launch emails ready to send to your students, and a mid-year results review with us. $750 a year.</span>
+              </label>
+            </fieldset>
+          </div>
+
+          <aside class="sch-quote" aria-live="polite">
+            <p class="sch-quote-label">Your plan</p>
+            <p class="sch-quote-price"><span id="cb-price">$12,000</span> a year</p>
+            <p class="fine" id="cb-total"></p>
+            <ul class="sch-quote-lines" id="cb-lines"></ul>
+            <p class="sch-quote-pool" id="cb-pool"></p>
+            <p class="fine">Includes Pro for your students, your dashboard, your campus board and your employer view.</p>
+            <button type="button" class="button gold" id="cb-request">Request this plan</button>
+          </aside>
+        </form>
       </section>
 
       <section class="sch-how" aria-labelledby="how-title">
