@@ -159,8 +159,8 @@ export async function proPost(path, payload) {
 }
 
 /** POST and read a server-sent event stream; onText gets each piece of text, onEvent every other update. */
-export async function proStream(path, payload, onText = () => {}, onEvent = () => {}) {
-  const res = await fetch(path, { method: 'POST', headers: await proHeaders(), body: JSON.stringify(payload) });
+export async function proStream(path, payload, onText = () => {}, onEvent = () => {}, extraHeaders = {}) {
+  const res = await fetch(path, { method: 'POST', headers: { ...(await proHeaders()), ...extraHeaders }, body: JSON.stringify(payload) });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     if (data.code === 'pro_required') upsell('This is a Pro tool');

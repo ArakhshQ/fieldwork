@@ -10,6 +10,7 @@ import { dataUrlFor } from './lib/datasets.mjs';
 import { createAi } from './lib/ai.mjs';
 import { createPro, CREDIT_COST } from './lib/pro.mjs';
 import { handlePro } from './lib/pro-routes.mjs';
+import { createScoutLite } from './lib/scout-lite.mjs';
 import { paddleConfig, verifyPaddleSignature, subscriptionRow, saveSubscription } from './lib/paddle.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -130,6 +131,7 @@ export function createApp({
   const checkoutHeaders = upgradeHeaders(env);
   const paddle = paddleConfig(env);
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
+  const scoutLite = createScoutLite({ env, clock });
 
   async function readBody(req, limit) {
     let raw = '';
@@ -222,6 +224,9 @@ export function createApp({
       });
     }
 
+    if (url.pathname === '/api/scout/lite' && req.method === 'POST')
+      return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
+
     if (url.pathname.startsWith('/api/pro/') && req.method === 'POST') {
       const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers });
       if (handled) return;
@@ -238,6 +243,7 @@ export function createApp({
         research: await research.info().catch(() => ({ programs: 0, labs: 0, generatedAt: null })),
         pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: paddle },
         freeWebSearch: env.FREE_WEB_SEARCH === 'on',
+        scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
       });
 
     if (req.method === 'POST' && url.pathname === '/api/search') {

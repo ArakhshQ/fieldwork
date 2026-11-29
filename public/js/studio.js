@@ -1058,6 +1058,27 @@ const upcomingSeasons = () => {
   return ['Any time', ...list];
 };
 let scoutForm = null;
+const FREE_DAY_KEY = 'fieldwork-free-scout-day';
+const todayKey = () => new Date().toISOString().slice(0, 10);
+function deviceId() {
+  try {
+    let id = localStorage.getItem('fieldwork-device');
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem('fieldwork-device', id);
+    }
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+const freeUsedToday = () => {
+  try {
+    return localStorage.getItem(FREE_DAY_KEY) === todayKey();
+  } catch {
+    return false;
+  }
+};
 
 /** Open Local Scout with a search filled in from Discover. */
 export function openScoutFor(wishes) {
@@ -1139,10 +1160,17 @@ function buildScout() {
   go.type = 'submit';
   const note = el('p', '', 'fine scout-note');
   const paintNote = () => {
+    if (!isPro()) {
+      note.textContent = freeUsedToday()
+        ? 'You’ve used today’s free search on this device. You get another tomorrow — or go Pro for full searches with fit ranking and places to email.'
+        : 'Free: one search a day, up to 8 postings, each checked on the employer’s page. Pro searches wider, ranks every posting by fit, and finds local places to email.';
+      return;
+    }
     const cost = creditCost('scout');
     const left = creditsLeft();
     note.textContent = `Takes 1–2 minutes.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.`;
   };
+  window.addEventListener('fieldwork:plan', paintNote);
   paintNote();
   form.append(field('What kind of internship?', what), where, field('How far you’ll travel', radii.row), prefs, field('Hours', hoursSeg.row), switches, field('Skip', avoid), go, note);
 
@@ -1165,7 +1193,11 @@ function buildScout() {
     e.preventDefault();
     if (!city.value.trim() || !state.value) return toast('Add your city and state.');
     if (what.value.trim().length < 2) return toast('Say what kind of internship you want.');
-    if (!(await ensurePro('Scout internships near you'))) return;
+    const full = isPro();
+    if (!full && freeUsedToday()) {
+      paintNote();
+      return toast('You’ve used today’s free search. Go Pro to search again now.');
+    }
     const wishes = {
       city: city.value.trim(),
       state: state.value,
@@ -1183,9 +1215,19 @@ function buildScout() {
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     await busy(go, 'Scouting…', async () => {
       try {
-        const done = await proStream('/api/pro/scout', { wishes, profile: profilePayload(), resume: getResume() }, undefined, (evt) => steps.set(evt.stage, evt.text));
-        if (!done) throw new Error('The search was cut off. Your credits were returned if nothing came back. Try again.');
-        const result = { postings: done.postings || [], contacts: done.contacts || [], stats: done.stats || {}, refunded: !!done.refunded };
+        const progress = (evt) => steps.set(evt.stage, evt.text);
+        const done = full
+          ? await proStream('/api/pro/scout', { wishes, profile: profilePayload(), resume: getResume() }, undefined, progress)
+          : await proStream('/api/scout/lite', { wishes }, undefined, progress, { 'X-Device-Id': deviceId() });
+        if (!done) throw new Error('The search was cut off. Try again.');
+        if (!full && !done.refunded) {
+          try {
+            localStorage.setItem(FREE_DAY_KEY, todayKey());
+          } catch {
+            /* storage blocked */
+          }
+        }
+        const result = { postings: done.postings || [], contacts: done.contacts || [], stats: done.stats || {}, refunded: !!done.refunded, lite: !!done.lite };
         const at = new Date().toISOString();
         saveScout({ wishes, result, at });
         out.replaceChildren(...renderScout(result, wishes, at, () => form.requestSubmit()));
@@ -1248,7 +1290,8 @@ function scoutCard(p, i) {
   const top = el('div', null, 'scout-top');
   const heading = el('div', null, 'scout-heading');
   heading.append(el('p', p.employer || 'Employer', 'scout-employer'), el('h3', p.title || 'Internship'));
-  top.append(heading, fitBadge(p.fit ?? 50));
+  top.append(heading);
+  if (typeof p.fit === 'number') top.append(fitBadge(p.fit));
   const chips = el('div', null, 'chip-row');
   if (p.status === 'open') chips.append(el('span', 'Checked: open', 'meta-chip ok'));
   if (p.distance != null) chips.append(el('span', p.distance <= 1 ? 'Under 1 mi' : `${p.distance} mi away`, 'meta-chip'));
@@ -1331,7 +1374,7 @@ function renderScout(result, wishes, at, rerun) {
     el('h2', n ? `${n} open internship${n === 1 ? '' : 's'} for you` : 'No open postings passed our checks'),
     el(
       'p',
-      `${result.stats?.found ?? 0} found on the web, ${result.stats?.checked ?? n} confirmed open on the employer’s own page · ${shortDate(at)}${result.refunded ? ' · your credits were returned' : ''}`,
+      `${result.stats?.found ?? 0} found on the web, ${result.stats?.checked ?? n} confirmed on the employer’s own page · ${shortDate(at)}${result.refunded ? (result.lite ? ' · your free search wasn’t used up' : ' · your credits were returned') : ''}${result.lite ? ' · free search, closest first' : ''}`,
       'fine',
     ),
   );
@@ -1351,6 +1394,17 @@ function renderScout(result, wishes, at, rerun) {
         'empty-line',
       ),
     );
+  }
+  if (result.lite) {
+    const up = el('div', null, 'lite-upsell card-surface');
+    up.append(
+      el('h3', 'Want the full search?'),
+      el('p', 'Pro looks at more than twice as many employers, ranks every posting by how well it fits you, tells you what to fix before applying, and finds local places that take interns without posting — with an intro email ready to send.', 'fine'),
+    );
+    const go = el('a', 'See Pro', 'button gold');
+    go.href = '#plans';
+    up.append(go);
+    nodes.push(up);
   }
   if (result.contacts?.length) {
     const box = el('div', null, 'contacts');

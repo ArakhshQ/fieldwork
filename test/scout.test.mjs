@@ -220,3 +220,48 @@ test('intro emails to local organizations are checked and cost email credits', a
   assert.equal(data.email.subject, 'Summer help?');
   assert.equal(data.remaining, CREDITS.preview - CREDIT_COST.email);
 });
+
+test('Scout Lite is a smaller search that sends no profile or résumé', () => {
+  const r = discoverRequest(WISHES, { name: 'Sam', school: 'Dartmouth' }, 'secret résumé', TODAY, { lite: true });
+  assert.equal(r.model, 'claude-sonnet-5-5');
+  assert.equal(r.tools[0].max_uses, 3);
+  assert(!r.user.includes('Dartmouth') && !r.user.includes('secret'));
+  assert(!r.system.includes('local organizations in the student'));
+  assert.equal(parseDiscovery(JSON.stringify(DISCOVERY), { lite: true }).contacts.length, 0);
+});
+
+test('free Local Scout: once a day per device, under a shared daily cap', async (t) => {
+  const start = async (env, discovery = DISCOVERY) => {
+    const { fetchImpl } = fakeWorld({ discovery });
+    const app = createApp({ env: { ANTHROPIC_API_KEY: 'k', TAVILY_API_KEY: 't', ...env }, fetchImpl, ai: createAi({ apiKey: 'k', fetchImpl }) });
+    await new Promise((r) => app.listen(0, '127.0.0.1', r));
+    t.after(() => new Promise((r) => app.close(r)));
+    return `http://127.0.0.1:${app.address().port}`;
+  };
+  const run = (base, device, wishes = { city: 'Cambridge', state: 'MA', field: 'biomedical engineering' }) =>
+    fetch(base + '/api/scout/lite', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(device ? { 'X-Device-Id': device } : {}) }, body: JSON.stringify({ wishes }) });
+  const events = async (res) => (await res.text()).split('\n\n').filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)));
+
+  const base = await start({});
+  assert.equal((await run(base, '')).status, 400, 'needs a device id');
+  assert.equal((await run(base, 'device-aaaaaaaaaaaa1', { city: 'Cambridge' })).status, 400, 'checked before anything is spent');
+  const first = (await events(await run(base, 'device-aaaaaaaaaaaa1'))).at(-1);
+  assert.equal(first.done, true);
+  assert.equal(first.lite, true);
+  assert.deepEqual(first.postings.map((p) => p.employer), ['Acme']);
+  assert.equal(first.postings[0].fit, undefined, 'no fit ranking in the free version');
+  const again = await run(base, 'device-aaaaaaaaaaaa1');
+  assert.equal(again.status, 429);
+  assert.equal((await again.json()).code, 'free_used');
+
+  const capped = await start({ FREE_SCOUTS_PER_DAY: '1' });
+  assert.equal((await run(capped, 'device-bbbbbbbbbbbb1')).status, 200);
+  const busy = await run(capped, 'device-cccccccccccc1');
+  assert.equal(busy.status, 429);
+  assert.equal((await busy.json()).code, 'free_busy');
+
+  const empty = await start({}, { postings: [], contacts: [] });
+  const none = (await events(await run(empty, 'device-dddddddddddd1'))).at(-1);
+  assert.equal(none.refunded, true);
+  assert.equal((await run(empty, 'device-dddddddddddd1')).status, 200, 'an empty search gives the free search back');
+});

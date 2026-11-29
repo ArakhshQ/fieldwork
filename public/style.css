@@ -926,3 +926,10 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
   .scout-facts { grid-template-columns: 1fr; }
   .scout-facts dd { margin-bottom: 6px; }
 }
+.free-badge { display: inline-block; padding: 1px 9px; border-radius: 999px; background: var(--emerald-50); color: var(--emerald-ink); font: 600 0.68rem/1.5 var(--sans); font-style: normal; letter-spacing: 0.04em; box-shadow: inset 0 0 0 1px rgba(29, 90, 64, 0.15); }
+.action-tile .free-badge, .tool-tile .free-badge { position: absolute; top: 18px; right: 18px; }
+.tool-tile.ink .free-badge { background: rgba(255, 255, 255, 0.12); color: #cfe9dc; box-shadow: none; }
+.web-more .button .free-badge { margin-left: 4px; }
+.lite-upsell { display: grid; gap: 8px; justify-items: start; background: linear-gradient(160deg, #1e2430, #2b3242); color: #e9e6df; box-shadow: 0 0 0 1px #3a4152, var(--shadow); }
+.lite-upsell h3 { color: #e3c88f; }
+.lite-upsell .fine { color: #c9c6be; }

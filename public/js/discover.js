@@ -440,6 +440,7 @@ function renderResults() {
     ? `Hospitals, labs, local companies and nonprofits often post only on their own sites. Local Scout searches them all${place ? ` around ${place}` : ''} and checks every posting is open.`
     : `None of the company job boards we track match. Local Scout searches employers’ own sites${place ? ` around ${place}` : ''} and checks every posting is open.`;
   $('web-more-button').querySelector('span:not(.icon)').textContent = place ? `Scout ${lastQuery.city || place}` : 'Scout my area';
+  $('web-more-badge').hidden = isPro();
 
   if (waiting) return; // keep the skeletons
   const prevIds = new Set([...cards.querySelectorAll('.card[data-id]')].map((c) => c.dataset.id));
