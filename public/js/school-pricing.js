@@ -17,7 +17,7 @@ export const BUNDLES = {
 export const LAUNCH_SUPPORT = 750; // a year
 export const TWO_YEAR_DISCOUNT = 0.1;
 export const CUSTOM_MIN = 100;
-export const CUSTOM_MAX = 10000;
+export const CUSTOM_MAX = 50000;
 
 // A platform fee, then a price for each student that drops as the plan grows.
 const BASE = 2000;
@@ -43,6 +43,21 @@ function graduated(n, rates) {
     prev = cap;
   }
   return total;
+}
+
+// The slider runs 0 to 1000 and grows faster toward the top, so small schools
+// can be set precisely and the largest campuses are still in reach.
+export const SLIDER_STEPS = 1000;
+export const niceStep = (n) => (n < 2000 ? 50 : n < 10000 ? 100 : 500);
+export function sliderToStudents(pos) {
+  const t = Math.min(1, Math.max(0, Number(pos) / SLIDER_STEPS));
+  const raw = CUSTOM_MIN * (CUSTOM_MAX / CUSTOM_MIN) ** t;
+  const step = niceStep(raw);
+  return Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, Math.round(raw / step) * step));
+}
+export function studentsToSlider(n) {
+  const v = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, Number(n) || CUSTOM_MIN));
+  return Math.round((Math.log(v / CUSTOM_MIN) / Math.log(CUSTOM_MAX / CUSTOM_MIN)) * SLIDER_STEPS);
 }
 
 const clampStudents = (n) => Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, Math.round(Number(n) / 50) * 50 || CUSTOM_MIN));

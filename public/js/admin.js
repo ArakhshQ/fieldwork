@@ -351,7 +351,7 @@ function contractEditor(existing = null, prefill = {}) {
   field('First staff admin email', 'staffEmail', 'email', { hint: 'Gets Campus office access and can add others.' });
   form.append(el('h3', 'The plan', 'adm-form-title'));
   const plan = field('Plan', 'plan', 'select', { options: [['pilot', 'Pilot (free, one semester)'], ['department', 'Department'], ['campus', 'Campus'], ['custom', 'Custom']] });
-  const students = field('Students (custom plans)', 'students', 'number', { hint: '100 to 10,000' });
+  const students = field('Students (custom plans)', 'students', 'number', { hint: '100 to 50,000' });
   const years = field('Agreement', 'years', 'select', { options: [['1', 'One year'], ['2', 'Two years (10% off)']] });
   const small = field('10,000-credit bundles', 'small', 'number');
   const large = field('50,000-credit bundles', 'large', 'number');
