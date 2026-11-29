@@ -55,6 +55,8 @@ const state = {
   accounts: false,
   // Google sign-in is switched on in Supabase.
   google: false,
+  // The student's school, when it has a Fieldwork plan: { id, name, role, active, endsOn }.
+  school: null,
 };
 
 const listeners = new Set();
@@ -79,6 +81,7 @@ export const setResume = (text) => write(RESUME_KEY, String(text || '').slice(0,
 /** Emails a student said they sent, by lab id, so follow-ups can build on them. */
 export const getOutreach = (id) => read(OUTREACH_KEY, {})[id] || null;
 export function setOutreach(id, entry) {
+  schoolTrack('email_sent');
   const all = read(OUTREACH_KEY, {});
   all[id] = { ...entry, at: new Date().toISOString() };
   const ids = Object.keys(all).sort((a, b) => (all[b].at || '').localeCompare(all[a].at || ''));
@@ -91,8 +94,10 @@ export const allOutreach = () => Object.values(read(OUTREACH_KEY, {}));
 export function markReplied(id, replied = true) {
   const all = read(OUTREACH_KEY, {});
   if (!all[id]) return;
-  if (replied) all[id].repliedAt = new Date().toISOString();
-  else delete all[id].repliedAt;
+  if (replied) {
+    all[id].repliedAt = new Date().toISOString();
+    schoolTrack('reply');
+  } else delete all[id].repliedAt;
   write(OUTREACH_KEY, all);
 }
 /** The signed-in student's session token, for Pro requests. */
@@ -102,6 +107,38 @@ export async function accessToken() {
   return data.session?.access_token || '';
 }
 export const isSaved = (id) => state.saved.some((s) => s.id === id);
+
+// ---- School activity ----------------------------------------------------------
+// Students at a school with a plan add to their school's anonymous totals. Only
+// counts and employer names are sent; the school never sees who did what.
+const EMPLOYER_KEY = 'fieldwork-employers';
+const counting = () => !!(db && state.user && state.school?.active && state.school.role === 'student');
+export function schoolTrack(kind) {
+  if (counting()) db.rpc('school_track', { p_kind: kind }).then(() => {}, () => {});
+}
+/** "Boston, MA" -> { city: 'Boston', state: 'MA' } */
+export function splitPlace(text) {
+  const m = String(text || '').match(/([A-Za-z .'-]{2,60}),\s*([A-Z]{2})\b/);
+  return m ? { city: m[1].trim(), state: m[2] } : { city: '', state: '' };
+}
+/** Note a local employer a student found, saved or applied to. */
+export function schoolEmployer(r, kind) {
+  const employer = String(r?.employer || r?.company || '').trim();
+  if (!counting() || employer.length < 2 || r?.remote) return;
+  const { city, state: st } = splitPlace(r.location);
+  db.rpc('school_track_employer', { p_employer: employer, p_city: city, p_state: st, p_kind: kind }).then(() => {}, () => {});
+}
+function rememberEmployer(r) {
+  const employer = r?.employer || r?.company;
+  if (!employer) return;
+  const all = read(EMPLOYER_KEY, {});
+  all[r.id] = { employer, location: r.location || '', remote: !!r.remote };
+  const ids = Object.keys(all);
+  for (const old of ids.slice(0, Math.max(0, ids.length - LIMIT))) delete all[old];
+  write(EMPLOYER_KEY, all);
+}
+/** The database client, for the campus board (null when accounts are off). */
+export const getDb = () => db;
 
 // ---- Cloud ---------------------------------------------------------------
 let db = null;
@@ -191,6 +228,16 @@ async function loadAccount(user) {
   state.applications = [...newApps, ...remoteApps].slice(0, LIMIT);
   state.profile = profile;
   write(KEYS.owner, user.id);
+  // A school plan, if this student's school has one (joins by email domain).
+  const school = await db.rpc('join_my_school').then((r) => r.data, () => null);
+  state.school = school && school.role ? school : null;
+  if (counting()) {
+    const day = new Date().toISOString().slice(0, 10);
+    if (read('fieldwork-school-visit', '') !== day) {
+      write('fieldwork-school-visit', day);
+      schoolTrack('visit');
+    }
+  }
   return newSaved.length + newApps.length;
 }
 
@@ -212,6 +259,7 @@ export async function initAccounts(config, { onMoved } = {}) {
     if (!first && user?.id === state.user?.id) return;
     first = false;
     state.user = user;
+    if (!user) state.school = null;
     if (!user && read(KEYS.owner, null)) {
       // A cached copy of an account whose session has ended: don't show it to
       // whoever is using this browser now.
@@ -259,11 +307,12 @@ export async function signOut() {
   if (db) await db.auth.signOut();
   // The data lives in the account now; don't leave a copy on a shared computer.
   state.user = null;
+  state.school = null;
   state.profile = {};
   state.saved = [];
   state.applications = [];
   emit();
-  for (const key of [...Object.values(KEYS), RESUME_KEY, OUTREACH_KEY]) localStorage.removeItem(key);
+  for (const key of [...Object.values(KEYS), RESUME_KEY, OUTREACH_KEY, EMPLOYER_KEY]) localStorage.removeItem(key);
 }
 
 // ---- Mutations -----------------------------------------------------------
@@ -280,6 +329,8 @@ export function toggleSave(r) {
   }
   const item = { ...r, savedAt: new Date().toISOString() };
   state.saved = [item, ...state.saved];
+  schoolTrack('saved');
+  if (r.kind === 'Internship' || r.employer) schoolEmployer(r, 'saved');
   emit();
   cloud('save', () => db.from('saved_opportunities').upsert(savedRow(item)));
   return true;
@@ -290,6 +341,7 @@ export function track(r) {
   if (state.applications.some((a) => a.id === r.id)) return 'exists';
   if (state.applications.length >= LIMIT) return 'full';
   const app = { id: r.id, title: r.title, url: r.url || '', status: 'Saved', deadline: '', notes: '' };
+  rememberEmployer(r);
   state.applications = [app, ...state.applications];
   emit();
   cloud('track', () => db.from('applications').upsert(appRow(app)));
@@ -299,6 +351,14 @@ export function track(r) {
 export function updateApplication(id, patch) {
   const app = state.applications.find((a) => a.id === id);
   if (!app) return;
+  const step = { Applied: 'applied', Interview: 'interview', Offer: 'offer' }[patch.status];
+  if (step && patch.status !== app.status) {
+    schoolTrack(step);
+    if (step === 'applied') {
+      const known = read(EMPLOYER_KEY, {})[id];
+      if (known) schoolEmployer(known, 'applied');
+    }
+  }
   Object.assign(app, patch);
   emit();
   cloud('update', () => db.from('applications').update(appRow(app)).eq('id', id));

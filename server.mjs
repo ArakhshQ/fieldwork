@@ -31,6 +31,7 @@ const ALIASES = {
   '/privacy': '/privacy.html',
   '/subscriptions': '/subscriptions.html',
   '/upgrade': '/upgrade.html',
+  '/schools': '/schools.html',
 };
 
 const equal = (a, b) => {
@@ -144,6 +145,70 @@ export function createApp({
 
   const supabaseUrl = supabaseOrigin(env.SUPABASE_URL);
   const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '';
+  // For Schools: where pilot requests go. SCHOOLS_CONTACT_EMAIL is shown on the
+  // page; requests are also saved to school_inquiries when the secret key is set.
+  const schoolsEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(env.SCHOOLS_CONTACT_EMAIL || '') ? env.SCHOOLS_CONTACT_EMAIL : null;
+  let inquiryDay = '';
+  let inquiries = 0;
+  async function schoolInquiry(req, res) {
+    const send = (status, body) => {
+      res.writeHead(status, { ...headers, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(body));
+    };
+    const origin = req.headers.origin;
+    if (origin) {
+      try {
+        if (new URL(origin).host !== req.headers.host) return send(403, { error: 'Cross-origin requests are not allowed.' });
+      } catch {
+        return send(403, { error: 'Cross-origin requests are not allowed.' });
+      }
+    }
+    if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(415, { error: 'Send JSON.' });
+    let input;
+    try {
+      let raw = '';
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 6000) return send(413, { error: 'That’s too long to send.' });
+      }
+      input = JSON.parse(raw || '{}');
+    } catch {
+      return send(400, { error: 'Send JSON.' });
+    }
+    const field = (k, n) => (typeof input?.[k] === 'string' ? input[k].trim().slice(0, n) : '');
+    const row = {
+      name: field('name', 100),
+      email: field('email', 200),
+      school: field('school', 160),
+      role: field('role', 100) || null,
+      students: field('students', 40) || null,
+      message: field('message', 2000) || null,
+    };
+    if (field('website', 200)) return send(200, { ok: true }); // filled in by bots only
+    if (row.name.length < 2 || row.school.length < 2) return send(400, { error: 'Add your name and your school.' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row.email)) return send(400, { error: 'Add a valid work email.' });
+    const day = new Date(clock()).toISOString().slice(0, 10);
+    if (day !== inquiryDay) (inquiryDay = day), (inquiries = 0);
+    if (++inquiries > 40) return send(429, { error: schoolsEmail ? `Too many requests today. Email us at ${schoolsEmail}.` : 'Too many requests today. Try again tomorrow.' });
+    let saved = false;
+    if (supabaseUrl && env.SUPABASE_SECRET_KEY) {
+      try {
+        const r = await fetchImpl(`${supabaseUrl}/rest/v1/school_inquiries`, {
+          method: 'POST',
+          headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify(row),
+          signal: AbortSignal.timeout(10000),
+        });
+        saved = r.ok;
+      } catch {
+        saved = false;
+      }
+    }
+    // Never lose a request: without the database it goes to the server log.
+    if (!saved) console.log('SCHOOL INQUIRY', JSON.stringify({ ...row, at: new Date(clock()).toISOString() }));
+    return send(200, { ok: true });
+  }
+
   // Which sign-in methods are switched on in Supabase (Authentication → Sign In /
   // Providers), so the Google button shows up by itself once Google is enabled.
   let providers = { at: 0, google: false };
@@ -236,8 +301,11 @@ export function createApp({
         plan: who?.plan || null,
         remaining: who && who.plan !== 'free' ? await pro.remaining(who) : null,
         costs: CREDIT_COST,
+        school: who?.school || null,
       });
     }
+
+    if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
 
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
@@ -258,6 +326,7 @@ export function createApp({
         research: await research.info().catch(() => ({ programs: 0, labs: 0, generatedAt: null })),
         pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: paddle },
         freeWebSearch: env.FREE_WEB_SEARCH === 'on',
+        schools: { email: schoolsEmail },
         scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
       });
 

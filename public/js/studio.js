@@ -2,7 +2,7 @@
 // builder, interview practice and recommendation letters. Every result is rendered as
 // text (never HTML), and each tool keeps its state while you move around.
 import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
-import { getState, getResume, setResume, track, updateApplication } from './store.js';
+import { getState, getResume, setResume, track, updateApplication, schoolTrack, schoolEmployer } from './store.js';
 import { signInDialog } from './profile.js';
 import { icon } from './icons.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
@@ -1298,6 +1298,10 @@ export function createScout({ layout = 'tool' } = {}) {
         const result = { postings: done.postings || [], contacts: done.contacts || [], stats: done.stats || {}, refunded: !!done.refunded, lite: !!done.lite };
         const saved = { wishes, result, at: new Date().toISOString() };
         saveScout(saved);
+        if (!result.refunded) {
+          schoolTrack('scout');
+          for (const p of result.postings) schoolEmployer(p, 'found');
+        }
         out.replaceChildren(...renderScout(result, wishes, saved.at, () => form.requestSubmit()));
         window.dispatchEvent(new CustomEvent('fieldwork:scout-results', { detail: { from: wrap, saved } }));
         if (result.postings.length) celebrate();

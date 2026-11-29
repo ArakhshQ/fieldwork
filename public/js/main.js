@@ -7,10 +7,11 @@ import { initProfile, renderProfile, renderAccountButton, signInDialog } from '.
 import { initPro, refreshStatus, planLabel } from './pro.js';
 import { renderHome } from './home.js';
 import { showStudio, resumePendingScout } from './studio.js';
+import { showCampus, paintCampusNav } from './campus.js';
 import { hydrateIcons } from './icons.js';
 
-const VIEWS = ['home', 'discover', 'saved', 'applications', 'ai', 'plans', 'profile'];
-const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', ai: 'AI Studio', plans: 'Plans', profile: 'Profile' };
+const VIEWS = ['home', 'discover', 'saved', 'applications', 'ai', 'campus', 'plans', 'profile'];
+const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
 let proReady = false;
 
 /** "#ai/resume" -> { view: 'ai', sub: 'resume' } */
@@ -29,6 +30,7 @@ function show() {
   document.title = view === 'home' ? 'Fieldwork · Research and internships for students' : `${TITLES[view]} · Fieldwork`;
   if (view === 'home') renderHome();
   if (view === 'ai') showStudio(sub);
+  if (view === 'campus') showCampus(sub);
   if ((view === 'plans' || view === 'ai') && proReady) refreshStatus();
 }
 
@@ -67,6 +69,7 @@ async function start() {
       who = id;
       window.dispatchEvent(new CustomEvent('fieldwork:account'));
     }
+    paintCampusNav();
     maybeNudge(st);
   });
 

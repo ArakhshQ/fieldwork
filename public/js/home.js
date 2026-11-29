@@ -4,6 +4,7 @@ import { getState, getResume, allOutreach, getOutreach } from './store.js';
 import { icon } from './icons.js';
 import { isPro } from './pro.js';
 import { openScoutFor } from './studio.js';
+import { paintCampusStrip } from './campus.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -90,6 +91,7 @@ function buildHomeScout() {
 
 export function renderHome() {
   buildHomeScout();
+  paintCampusStrip($('home-campus'));
   const { profile, saved, applications } = getState();
   $('home-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   $('home-hello').textContent = greeting(profile.name);
