@@ -107,3 +107,43 @@ test('the For Schools page is served', async (t) => {
   assert.equal(res.status, 200);
   assert.match(await res.text(), /Fieldwork for Schools/);
 });
+
+test('custom plans cost more than the fixed plan of the same size, and add-ons add up', async () => {
+  const { customQuote, fixedQuote, FIXED, BUNDLES } = await import('../public/js/school-pricing.js');
+  assert(customQuote({ students: 100 }).perYear > FIXED.department.price, 'custom 100 costs more than Department');
+  assert(customQuote({ students: 500 }).perYear > FIXED.campus.price, 'custom 500 costs more than Campus');
+  assert.equal(customQuote({ students: 1000 }).perYear, 12000);
+  // The price only grows with size, and the price per student drops.
+  let last = 0;
+  for (let n = 100; n <= 10000; n += 50) {
+    const q = customQuote({ students: n });
+    assert(q.perYear > last, `price grows at ${n}`);
+    last = q.perYear;
+  }
+  assert(customQuote({ students: 10000 }).perYear / 10000 < customQuote({ students: 1000 }).perYear / 1000);
+  // Out-of-range sizes snap into range.
+  assert.equal(customQuote({ students: 20 }).students, 100);
+  assert.equal(customQuote({ students: 99999 }).students, 10000);
+  // Add-ons and the two-year discount.
+  const q = customQuote({ students: 1000, small: 1, large: 1, launch: true, years: 2 });
+  assert.equal(q.perYear, Math.round((12000 + 2000 + 9500 + 750) * 0.9));
+  assert.equal(q.total, q.perYear * 2);
+  assert.equal(q.pool, customQuote({ students: 1000 }).pool + 60000);
+  assert.deepEqual(fixedQuote('campus', { small: 2 }), { perYear: 6000 + 2 * BUNDLES.small.price, pool: 20000 + 20000 });
+  // Even with every AI credit used every month, each size keeps a margin of at least 40%
+  // after a 5% + $0.50 payment fee (1 credit ≈ $0.01).
+  for (const n of [100, 250, 500, 1000, 2000, 3000, 5000, 10000]) {
+    const c = customQuote({ students: n });
+    const worst = c.perYear - (c.perYear * 0.05 + 0.5) - c.pool * 0.01 * 12;
+    assert(worst / c.perYear >= 0.4, `margin at ${n}: ${(worst / c.perYear).toFixed(2)}`);
+  }
+});
+
+test('the plan builder is on the For Schools page', async (t) => {
+  const { base } = await start(t);
+  const html = await fetch(base + '/schools').then((r) => r.text());
+  assert.match(html, /Build your own plan/);
+  assert.match(html, /50,000 more credits a month/);
+  const js = await fetch(base + '/js/school-pricing.js');
+  assert.equal(js.status, 200);
+});

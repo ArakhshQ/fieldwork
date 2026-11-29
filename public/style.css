@@ -1236,3 +1236,75 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 }
 
 .tabbar a[hidden] { display: none; }
+
+.sch-college { padding: clamp(40px, 6vw, 72px) 0; border-top: 1px solid var(--line); }
+.sch-college-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 32px; margin-top: 30px; }
+.sch-college-grid article { display: grid; gap: 8px; align-content: start; padding-top: 18px; border-top: 2px solid var(--gold); }
+.sch-college-grid p { margin: 0; color: var(--ink-2); line-height: 1.6; }
+.sch-college-grid .sch-cite { font-size: 0.82rem; color: var(--muted); }
+.sch-lead + .sch-lead { margin-top: 12px; color: var(--ink); font-weight: 500; }
+@media (max-width: 900px) { .sch-college-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .sch-college-grid { grid-template-columns: 1fr; } }
+
+/* For Schools: credit bundles and the plan builder */
+.sch-bundles { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 32px; align-items: center; margin-top: 24px; padding: 20px 24px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.sch-bundles h3 { margin: 0; font-size: 1.35rem; }
+.sch-bundles p { margin: 0; color: var(--ink-2); grid-column: 1; }
+.sch-bundles dl { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 6px; margin: 0; }
+.sch-bundles dl div { display: flex; justify-content: space-between; gap: 24px; }
+.sch-bundles dt { color: var(--ink-2); }
+.sch-bundles dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+
+.sch-custom { padding: clamp(40px, 6vw, 72px) 0; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+.sch-builder { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
+.sch-builder-controls { display: grid; gap: 18px; }
+.sch-builder fieldset { margin: 0; padding: 20px 22px; border: 0; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); display: grid; gap: 12px; }
+.sch-builder legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font: 600 1.3rem/1.2 var(--display); }
+.sch-builder legend + * { clear: both; }
+.sch-builder .fine { margin: 0; }
+.sch-students-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 16px; align-items: center; }
+.sch-students-row input[type='number'] { text-align: right; font-variant-numeric: tabular-nums; }
+.sch-students input[type='range'] { --fill: 50%; appearance: none; -webkit-appearance: none; width: 100%; height: 28px; background: transparent; padding: 0; border: 0; box-shadow: none; }
+.sch-students input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--gold) var(--fill), var(--pearl-2) var(--fill)); box-shadow: inset 0 0 0 1px var(--line); }
+.sch-students input[type='range']::-moz-range-track { height: 6px; border-radius: 999px; background: var(--pearl-2); }
+.sch-students input[type='range']::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--gold); }
+.sch-students input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--ink), var(--shadow); cursor: grab; }
+.sch-students input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--ink), var(--shadow); cursor: grab; }
+.sch-students input[type='range']:focus-visible { outline: none; }
+.sch-students input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--ink), 0 0 0 6px var(--sapphire-100); }
+.sch-term { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sch-term legend { grid-column: 1 / -1; }
+.sch-choice { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: var(--r); background: var(--bg); cursor: pointer; box-shadow: inset 0 0 0 1px transparent; }
+.sch-choice:has(input:checked) { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.sch-choice span, .sch-check span, .sch-stepper > span { display: grid; gap: 2px; color: var(--ink-2); font-size: 0.92rem; line-height: 1.45; }
+.sch-choice strong, .sch-check strong, .sch-stepper strong { color: var(--ink); font-size: 1rem; font-weight: 600; }
+.sch-choice input, .sch-check input { margin-top: 4px; }
+.sch-stepper { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sch-step { display: inline-flex; align-items: center; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--silver); }
+.sch-step button { width: 38px; height: 38px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.2rem; cursor: pointer; }
+.sch-step button:hover { background: var(--bg); }
+.sch-step output { min-width: 2ch; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sch-check { display: flex; gap: 10px; align-items: flex-start; padding-top: 6px; cursor: pointer; }
+
+.sch-quote { position: sticky; top: 24px; display: grid; gap: 10px; padding: 26px; border-radius: var(--r-xl); background: linear-gradient(160deg, #1e2430 0%, #2b3242 100%); color: #e9e6df; box-shadow: 0 0 0 1px #3a4152, var(--shadow-lift); }
+.sch-quote-label { margin: 0; color: #e3c88f; font-weight: 500; }
+.sch-quote-price { margin: 0; color: #c4c1b9; }
+.sch-quote-price span { font: 600 3rem/1 var(--display); color: #fff; margin-right: 6px; font-variant-numeric: lining-nums; }
+.sch-quote .fine { margin: 0; color: #b9b6ae; }
+.sch-quote-lines { list-style: none; margin: 6px 0 0; padding: 12px 0 0; border-top: 1px solid #3a4152; display: grid; gap: 8px; font-size: 0.92rem; }
+.sch-quote-lines li { display: flex; justify-content: space-between; gap: 16px; }
+.sch-quote-lines li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sch-quote-lines li.discount { color: #e3c88f; }
+.sch-quote-pool { margin: 0; padding-top: 10px; border-top: 1px solid #3a4152; font-size: 0.92rem; }
+.sch-quote .button { justify-content: center; margin-top: 6px; }
+
+@media (max-width: 900px) {
+  .sch-builder { grid-template-columns: 1fr; }
+  .sch-quote { position: static; }
+  .sch-bundles { grid-template-columns: 1fr; }
+  .sch-bundles dl { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 560px) {
+  .sch-term { grid-template-columns: 1fr; }
+  .sch-students-row { grid-template-columns: 1fr 96px; gap: 10px; }
+}
