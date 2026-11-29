@@ -45,7 +45,7 @@ The browser talks to Supabase directly with the publishable key. The CSP's `conn
 
 ## Fieldwork for Schools
 
-`/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $12 per student a year from 500 students), how a pilot runs, and a pilot request form. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
+`/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $6,000 a year for up to 500 students; larger campuses get a quote), how a pilot runs, and a pilot request form. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
 
 Schools live in the database (`supabase/006_schools.sql`). To add one, run in the SQL Editor:
 

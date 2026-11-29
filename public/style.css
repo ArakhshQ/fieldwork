@@ -1236,3 +1236,12 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 }
 
 .tabbar a[hidden] { display: none; }
+
+.sch-college { padding: clamp(40px, 6vw, 72px) 0; border-top: 1px solid var(--line); }
+.sch-college-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 32px; margin-top: 30px; }
+.sch-college-grid article { display: grid; gap: 8px; align-content: start; padding-top: 18px; border-top: 2px solid var(--gold); }
+.sch-college-grid p { margin: 0; color: var(--ink-2); line-height: 1.6; }
+.sch-college-grid .sch-cite { font-size: 0.82rem; color: var(--muted); }
+.sch-lead + .sch-lead { margin-top: 12px; color: var(--ink); font-weight: 500; }
+@media (max-width: 900px) { .sch-college-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .sch-college-grid { grid-template-columns: 1fr; } }
