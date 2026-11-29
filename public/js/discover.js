@@ -3,7 +3,7 @@ import { $, el, toast, fillStateSelect, stateAbbr, reducedMotion, closeOnBackdro
 import { getState } from './store.js';
 import { opportunityCard } from './cards.js';
 import { isPro, proHeaders } from './pro.js';
-import { openScoutFor } from './studio.js';
+import { createScout, takeScoutHandoff } from './studio.js';
 
 const TYPES = [
   ['all', 'research or internships'],
@@ -573,9 +573,25 @@ export function initDiscover() {
       runSearch();
     });
   $('use-profile').addEventListener('click', fillFromProfile);
+  // Local Scout lives on Discover too, between the search and the results.
+  const scout = createScout({ layout: 'band' });
+  $('discover-scout').append(scout.node);
+  const pickUpHandoff = () => {
+    if (!location.hash.startsWith('#discover')) return;
+    const h = takeScoutHandoff();
+    if (!h?.wishes) return;
+    setTimeout(() => {
+      scout.fill(h.wishes, { run: h.run });
+      scout.scrollIntoView();
+    }, 60);
+  };
+  window.addEventListener('hashchange', pickUpHandoff);
+  window.addEventListener('fieldwork:scout-handoff', pickUpHandoff);
+  pickUpHandoff();
   $('web-more-button').addEventListener('click', () => {
     if (!lastQuery) return;
-    openScoutFor({ city: lastQuery.city, state: lastQuery.state, field: lastQuery.q, radius: lastQuery.radius });
+    scout.fill({ city: lastQuery.city, state: lastQuery.state, field: lastQuery.q, radius: lastQuery.radius });
+    scout.scrollIntoView();
   });
 
   // More filters drawer
