@@ -53,6 +53,8 @@ const state = {
     .slice(0, LIMIT),
   user: null,
   accounts: false,
+  // Google sign-in is switched on in Supabase.
+  google: false,
 };
 
 const listeners = new Set();
@@ -202,6 +204,7 @@ export async function initAccounts(config, { onMoved } = {}) {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
   });
   state.accounts = true;
+  state.google = !!config.google;
 
   let first = true;
   const handle = async (session) => {
@@ -237,6 +240,12 @@ export async function initAccounts(config, { onMoved } = {}) {
   return db;
 }
 
+/** Sign in with a Google account. The page goes to Google and comes back signed in. */
+export async function signInWithGoogle() {
+  if (!db) throw new Error('Accounts are not available yet.');
+  const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
+  if (error) throw error;
+}
 export async function sendSignInLink(email) {
   if (!db) throw new Error('Accounts are not available yet.');
   const { error } = await db.auth.signInWithOtp({

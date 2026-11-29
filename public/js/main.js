@@ -1,12 +1,12 @@
-import { $, toast, closeOnBackdrop } from './ui.js';
+import { $, el, toast, closeOnBackdrop } from './ui.js';
 import { subscribe, getState, initAccounts, onSyncError } from './store.js';
 import { initDiscover, setSearchAvailability, presetType } from './discover.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
-import { initProfile, renderProfile, renderAccountButton } from './profile.js';
+import { initProfile, renderProfile, renderAccountButton, signInDialog } from './profile.js';
 import { initPro, refreshStatus, planLabel } from './pro.js';
 import { renderHome } from './home.js';
-import { showStudio } from './studio.js';
+import { showStudio, resumePendingScout } from './studio.js';
 import { hydrateIcons } from './icons.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'ai', 'plans', 'profile'];
@@ -59,6 +59,16 @@ async function start() {
   $('dialog-close').addEventListener('click', () => $('dialog').close());
   onSyncError(toast);
   subscribe(renderAll);
+  // Tell the page when someone signs in or out.
+  let who = null;
+  subscribe((st) => {
+    const id = st.user?.id || null;
+    if (id !== who) {
+      who = id;
+      window.dispatchEvent(new CustomEvent('fieldwork:account'));
+    }
+    maybeNudge(st);
+  });
 
   initDiscover();
   initSaved();
@@ -101,6 +111,35 @@ async function start() {
   }
   if (proReady && getState().user) refreshStatus();
   renderMe();
+  resumePendingScout();
+}
+
+// A gentle nudge, once: a guest with a few saved items is told signing in keeps them.
+const NUDGE_KEY = 'fieldwork-signin-nudged';
+function maybeNudge(st) {
+  if (!st.accounts || st.user || st.saved.length + st.applications.length < 3 || $('signin-nudge')) return;
+  try {
+    if (localStorage.getItem(NUDGE_KEY)) return;
+    localStorage.setItem(NUDGE_KEY, '1');
+  } catch {
+    return;
+  }
+  const box = el('aside', null, 'signin-nudge card-surface');
+  box.id = 'signin-nudge';
+  box.setAttribute('role', 'status');
+  const text = el('p', 'Your saved items live only in this browser. Sign in to keep them on every device — it’s free.');
+  const yes = el('button', 'Sign in', 'button small');
+  const no = el('button', 'Not now', 'button ghost small');
+  yes.type = no.type = 'button';
+  yes.addEventListener('click', () => {
+    box.remove();
+    signInDialog({ why: 'Keep your saved items and applications on every device. Anything saved in this browser moves into your account.' });
+  });
+  no.addEventListener('click', () => box.remove());
+  const actions = el('div', null, 'row-actions');
+  actions.append(yes, no);
+  box.append(text, actions);
+  document.body.append(box);
 }
 
 start();

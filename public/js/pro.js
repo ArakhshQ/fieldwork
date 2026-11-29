@@ -164,7 +164,7 @@ export async function proStream(path, payload, onText = () => {}, onEvent = () =
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     if (data.code === 'pro_required') upsell('This is a Pro tool');
-    throw new Error(data.error || 'Something went wrong. Try again.');
+    throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { code: data.code });
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

@@ -115,10 +115,15 @@ test('accounts config exposes only publishable values when configured', async (t
       SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
       SUPABASE_SECRET_KEY: 'sb_secret_never',
     },
+    fetchImpl: async (url, init) => {
+      assert.equal(String(url), 'https://abcd.supabase.co/auth/v1/settings');
+      assert.equal(init.headers.apikey, 'sb_publishable_test', 'asks with the publishable key only');
+      return new Response(JSON.stringify({ external: { email: true, google: true } }), { headers: { 'Content-Type': 'application/json' } });
+    },
   });
   const res = await fetch(base + '/api/config');
   const text = await res.text();
-  assert.deepEqual(JSON.parse(text).accounts, { url: 'https://abcd.supabase.co', key: 'sb_publishable_test' });
+  assert.deepEqual(JSON.parse(text).accounts, { url: 'https://abcd.supabase.co', key: 'sb_publishable_test', google: true });
   assert(!text.includes('sb_secret_never'));
   assert.match(res.headers.get('content-security-policy'), /connect-src 'self' https:\/\/abcd\.supabase\.co;/);
 });

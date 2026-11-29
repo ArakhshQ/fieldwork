@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createAi } from '../lib/ai.mjs';
 import { scoutWishes, parseDiscovery, checkPosting, checkContact, discoverRequest, runScout, BLOCKED } from '../lib/scout.mjs';
 import { createApp } from '../server.mjs';
-import { CREDITS, CREDIT_COST } from '../lib/pro.mjs';
+import { CREDITS, CREDIT_COST, createPro } from '../lib/pro.mjs';
 
 const json = (body) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) });
 const WISHES = scoutWishes({ city: 'Cambridge', state: 'MA', radius: 10, field: 'biomedical engineering', level: 'Junior', paidOnly: true });
@@ -230,38 +230,85 @@ test('Scout Lite is a smaller search that sends no profile or résumé', () => {
   assert.equal(parseDiscovery(JSON.stringify(DISCOVERY), { lite: true }).contacts.length, 0);
 });
 
-test('free Local Scout: once a day per device, under a shared daily cap', async (t) => {
+test('free Local Scout: needs sign-in, once a day per student, under a shared daily cap', async (t) => {
+  const CODES = 'student-aaaa1,student-bbbb1,student-cccc1,student-dddd1';
   const start = async (env, discovery = DISCOVERY) => {
     const { fetchImpl } = fakeWorld({ discovery });
-    const app = createApp({ env: { ANTHROPIC_API_KEY: 'k', TAVILY_API_KEY: 't', ...env }, fetchImpl, ai: createAi({ apiKey: 'k', fetchImpl }) });
+    const app = createApp({ env: { ANTHROPIC_API_KEY: 'k', TAVILY_API_KEY: 't', PRO_PREVIEW_CODES: CODES, ...env }, fetchImpl, ai: createAi({ apiKey: 'k', fetchImpl }) });
     await new Promise((r) => app.listen(0, '127.0.0.1', r));
     t.after(() => new Promise((r) => app.close(r)));
     return `http://127.0.0.1:${app.address().port}`;
   };
-  const run = (base, device, wishes = { city: 'Cambridge', state: 'MA', field: 'biomedical engineering' }) =>
-    fetch(base + '/api/scout/lite', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(device ? { 'X-Device-Id': device } : {}) }, body: JSON.stringify({ wishes }) });
+  // Preview codes stand in for signed-in students here.
+  const run = (base, code, wishes = { city: 'Cambridge', state: 'MA', field: 'biomedical engineering' }) =>
+    fetch(base + '/api/scout/lite', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Pro-Code': code } : {}) }, body: JSON.stringify({ wishes }) });
   const events = async (res) => (await res.text()).split('\n\n').filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)));
 
   const base = await start({});
-  assert.equal((await run(base, '')).status, 400, 'needs a device id');
-  assert.equal((await run(base, 'device-aaaaaaaaaaaa1', { city: 'Cambridge' })).status, 400, 'checked before anything is spent');
-  const first = (await events(await run(base, 'device-aaaaaaaaaaaa1'))).at(-1);
+  const guest = await run(base, '');
+  assert.equal(guest.status, 401, 'guests are asked to sign in');
+  assert.equal((await guest.json()).code, 'signin_required');
+  assert.equal((await run(base, 'student-aaaa1', { city: 'Cambridge' })).status, 400, 'checked before anything is spent');
+  const first = (await events(await run(base, 'student-aaaa1'))).at(-1);
   assert.equal(first.done, true);
   assert.equal(first.lite, true);
   assert.deepEqual(first.postings.map((p) => p.employer), ['Acme']);
   assert.equal(first.postings[0].fit, undefined, 'no fit ranking in the free version');
-  const again = await run(base, 'device-aaaaaaaaaaaa1');
+  const again = await run(base, 'student-aaaa1');
   assert.equal(again.status, 429);
   assert.equal((await again.json()).code, 'free_used');
 
   const capped = await start({ FREE_SCOUTS_PER_DAY: '1' });
-  assert.equal((await run(capped, 'device-bbbbbbbbbbbb1')).status, 200);
-  const busy = await run(capped, 'device-cccccccccccc1');
+  assert.equal((await run(capped, 'student-bbbb1')).status, 200);
+  const busy = await run(capped, 'student-cccc1');
   assert.equal(busy.status, 429);
   assert.equal((await busy.json()).code, 'free_busy');
 
   const empty = await start({}, { postings: [], contacts: [] });
-  const none = (await events(await run(empty, 'device-dddddddddddd1'))).at(-1);
+  const none = (await events(await run(empty, 'student-dddd1'))).at(-1);
   assert.equal(none.refunded, true);
-  assert.equal((await run(empty, 'device-dddddddddddd1')).status, 200, 'an empty search gives the free search back');
+  assert.equal((await run(empty, 'student-dddd1')).status, 200, 'an empty search gives the free search back');
+});
+
+test('free Local Scout keeps its daily count in Supabase when the secret key is set', async (t) => {
+  const { fetchImpl: world } = fakeWorld({ discovery: DISCOVERY });
+  const rpcs = [];
+  const used = new Set();
+  const fetchImpl = async (url, init = {}) => {
+    url = String(url);
+    if (!url.startsWith('https://db.test')) return world(url, init);
+    if (url.endsWith('/auth/v1/user')) {
+      const token = init.headers.Authorization.slice(7);
+      return token === 'good' ? json({ id: 'user-1' }) : new Response('{}', { status: 401 });
+    }
+    if (url.includes('/rest/v1/subscriptions')) return json([]);
+    const name = url.split('/rpc/')[1];
+    const body = JSON.parse(init.body);
+    rpcs.push([name, body]);
+    assert.equal(init.headers.Authorization, 'Bearer secret', 'only the server key can change counts');
+    if (name === 'claim_free_scout') {
+      if (used.has(body.p_user)) return json('used');
+      used.add(body.p_user);
+      return json('ok');
+    }
+    if (name === 'finish_free_scout') return new Response(null, { status: 204 });
+    throw new Error('unexpected ' + url);
+  };
+  const env = { ANTHROPIC_API_KEY: 'k', TAVILY_API_KEY: 't', SUPABASE_URL: 'https://db.test', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SECRET_KEY: 'secret' };
+  const app = createApp({ env, fetchImpl, pro: createPro({ env, fetchImpl }), ai: createAi({ apiKey: 'k', fetchImpl }) });
+  await new Promise((r) => app.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => app.close(r)));
+  const base = `http://127.0.0.1:${app.address().port}`;
+  const run = (token) =>
+    fetch(base + '/api/scout/lite', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ wishes: { city: 'Cambridge', state: 'MA', field: 'biomedical engineering' } }) });
+
+  assert.equal((await run('bad')).status, 401, 'an expired sign-in is asked to sign in again');
+  const ok = await run('good');
+  assert.equal(ok.status, 200);
+  await ok.text();
+  assert.deepEqual(rpcs.map((r) => r[0]), ['claim_free_scout', 'finish_free_scout']);
+  assert.equal(rpcs[0][1].p_user, 'user-1');
+  assert.equal(rpcs[1][1].p_keep, true);
+  assert(rpcs[1][1].p_cost > 0);
+  assert.equal((await run('good')).status, 429, 'the database remembers today’s search');
 });
