@@ -167,3 +167,17 @@ test('a missing catalog file means an empty, working search', async () => {
   assert.deepEqual(await empty.info(), { size: 0, generatedAt: null });
   assert.equal((await empty.search({ q: 'software' })).total, 0);
 });
+
+test('graduate-only roles are hidden from undergraduates', () => {
+  const catalog = {
+    jobs: [
+      { id: 'a', title: '2027 Summer Intern, PhD, Machine Learning', company: 'A', url: 'https://x.io/a', places: [{ city: 'Boston', state: 'MA' }], season: '' },
+      { id: 'b', title: 'MBA Summer Associate Intern', company: 'B', url: 'https://x.io/b', places: [{ city: 'Boston', state: 'MA' }], season: '' },
+      { id: 'c', title: 'Machine Learning Intern', company: 'C', url: 'https://x.io/c', places: [{ city: 'Boston', state: 'MA' }], season: '' },
+    ],
+  };
+  const ids = (p) => searchCatalog(catalog, p).results.map((r) => r.id);
+  assert.deepEqual(ids({ state: 'MA', level: 'Undergraduate' }), ['c']);
+  assert.equal(ids({ state: 'MA' }).length, 3, 'everyone else still sees them');
+  assert.equal(ids({ state: 'MA', level: 'PhD' }).length, 3);
+});

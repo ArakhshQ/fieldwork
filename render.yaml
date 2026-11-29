@@ -34,7 +34,7 @@ services:
       - key: SUPABASE_SECRET_KEY
         sync: false
       - key: AI_DAILY_BUDGET_USD
-        value: "5"
+        value: "25"
       - key: MAX_SEARCHES_PER_DAY
         value: "100"
       - key: MAX_CONCURRENT_SEARCHES

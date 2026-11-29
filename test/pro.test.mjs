@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { costOf, parseJsonObject, createAi } from '../lib/ai.mjs';
 import { findEmails, abstractFromIndex, gatherLab, writeBriefing, writeEmail } from '../lib/outreach.mjs';
-import { createPro, LIMITS } from '../lib/pro.mjs';
+import { createPro, CREDITS, CREDIT_COST } from '../lib/pro.mjs';
 import { verifyPaddleSignature, subscriptionRow, saveSubscription, paddleConfig } from '../lib/paddle.mjs';
 import { createApp } from '../server.mjs';
 import { createResearchCatalog } from '../lib/research.mjs';
@@ -132,7 +132,7 @@ test('briefings and emails mark fetched text as data and clamp what comes back',
   await assert.rejects(writeEmail(empty.ai, LAB, briefing, {}, ''), /empty draft/);
 });
 
-test('preview codes unlock Pro with monthly limits; a daily budget stops all spending', async () => {
+test('preview codes unlock Pro with monthly credits; a daily budget stops all spending', async () => {
   let now = Date.parse('2026-11-18T12:00:00Z');
   const pro = createPro({ env: { PRO_PREVIEW_CODES: 'short, preview-code-123', AI_DAILY_BUDGET_USD: '1' }, now: () => now });
   const req = (code) => ({ headers: { 'x-pro-code': code } });
@@ -140,9 +140,15 @@ test('preview codes unlock Pro with monthly limits; a daily budget stops all spe
   assert.equal(await pro.identify(req('wrong-code-999')), null);
   const who = await pro.identify(req('preview-code-123'));
   assert.equal(who.plan, 'preview');
-  for (let i = 0; i < LIMITS.preview.briefing; i++) assert.equal((await pro.consume(who, 'briefing')).ok, true);
-  assert.deepEqual(await pro.consume(who, 'briefing'), { ok: false, reason: 'limit', cap: LIMITS.preview.briefing });
-  assert.equal((await pro.remaining(who)).briefing, 0);
+  const scouts = Math.floor(CREDITS.preview / CREDIT_COST.scout);
+  for (let i = 0; i < scouts; i++) assert.equal((await pro.consume(who, 'scout')).ok, true);
+  assert.deepEqual(await pro.consume(who, 'scout'), { ok: false, reason: 'limit', cap: CREDITS.preview });
+  const left = CREDITS.preview - scouts * CREDIT_COST.scout;
+  assert.deepEqual(await pro.remaining(who), { credits: left, cap: CREDITS.preview });
+  assert.equal((await pro.consume(who, 'chat')).remaining, left - CREDIT_COST.chat, 'cheaper tools still fit');
+  await pro.refund(who, 'chat');
+  assert.equal((await pro.remaining(who)).credits, left, 'failed runs give credits back');
+  assert.deepEqual(await pro.consume(who, 'nope'), { ok: false, reason: 'limit', cap: 0 });
   now = Date.parse('2026-12-01T12:00:00Z');
   assert.equal((await pro.consume(who, 'briefing')).ok, true, 'new month resets');
   pro.record(1.5);
@@ -158,7 +164,7 @@ test('subscribers are checked with their own Supabase session', async () => {
     if (url.endsWith('/auth/v1/user')) return json({ id: 'u-1' });
     if (url.includes('/rest/v1/subscriptions'))
       return json([{ status: 'active', current_period_end: '2099-01-01T00:00:00Z' }]);
-    if (url.includes('/rpc/consume_ai_quota')) return json([{ allowed: true, remaining: 39 }]);
+    if (url.includes('/rpc/consume_ai_credits')) return json([{ allowed: true, remaining: 985 }]);
     throw new Error(url);
   };
   const pro = createPro({
@@ -167,7 +173,7 @@ test('subscribers are checked with their own Supabase session', async () => {
   });
   const who = await pro.identify({ headers: { authorization: 'Bearer user-jwt' } });
   assert.deepEqual(who, { kind: 'subscriber', id: 'u-1', plan: 'pro', token: 'user-jwt' });
-  assert.deepEqual(await pro.consume(who, 'briefing'), { ok: true, remaining: 39 });
+  assert.deepEqual(await pro.consume(who, 'briefing'), { ok: true, remaining: 985 });
   assert(seen.every(([, auth]) => auth === 'Bearer user-jwt'), 'never uses a server secret');
 
   const lapsed = createPro({
@@ -283,7 +289,7 @@ test('Pro endpoints: off without a key, 402 without Pro, work with a preview cod
   const data = await ok.json();
   assert.equal(data.briefing.summary, 'A lab.');
   assert.deepEqual(data.emails.map((e) => e.email), []);
-  assert.equal(data.remaining, LIMITS.preview.briefing - 1);
+  assert.equal(data.remaining, CREDITS.preview - CREDIT_COST.briefing);
   assert.equal(anthropicCalls[0].model, 'claude-opus-5-5');
   assert.deepEqual(anthropicCalls[0].output_config, { effort: 'medium' });
   assert(anthropicCalls[0].messages[0].content.includes('x'.repeat(6000)));
@@ -298,9 +304,7 @@ test('Pro endpoints: off without a key, 402 without Pro, work with a preview cod
 
   const status = await fetch(base + '/api/pro/status', { headers }).then((r) => r.json());
   assert.equal(status.plan, 'preview');
-  assert.equal(status.remaining.briefing, LIMITS.preview.briefing - 1);
-  assert.equal(status.remaining.email, LIMITS.preview.email - 1);
-  assert.equal(status.remaining.review, LIMITS.preview.review);
+  assert.deepEqual(status.remaining, { credits: CREDITS.preview - CREDIT_COST.briefing - CREDIT_COST.email, cap: CREDITS.preview });
 });
 
 test('Paddle webhook rejects bad signatures and saves good ones', async (t) => {

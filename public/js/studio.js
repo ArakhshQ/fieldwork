@@ -1,16 +1,17 @@
-// AI Studio: coach chat, résumé and essay review, application builder,
-// interview practice and recommendation letters. Every result is rendered as
+// AI Studio: Local Scout, coach chat, résumé and essay review, application
+// builder, interview practice and recommendation letters. Every result is rendered as
 // text (never HTML), and each tool keeps its state while you move around.
-import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink } from './ui.js';
+import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication } from './store.js';
 import { icon } from './icons.js';
-import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog } from './pro.js';
+import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
 
 const TOOLS = {
+  local: { title: 'Local Scout', blurb: 'Searches employers’ own sites in your city, opens every posting to check it’s still open, and ranks what fits you. Plus local places worth emailing directly.', icon: 'target', tone: 'sky', action: 'scout', build: buildScout, onShow: scoutHandoff },
   coach: { title: 'Coach', blurb: 'Ask anything about finding research or internships. Your coach knows your profile, your list and your dates.', icon: 'chat', tone: 'lilac', action: 'chat', build: buildCoach },
   resume: { title: 'Résumé review', blurb: 'A score, line-by-line fixes you can apply in one click, and tailoring for a specific listing.', icon: 'file', tone: 'sun', action: 'review', build: buildResume },
   essay: { title: 'Essay review', blurb: 'Feedback and edits for personal statements and short answers, in your own voice.', icon: 'pen', tone: 'violet', action: 'review', build: buildEssay },
-  application: { title: 'Application builder', blurb: 'Give it a listing. Get eligibility, the deadline, a checklist and drafted answers.', icon: 'checklist', tone: 'mint', action: 'application', build: buildApplication },
+  application: { title: 'Application builder', blurb: 'Give it a listing. Get eligibility, the deadline, a checklist and drafted answers.', icon: 'checklist', tone: 'mint', action: 'application', build: buildApplication, onShow: applicationHandoff },
   interview: { title: 'Interview practice', blurb: 'Five questions an interviewer for your role would really ask, with feedback on every answer.', icon: 'mic', tone: 'coral', action: 'interview', build: buildInterview },
   letter: { title: 'Recommendation letters', blurb: 'A respectful request email and a brag sheet that makes the letter easy to write.', icon: 'mail', tone: 'sky', action: 'letter', build: buildLetter },
 };
@@ -40,11 +41,21 @@ function paintPlanBar() {
 }
 
 function remainingChip(action) {
-  const r = proStatus().remaining;
-  return r && typeof r[action] === 'number' ? el('span', `${r[action]} left this month`, 'left-chip') : null;
+  const left = creditsLeft();
+  if (left === null) return null;
+  const cost = creditCost(action);
+  return el('span', `${left.toLocaleString()} credits left${cost ? ` · each use takes ${cost}` : ''}`, 'left-chip');
 }
 
+let currentTool = null;
+// Credits change after every use; keep the open tool's counter current.
+window.addEventListener('fieldwork:plan', () => {
+  const b = currentTool && built.get(currentTool);
+  if (b) b.chipSlot.replaceChildren(...[remainingChip(b.action)].filter(Boolean));
+});
+
 export function showStudio(sub) {
+  currentTool = TOOLS[sub] ? sub : null;
   paintPlanBar();
   const home = $('studio-home');
   const tool = $('studio-tool');
@@ -73,6 +84,7 @@ export function showStudio(sub) {
   const b = built.get(sub);
   b.chipSlot.replaceChildren(...[remainingChip(b.action)].filter(Boolean));
   tool.replaceChildren(b.wrap);
+  meta.onShow?.();
 }
 
 // ---- Small builders ------------------------------------------------------------------
@@ -548,11 +560,38 @@ const loadChecks = () => {
   }
 };
 
+const APP_HANDOFF = 'fieldwork-app-handoff';
+let appLink = null;
+/** Open the application builder on a listing from somewhere else in the app. */
+export function openApplicationFor(url) {
+  try {
+    sessionStorage.setItem(APP_HANDOFF, url);
+  } catch {
+    /* storage blocked */
+  }
+  location.hash = '#ai/application';
+}
+function applicationHandoff() {
+  let url = '';
+  try {
+    url = sessionStorage.getItem(APP_HANDOFF) || '';
+    sessionStorage.removeItem(APP_HANDOFF);
+  } catch {
+    /* storage blocked */
+  }
+  if (url && appLink) {
+    appLink.value = url;
+    appLink.focus();
+    toast('Listing added. Press “Build my application” when you’re ready.');
+  }
+}
+
 function buildApplication() {
   const wrap = el('div', null, 'tool-body stack-col');
   const form = el('div', null, 'tool-form card-surface app-form');
   const pick = targetSelect('Pick from your saved list');
   const link = input({ type: 'url', placeholder: 'https://… link to the listing' });
+  appLink = link;
   const pasteToggle = el('details', null, 'paste-toggle');
   pasteToggle.append(el('summary', 'Or paste the listing text'));
   const pasted = area({ rows: 6, maxLength: 40000, placeholder: 'Copy everything on the listing page and paste it here.' });
@@ -984,4 +1023,339 @@ function buildLetter() {
   });
   wrap.append(left, right);
   return wrap;
+}
+
+// ---- Local Scout --------------------------------------------------------------------------
+
+const SCOUT_KEY = 'fieldwork-scout';
+const SCOUT_HANDOFF = 'fieldwork-scout-handoff';
+const YEARS = ['First-year', 'Sophomore', 'Junior', 'Senior', 'Recent graduate', 'Master’s', 'PhD'];
+const RADII = [5, 10, 25, 50];
+const HOURS = [
+  ['either', 'Either'],
+  ['full-time', 'Full-time'],
+  ['part-time', 'Part-time'],
+];
+const loadScout = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SCOUT_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+const saveScout = (v) => {
+  try {
+    localStorage.setItem(SCOUT_KEY, JSON.stringify(v));
+  } catch {
+    /* storage full or blocked */
+  }
+};
+const upcomingSeasons = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = d.getMonth();
+  const list = m < 5 ? [`Summer ${y}`, `Fall ${y}`, `Spring ${y + 1}`, `Summer ${y + 1}`] : [`Spring ${y + 1}`, `Summer ${y + 1}`, `Fall ${y + 1}`];
+  return ['Any time', ...list];
+};
+let scoutForm = null;
+
+/** Open Local Scout with a search filled in from Discover. */
+export function openScoutFor(wishes) {
+  try {
+    sessionStorage.setItem(SCOUT_HANDOFF, JSON.stringify(wishes));
+  } catch {
+    /* storage blocked */
+  }
+  location.hash = '#ai/local';
+}
+function scoutHandoff() {
+  let w = null;
+  try {
+    w = JSON.parse(sessionStorage.getItem(SCOUT_HANDOFF) || 'null');
+    sessionStorage.removeItem(SCOUT_HANDOFF);
+  } catch {
+    /* storage blocked */
+  }
+  if (w && scoutForm) scoutForm.fill(w);
+}
+
+function segmented(options, value, onPick) {
+  const row = el('div', null, 'segmented');
+  row.setAttribute('role', 'radiogroup');
+  const buttons = options.map(([v, label]) => {
+    const b = el('button', label, 'seg');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => set(v));
+    row.append(b);
+    return [v, b];
+  });
+  const set = (v) => {
+    for (const [k, b] of buttons) b.setAttribute('aria-checked', String(k === v));
+    onPick(v);
+  };
+  set(value);
+  return { row, set };
+}
+
+function toggle(label) {
+  const l = el('label', null, 'switch');
+  const box = input({ type: 'checkbox' });
+  l.append(box, el('span', null, 'switch-track'), el('span', label));
+  return { node: l, box };
+}
+
+function buildScout() {
+  const wrap = el('div', null, 'tool-body scout');
+  const form = el('form', null, 'tool-form card-surface scout-form');
+  const p = getState().profile;
+  const city = input({ placeholder: 'e.g. Cambridge', maxLength: 80, value: p.city || '', required: true });
+  const state = el('select');
+  fillStateSelect(state, 'Choose a state');
+  state.value = p.state || '';
+  let radius = 25;
+  const radii = segmented(RADII.map((r) => [r, `${r} mi`]), 25, (v) => (radius = v));
+  const what = input({ placeholder: 'e.g. medical devices, marketing, data analysis', maxLength: 200, value: [p.major, p.interests].filter(Boolean).join(', ').slice(0, 200) });
+  const year = el('select');
+  year.append(Object.assign(el('option', 'Your year'), { value: '' }));
+  for (const y of YEARS) year.append(el('option', y));
+  if (p.level === 'PhD' || p.level === 'Master’s' || p.level === 'Recent graduate') year.value = p.level;
+  const season = el('select');
+  for (const s of upcomingSeasons()) season.append(Object.assign(el('option', s), { value: s === 'Any time' ? '' : s }));
+  let hours = 'either';
+  const hoursSeg = segmented(HOURS, 'either', (v) => (hours = v));
+  const paid = toggle('Paid only');
+  paid.box.checked = true;
+  const remote = toggle('Remote roles are fine too');
+  const avoid = input({ placeholder: 'Anything to skip? e.g. sales, unpaid, night shifts', maxLength: 200 });
+
+  const where = el('div', null, 'inline-fields');
+  where.append(field('City', city), field('State', state));
+  const prefs = el('div', null, 'inline-fields');
+  prefs.append(field('Year', year), field('When', season));
+  const switches = el('div', null, 'row-actions');
+  switches.append(paid.node, remote.node);
+  const go = button('Scout my area', 'target', 'button big');
+  go.type = 'submit';
+  const note = el('p', '', 'fine scout-note');
+  const paintNote = () => {
+    const cost = creditCost('scout');
+    const left = creditsLeft();
+    note.textContent = `Takes 1–2 minutes.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.`;
+  };
+  paintNote();
+  form.append(field('What kind of internship?', what), where, field('How far you’ll travel', radii.row), prefs, field('Hours', hoursSeg.row), switches, field('Skip', avoid), go, note);
+
+  const out = el('div', null, 'tool-result');
+  const last = loadScout();
+  if (last?.result) out.replaceChildren(...renderScout(last.result, last.wishes, last.at, () => form.requestSubmit()));
+  else out.append(emptyResult('target', 'Internships near you show up here', 'We search employers’ own websites around your city — hospitals, labs, local companies, nonprofits, city offices — then open every posting to make sure it’s real and still open.'));
+
+  scoutForm = {
+    fill(w) {
+      if (w.city) city.value = w.city;
+      if (w.state) state.value = w.state;
+      if (w.field) what.value = w.field;
+      if (RADII.includes(Number(w.radius))) radii.set(Number(w.radius));
+      what.focus();
+    },
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!city.value.trim() || !state.value) return toast('Add your city and state.');
+    if (what.value.trim().length < 2) return toast('Say what kind of internship you want.');
+    if (!(await ensurePro('Scout internships near you'))) return;
+    const wishes = {
+      city: city.value.trim(),
+      state: state.value,
+      radius,
+      field: what.value.trim(),
+      level: year.value,
+      season: season.value,
+      hours,
+      paidOnly: paid.box.checked,
+      remote: remote.box.checked,
+      avoid: avoid.value.trim(),
+    };
+    const steps = scoutProgress(wishes);
+    out.replaceChildren(steps.node);
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    await busy(go, 'Scouting…', async () => {
+      try {
+        const done = await proStream('/api/pro/scout', { wishes, profile: profilePayload(), resume: getResume() }, undefined, (evt) => steps.set(evt.stage, evt.text));
+        if (!done) throw new Error('The search was cut off. Your credits were returned if nothing came back. Try again.');
+        const result = { postings: done.postings || [], contacts: done.contacts || [], stats: done.stats || {}, refunded: !!done.refunded };
+        const at = new Date().toISOString();
+        saveScout({ wishes, result, at });
+        out.replaceChildren(...renderScout(result, wishes, at, () => form.requestSubmit()));
+        if (result.postings.length) celebrate();
+      } catch (err) {
+        out.replaceChildren(errorBox(err.message));
+      } finally {
+        paintNote();
+      }
+    });
+  });
+  wrap.append(form, out);
+  return wrap;
+}
+
+function scoutProgress(w) {
+  const node = el('div', null, 'scout-progress card-surface');
+  node.append(el('h3', `Scouting around ${w.city}`));
+  const list = el('ol', null, 'progress-steps');
+  const STEPS = [
+    ['search', 'Searching employers’ sites near you'],
+    ['read', 'Opening every posting to check it'],
+    ['rank', 'Ranking what fits you'],
+  ];
+  const items = new Map();
+  for (const [key, label] of STEPS) {
+    const li = el('li', null, 'step-item');
+    const text = el('span', label);
+    li.append(el('span', null, 'step-dot'), text);
+    list.append(li);
+    items.set(key, { li, text });
+  }
+  const detail = el('p', 'Starting…', 'fine');
+  node.append(list, detail);
+  const set = (stage, message) => {
+    let passed = true;
+    for (const [key] of STEPS) {
+      const it = items.get(key);
+      it.li.classList.toggle('now', key === stage);
+      if (key === stage) passed = false;
+      it.li.classList.toggle('done', passed && key !== stage);
+    }
+    if (message) detail.textContent = message;
+  };
+  set('search');
+  return { node, set };
+}
+
+function fitBadge(fit) {
+  const tone = fit >= 80 ? 'high' : fit >= 60 ? 'mid' : 'low';
+  const b = el('span', null, `fit-badge ${tone}`);
+  b.append(el('strong', String(fit)), el('small', 'fit'));
+  b.title = `Fit score ${fit} of 100`;
+  return b;
+}
+
+function scoutCard(p, i) {
+  const card = el('article', null, 'scout-card card-surface');
+  card.style.setProperty('--i', i);
+  const top = el('div', null, 'scout-top');
+  const heading = el('div', null, 'scout-heading');
+  heading.append(el('p', p.employer || 'Employer', 'scout-employer'), el('h3', p.title || 'Internship'));
+  top.append(heading, fitBadge(p.fit ?? 50));
+  const chips = el('div', null, 'chip-row');
+  if (p.status === 'open') chips.append(el('span', 'Checked: open', 'meta-chip ok'));
+  if (p.distance != null) chips.append(el('span', p.distance <= 1 ? 'Under 1 mi' : `${p.distance} mi away`, 'meta-chip'));
+  else if (p.location) chips.append(el('span', p.location, 'meta-chip'));
+  if (p.workplace) chips.append(el('span', p.workplace[0].toUpperCase() + p.workplace.slice(1), 'meta-chip'));
+  if (p.hours) chips.append(el('span', p.hours === 'part-time' ? 'Part-time' : 'Full-time', 'meta-chip'));
+  if (p.pay) chips.append(el('span', p.pay, 'meta-chip pay'));
+  const d = daysUntil(p.deadline);
+  if (p.deadline) chips.append(el('span', `Due ${shortDate(p.deadline + 'T12:00:00')}${d !== null ? ` · ${d} days` : ''}`, `meta-chip ${d !== null && d <= 14 ? 'hot' : ''}`));
+  card.append(top, chips);
+  if (p.why) card.append(el('p', p.why, 'scout-why'));
+  const facts = el('dl', null, 'scout-facts');
+  const fact = (k, v) => v && facts.append(el('dt', k), el('dd', v));
+  fact('Who can apply', p.eligibility);
+  fact('How to apply', p.howToApply);
+  fact('Starts', p.start);
+  fact('Before you apply', p.check);
+  if (facts.childElementCount) card.append(facts);
+  const actions = el('div', null, 'row-actions');
+  const apply = externalLink('Apply on their site', p.applyUrl || p.url);
+  apply.className = 'button';
+  const build = button('Build my application', 'checklist', 'button ghost');
+  build.addEventListener('click', () => openApplicationFor(p.applyUrl || p.url));
+  const add = button('Add to Applications', 'plus', 'button ghost');
+  add.addEventListener('click', () => {
+    const id = `scout:${(p.applyUrl || p.url).slice(0, 200)}`;
+    const r = track({ id, title: `${p.title} — ${p.employer}`.slice(0, 200), url: p.applyUrl || p.url });
+    if (r === 'full') return toast('Applications is full. Remove one first.');
+    updateApplication(id, { status: 'Preparing', ...(p.deadline ? { deadline: p.deadline } : {}), notes: [p.pay, p.location].filter(Boolean).join(' · ').slice(0, 300) });
+    add.disabled = true;
+    add.querySelector('span:last-child').textContent = 'Added';
+    toast(r === 'exists' ? 'Already in Applications.' : 'Added to Applications.');
+  });
+  actions.append(apply, build, add);
+  card.append(actions);
+  return card;
+}
+
+function contactCard(c, wishes) {
+  const card = el('article', null, 'contact-card');
+  const head = el('div', null, 'contact-head');
+  head.append(el('h4', c.name));
+  const site = externalLink('Website', c.url);
+  site.className = 'link-button';
+  head.append(site);
+  card.append(head);
+  if (c.why) card.append(el('p', c.why, 'fine'));
+  if (c.email) card.append(el('p', `Email on their site: ${c.email}`, 'contact-email'));
+  const draft = button('Draft an intro email', 'mail', 'button small ghost');
+  const box = el('div');
+  draft.addEventListener('click', async () => {
+    if (!(await ensurePro('Write to a local employer'))) return;
+    box.replaceChildren(loadingCard('Writing a short, specific note…'));
+    await busy(draft, 'Writing…', async () => {
+      try {
+        const { email } = await proPost('/api/pro/local-email', { org: c.name, why: c.why, wishes, profile: profilePayload(), resume: getResume() });
+        const to = input({ type: 'email', value: c.email || '', placeholder: 'Their email' });
+        const subj = input({ value: email.subject });
+        const body = area({ rows: 9 });
+        body.value = email.body;
+        const mail = el('div', null, 'mail-card card-surface');
+        mail.append(field('To', to), field('Subject', subj), field('Email', body), mailButtons(() => to.value, () => subj.value, () => body.value));
+        box.replaceChildren(mail);
+      } catch (e) {
+        box.replaceChildren(errorBox(e.message));
+      }
+    });
+  });
+  card.append(draft, box);
+  return card;
+}
+
+function renderScout(result, wishes, at, rerun) {
+  const nodes = [];
+  const head = el('div', null, 'scout-summary card-surface');
+  const n = result.postings.length;
+  const title = el('div');
+  title.append(
+    el('p', `Near ${wishes.city}, ${wishes.state} · within ${wishes.radius} mi`, 'eyebrow-line'),
+    el('h2', n ? `${n} open internship${n === 1 ? '' : 's'} for you` : 'No open postings passed our checks'),
+    el(
+      'p',
+      `${result.stats?.found ?? 0} found on the web, ${result.stats?.checked ?? n} confirmed open on the employer’s own page · ${shortDate(at)}${result.refunded ? ' · your credits were returned' : ''}`,
+      'fine',
+    ),
+  );
+  const again = button('Search again', 'refresh', 'button small ghost');
+  again.addEventListener('click', rerun);
+  head.append(title, again);
+  nodes.push(head);
+  if (n) {
+    const list = el('div', null, 'scout-list');
+    result.postings.forEach((p, i) => list.append(scoutCard(p, i)));
+    nodes.push(list);
+  } else {
+    nodes.push(
+      el(
+        'p',
+        'Try a wider distance, a broader kind of work, or turn off “Paid only”. Small employers often don’t post at all — the places below are worth a direct email.',
+        'empty-line',
+      ),
+    );
+  }
+  if (result.contacts?.length) {
+    const box = el('div', null, 'contacts');
+    for (const c of result.contacts) box.append(contactCard(c, wishes));
+    nodes.push(section('Worth contacting directly', 'mail', el('p', 'Local organizations in your field that take interns but had no posting we could find. A short, specific email often works.', 'fine'), box));
+  }
+  return nodes;
 }

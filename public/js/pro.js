@@ -1,4 +1,4 @@
-// Pro: lab briefings and professor emails.
+// Pro: plan status and credits, lab briefings and professor emails.
 //
 // Access is a Pro preview code (saved on this device) today, and a signed-in
 // subscription once billing is live. Drafts open in the student's own Gmail or
@@ -42,6 +42,12 @@ export async function refreshStatus() {
 export const isPro = () => status.plan === 'pro' || status.plan === 'preview';
 export const proStatus = () => status;
 export const aiAvailable = () => !!config.ai;
+/** Credits left this month, or null when unknown. */
+export const creditsLeft = () => (typeof status.remaining?.credits === 'number' ? status.remaining.credits : null);
+/** What one use of a tool costs in credits. */
+export const creditCost = (action) => status.costs?.[action] ?? null;
+/** Headers that carry Pro access (preview code or session). */
+export { proHeaders };
 export const planLabel = () => (status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
 
 /** True when Pro tools can run; otherwise shows the upgrade dialog and returns false. */
@@ -65,9 +71,10 @@ function paintPlans() {
   if (isPro()) {
     tag.textContent = status.plan === 'preview' ? 'Preview active' : 'Active';
     const r = status.remaining;
-    $('pro-note').textContent = r
-      ? `Left this month: ${r.review ?? '–'} reviews, ${r.application ?? '–'} applications, ${r.briefing} lab briefings, ${r.email} emails, ${r.chat ?? '–'} coach messages.`
-      : 'Pro is active on this device.';
+    $('pro-note').textContent =
+      r && typeof r.credits === 'number'
+        ? `${r.credits.toLocaleString()} of ${r.cap.toLocaleString()} credits left this month. They refill on the 1st.`
+        : 'Pro is active on this device.';
   } else {
     tag.textContent = config.checkout ? 'Available' : 'Coming soon';
   }
@@ -117,7 +124,7 @@ export function previewCodeDialog() {
 
 function upsell(title) {
   const body = openDialog(title, [
-    'Pro gives you an application team: a coach, résumé and essay reviews, an application builder, interview practice, letter requests, and personal emails to professors.',
+    'Pro searches every employer’s site in your city with Local Scout, checks each posting is open, and gives you an application team: a coach, résumé and essay reviews, an application builder, interview practice, letter requests, and emails to professors and local employers.',
   ]);
   const actions = el('div', null, 'form-actions');
   if (config.checkout) {
@@ -151,8 +158,8 @@ export async function proPost(path, payload) {
   return data;
 }
 
-/** POST and read a server-sent event stream; onText gets each piece of text. */
-export async function proStream(path, payload, onText) {
+/** POST and read a server-sent event stream; onText gets each piece of text, onEvent every other update. */
+export async function proStream(path, payload, onText = () => {}, onEvent = () => {}) {
   const res = await fetch(path, { method: 'POST', headers: await proHeaders(), body: JSON.stringify(payload) });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -178,7 +185,11 @@ export async function proStream(path, payload, onText) {
         continue;
       }
       if (evt.t) onText(evt.t);
-      if (evt.error) throw new Error(evt.error);
+      else if (evt.stage) onEvent(evt);
+      if (evt.error) {
+        refreshStatus();
+        throw new Error(evt.error);
+      }
       if (evt.done) done = evt;
     }
   }
