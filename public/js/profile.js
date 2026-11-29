@@ -1,6 +1,6 @@
 // Profile form and account sign-in.
 import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js';
-import { getState, saveProfile, deleteWorkspace, sendSignInLink, signOut, getResume, setResume } from './store.js';
+import { getState, saveProfile, deleteWorkspace, sendSignInLink, signInWithGoogle, signOut, getResume, setResume } from './store.js';
 
 export function renderProfile() {
   const { profile, user, accounts } = getState();
@@ -34,10 +34,37 @@ export function renderAccountButton() {
   }
 }
 
-function signInDialog() {
-  const body = openDialog('Sign in to Fieldwork', [
-    'We’ll email you a link. Open it on this device and you’re in. No password needed.',
+/**
+ * The sign-in dialog. Google first when it's switched on (no email needed),
+ * then an emailed link. `why` says what signing in is for, e.g. Local Scout.
+ */
+export function signInDialog({ title = 'Sign in to Fieldwork', why = '' } = {}) {
+  const { google, accounts } = getState();
+  if (!accounts) {
+    openDialog('Accounts are coming soon', ['Sign-in isn’t switched on yet. Your work is saved on this device in the meantime.']);
+    return;
+  }
+  const body = openDialog(title, [
+    why || 'Keep your profile, saved items and applications on every device.',
   ]);
+  if (google) {
+    const g = el('button', null, 'button google-button');
+    g.type = 'button';
+    g.append(googleMark(), el('span', 'Continue with Google'));
+    g.addEventListener('click', async () => {
+      g.disabled = true;
+      g.lastChild.textContent = 'Opening Google…';
+      try {
+        await signInWithGoogle();
+      } catch (err) {
+        g.disabled = false;
+        g.lastChild.textContent = 'Continue with Google';
+        body.querySelector('.form-error')?.remove();
+        body.append(el('p', err.message || 'Google sign-in didn’t open. Try again.', 'form-error'));
+      }
+    });
+    body.append(g, el('p', 'or get a sign-in link by email', 'or-rule'));
+  }
   const form = el('form', null, 'stack');
   const label = el('label', 'Email address');
   const email = el('input');
@@ -46,7 +73,7 @@ function signInDialog() {
   email.autocomplete = 'email';
   email.placeholder = 'you@school.edu';
   label.append(email);
-  const send = el('button', 'Email me a sign-in link', 'button');
+  const send = el('button', 'Email me a sign-in link', google ? 'button ghost' : 'button');
   form.append(label, send);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -62,15 +89,46 @@ function signInDialog() {
     } catch (err) {
       send.disabled = false;
       send.textContent = 'Email me a sign-in link';
-      const msg = /rate limit|too many/i.test(err.message || '')
-        ? 'Too many sign-in emails were sent. Wait a few minutes and try again.'
-        : err.message || 'The email could not be sent. Try again.';
       form.querySelector('.form-error')?.remove();
-      form.append(el('p', msg, 'form-error'));
+      form.append(el('p', signInError(err.message || '', google), 'form-error'));
     }
   });
   body.append(form);
-  email.focus();
+  (body.querySelector('.google-button') || email).focus();
+}
+
+/** Supabase's email errors, in plain words. */
+export function signInError(message, google) {
+  if (/not authori[sz]ed/i.test(message))
+    return google
+      ? 'Email sign-in isn’t open to every address yet. Use Continue with Google above.'
+      : 'Email sign-in isn’t open to every address yet. Try again in a few days.';
+  if (/rate limit|too many/i.test(message))
+    return google
+      ? 'Too many sign-in emails were sent. Use Continue with Google, or wait a few minutes and try again.'
+      : 'Too many sign-in emails were sent. Wait a few minutes and try again.';
+  return message || 'The email could not be sent. Try again.';
+}
+
+function googleMark() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [fill, d] of [
+    ['#EA4335', 'M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'],
+    ['#4285F4', 'M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'],
+    ['#FBBC05', 'M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'],
+    ['#34A853', 'M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'],
+  ]) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('fill', fill);
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
 }
 
 function accountDialog() {

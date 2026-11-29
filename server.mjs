@@ -144,6 +144,21 @@ export function createApp({
 
   const supabaseUrl = supabaseOrigin(env.SUPABASE_URL);
   const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '';
+  // Which sign-in methods are switched on in Supabase (Authentication → Sign In /
+  // Providers), so the Google button shows up by itself once Google is enabled.
+  let providers = { at: 0, google: false };
+  async function signInMethods() {
+    if (!supabaseUrl || !supabaseKey) return { google: false };
+    if (clock() - providers.at < 10 * 60 * 1000) return providers;
+    try {
+      const res = await fetchImpl(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, signal: AbortSignal.timeout(5000) });
+      const data = res.ok ? await res.json() : {};
+      providers = { at: clock(), google: !!data?.external?.google };
+    } catch {
+      providers = { at: clock() - 9 * 60 * 1000, google: providers.google }; // retry in a minute
+    }
+    return providers;
+  }
 
   return http.createServer(async (req, res) => {
     const send = (status, data) => {
@@ -238,7 +253,7 @@ export function createApp({
         accessCodeRequired: !!env.SEARCH_ACCESS_CODE,
         // Publishable values only: safe for the browser by design.
         accounts:
-          supabaseUrl && supabaseKey ? { url: supabaseUrl, key: supabaseKey } : null,
+          supabaseUrl && supabaseKey ? { url: supabaseUrl, key: supabaseKey, google: (await signInMethods()).google } : null,
         internships: await catalog.info().catch(() => ({ size: 0, generatedAt: null })),
         research: await research.info().catch(() => ({ programs: 0, labs: 0, generatedAt: null })),
         pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: paddle },

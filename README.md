@@ -34,13 +34,14 @@ The blueprint requests Render's free web-service plan. Confirm current availabil
 
 ## Accounts (optional)
 
-Students can use everything without an account. Signing in by email link syncs their profile, saved opportunities and applications across devices through Supabase; anything saved in that browser beforehand is moved into the account on first sign-in, and signing out removes the browser's copy.
+Students can browse, search the catalogs and save without an account. The free daily Local Scout search needs one. Signing in (Google, or an email link) syncs their profile, saved opportunities and applications across devices through Supabase; anything saved in that browser beforehand is moved into the account on first sign-in, and signing out removes the browser's copy.
 
 1. Create a Supabase project and run `supabase/001_accounts.sql` in its SQL Editor. It creates the three tables, row-level security (each student can only read or change their own rows), per-student row caps and `updated_at` triggers. It is safe to re-run.
 2. In Supabase → Authentication → URL Configuration, set the Site URL to the deployed address and add `https://<your-site>/**` and `http://localhost:3000/**` as redirect URLs.
 3. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or the legacy anon key) on Render. Without them the Sign in button stays hidden and the app works locally as before.
+4. **Google sign-in** (recommended; Supabase's built-in email only reaches the project's own team members): in Google Cloud Console → APIs & Services → Credentials, create an OAuth client ID (Web application) with the authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. Paste its client ID and secret into Supabase → Authentication → Sign In / Providers → Google and enable it. The server reads `/auth/v1/settings` every 10 minutes, so the "Continue with Google" button appears on its own.
 
-The browser talks to Supabase directly with the publishable key; the server never needs the secret key for this phase. The CSP's `connect-src` is widened only to the configured Supabase origin, and only when it is a valid https URL. Supabase's built-in email sender is heavily rate-limited; connect a custom SMTP provider before launch.
+The browser talks to Supabase directly with the publishable key. The CSP's `connect-src` is widened only to the configured Supabase origin, and only when it is a valid https URL. Supabase's built-in email sender only delivers to members of the Supabase project's team (about 2 an hour); everyone else gets "Email address not authorized", which the sign-in dialog explains in plain words. Connect a custom SMTP provider (Authentication → Emails → SMTP Settings) before relying on email sign-in.
 
 ## Live data (no redeploys)
 
@@ -75,7 +76,7 @@ Pro students get a team of AI tools (`lib/tools.mjs`, routes in `lib/pro-routes.
 
 **Local Scout** (`lib/scout.mjs`): Opus searches the web (Anthropic's `web_search` tool, at most 8 searches, localized with `user_location`, LinkedIn/Indeed/Glassdoor and similar boards blocked) for postings on employers' own sites plus local organizations worth emailing. Every page is fetched with Tavily extract; Haiku reports the facts with exact quotes; code keeps only open, in-area, undergraduate-friendly postings, and keeps pay, deadline and eligibility only when the quote is on the page. Apply links must come from the page or its site. Sonnet ranks what's left with a fit score. A run costs about $0.60–1.00; empty or failed runs refund the credits.
 
-**Scout Lite** (`/api/scout/lite`, free, `lib/scout-lite.mjs`): one search a day per device. Sonnet with 3 web searches, up to 8 postings, the same page checks, no profile or résumé sent, no fit ranking or contacts, closest first. About $0.10–0.20 a run. Free visitors have no accounts, so the per-device limit is a courtesy; the real cap is shared by all free searches: `FREE_SCOUT_DAILY_USD` (default $3) and `FREE_SCOUTS_PER_DAY` (default 30), inside `AI_DAILY_BUDGET_USD`. An empty or failed search gives the free search back.
+**Scout Lite** (`/api/scout/lite`, free, `lib/scout-lite.mjs`): one search a day per signed-in student; guests are asked to sign in and the search runs when they come back. Sonnet with 3 web searches, up to 8 postings, the same page checks, no profile or résumé sent, no fit ranking or contacts, closest first. About $0.10–0.20 a run. With `SUPABASE_SECRET_KEY` set and `supabase/005_free_scout.sql` run, the daily counts live in the database (`claim_free_scout` / `finish_free_scout`, server-only), so redeploys don't reset them; otherwise they're kept in memory. All free searches share a daily cap: `FREE_SCOUT_DAILY_USD` (default $3) and `FREE_SCOUTS_PER_DAY` (default 30), inside `AI_DAILY_BUDGET_USD`. An empty or failed search gives the free search back.
 
 Search results carry a match grade: Platinum when every search word is in the title, Gold when every word matches somewhere, Silver for a partial match (`lib/match.mjs`).
 
@@ -85,7 +86,7 @@ Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once a
 
 Free search costs nothing per student: it reads our own internship and research catalogs. The one paid thing free visitors get is Scout Lite, capped at a few dollars a day in total. The live web search (Tavily) is Pro-only unless `FREE_WEB_SEARCH=on`. Undergraduates don't see PhD, master's or MBA-only internships.
 
-Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql` and `004_credits.sql` in order.
+Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql` and `005_free_scout.sql` in order.
 
 ## Search flow
 

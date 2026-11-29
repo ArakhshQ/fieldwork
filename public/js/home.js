@@ -79,8 +79,12 @@ function buildHomeScout() {
     openScoutFor({ field: what.value.trim(), city: city.value.trim(), state: state.value }, { run: true });
   });
   box.append(head, lead, form);
-  const paint = () => (badge.hidden = isPro());
+  const paint = () => {
+    badge.hidden = isPro();
+    badge.textContent = getState().user ? 'One free search a day' : 'Free with an account';
+  };
   window.addEventListener('fieldwork:plan', paint);
+  window.addEventListener('fieldwork:account', paint);
   paint();
 }
 

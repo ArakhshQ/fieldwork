@@ -3,6 +3,7 @@
 // text (never HTML), and each tool keeps its state while you move around.
 import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication } from './store.js';
+import { signInDialog } from './profile.js';
 import { icon } from './icons.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
 
@@ -1059,26 +1060,44 @@ const upcomingSeasons = () => {
 };
 let scoutForm = null;
 const FREE_DAY_KEY = 'fieldwork-free-scout-day';
+const PENDING_KEY = 'fieldwork-scout-pending';
 const todayKey = () => new Date().toISOString().slice(0, 10);
-function deviceId() {
-  try {
-    let id = localStorage.getItem('fieldwork-device');
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem('fieldwork-device', id);
-    }
-    return id;
-  } catch {
-    return crypto.randomUUID();
-  }
-}
+// Remembered per account, so a shared laptop doesn't block the next student.
+const freeDayMark = () => `${getState().user?.id || ''}:${todayKey()}`;
 const freeUsedToday = () => {
   try {
-    return localStorage.getItem(FREE_DAY_KEY) === todayKey();
+    return !!getState().user && localStorage.getItem(FREE_DAY_KEY) === freeDayMark();
   } catch {
     return false;
   }
 };
+const signedIn = () => !!getState().user || isPro();
+
+/** Ask a guest to sign in for the free search, and run it when they're back. */
+function signInForScout(wishes) {
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ wishes, at: Date.now() }));
+  } catch {
+    /* storage blocked */
+  }
+  signInDialog({
+    title: 'Sign in to run Local Scout',
+    why: 'Local Scout is free with a Fieldwork account: one search a day, checked on employers’ own websites. Sign in and your search starts right away.',
+  });
+}
+
+/** After signing in (the page reloads), run the search the student asked for. */
+export function resumePendingScout() {
+  if (!signedIn()) return; // still signed out: keep it for when they are
+  let pending = null;
+  try {
+    pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    return;
+  }
+  if (pending?.wishes && Date.now() - pending.at < 60 * 60 * 1000) openScoutFor(pending.wishes, { run: true });
+}
 
 /**
  * Run Local Scout on the Discover page with these wishes, e.g. from Home.
@@ -1176,18 +1195,23 @@ export function createScout({ layout = 'tool' } = {}) {
   const badge = el('em', '', 'free-badge');
   const paintNote = () => {
     badge.hidden = isPro();
-    badge.textContent = 'One free search a day';
+    badge.textContent = signedIn() ? 'One free search a day' : 'Free with an account';
     if (!isPro()) {
-      note.textContent = freeUsedToday()
-        ? 'You’ve used today’s free search on this device. You get another tomorrow — or go Pro for full searches with fit ranking and places to email.'
-        : 'Free: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.';
+      note.textContent = !signedIn()
+        ? 'Free with a Fieldwork account: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.'
+        : freeUsedToday()
+          ? 'You’ve used today’s free search. You get another tomorrow — or go Pro for full searches with fit ranking and places to email.'
+          : 'Free: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.';
+      go.lastChild.textContent = signedIn() ? 'Scout my area' : 'Sign in and scout';
       return;
     }
+    go.lastChild.textContent = 'Scout my area';
     const cost = creditCost('scout');
     const left = creditsLeft();
     note.textContent = `Takes 1–2 minutes.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.`;
   };
   window.addEventListener('fieldwork:plan', paintNote);
+  window.addEventListener('fieldwork:account', paintNote);
   paintNote();
 
   const switches = el('div', null, 'row-actions');
@@ -1253,6 +1277,7 @@ export function createScout({ layout = 'tool' } = {}) {
       remote: remote.box.checked,
       avoid: avoid.value.trim(),
     };
+    if (!signedIn()) return signInForScout(wishes);
     const steps = scoutProgress(wishes);
     out.replaceChildren(steps.node);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1261,11 +1286,11 @@ export function createScout({ layout = 'tool' } = {}) {
         const progress = (evt) => steps.set(evt.stage, evt.text);
         const done = full
           ? await proStream('/api/pro/scout', { wishes, profile: profilePayload(), resume: getResume() }, undefined, progress)
-          : await proStream('/api/scout/lite', { wishes }, undefined, progress, { 'X-Device-Id': deviceId() });
+          : await proStream('/api/scout/lite', { wishes }, undefined, progress);
         if (!done) throw new Error('The search was cut off. Try again.');
         if (!full && !done.refunded) {
           try {
-            localStorage.setItem(FREE_DAY_KEY, todayKey());
+            localStorage.setItem(FREE_DAY_KEY, freeDayMark());
           } catch {
             /* storage blocked */
           }
@@ -1277,7 +1302,10 @@ export function createScout({ layout = 'tool' } = {}) {
         window.dispatchEvent(new CustomEvent('fieldwork:scout-results', { detail: { from: wrap, saved } }));
         if (result.postings.length) celebrate();
       } catch (err) {
-        out.replaceChildren(errorBox(err.message));
+        if (err.code === 'signin_required') {
+          out.replaceChildren();
+          signInForScout(wishes);
+        } else out.replaceChildren(errorBox(err.message));
       } finally {
         paintNote();
       }

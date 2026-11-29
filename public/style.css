@@ -979,3 +979,42 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 @media (max-width: 760px) {
   .scout-band-row > :nth-child(4) { grid-column: 1 / -1; }
 }
+
+/* ---- Sign-in ------------------------------------------------------------ */
+.google-button {
+  width: 100%;
+  margin-top: 8px;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.google-button:hover:not(:disabled) { background: #fff; box-shadow: inset 0 0 0 1.5px var(--steel, #8a93a3), var(--shadow); }
+.google-button svg { flex: none; }
+.or-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.or-rule::before,
+.or-rule::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.signin-nudge {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  max-width: 340px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  animation: nudge-in 0.35s ease-out;
+}
+.signin-nudge p { margin: 0; font-size: 0.94rem; line-height: 1.45; }
+@keyframes nudge-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .signin-nudge { animation: none; } }
+@media (max-width: 640px) { .signin-nudge { left: 12px; right: 12px; bottom: 76px; max-width: none; } }
