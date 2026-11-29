@@ -8,8 +8,9 @@ import { createCatalog } from './lib/internships.mjs';
 import { createResearchCatalog } from './lib/research.mjs';
 import { dataUrlFor } from './lib/datasets.mjs';
 import { createAi } from './lib/ai.mjs';
-import { createPro } from './lib/pro.mjs';
+import { createPro, CREDIT_COST } from './lib/pro.mjs';
 import { handlePro } from './lib/pro-routes.mjs';
+import { createScoutLite } from './lib/scout-lite.mjs';
 import { paddleConfig, verifyPaddleSignature, subscriptionRow, saveSubscription } from './lib/paddle.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -130,6 +131,7 @@ export function createApp({
   const checkoutHeaders = upgradeHeaders(env);
   const paddle = paddleConfig(env);
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
+  const scoutLite = createScoutLite({ env, clock });
 
   async function readBody(req, limit) {
     let raw = '';
@@ -173,6 +175,7 @@ export function createApp({
         radius: Math.min(Math.max(Number.parseInt(param('radius', 4), 10) || 0, 0), 500),
         remote: url.searchParams.get('remote') === 'true',
         season: param('season', 40),
+        level: param('level', 40),
       };
       try {
         const data =
@@ -217,8 +220,12 @@ export function createApp({
         aiReady: ai.enabled,
         plan: who?.plan || null,
         remaining: who && who.plan !== 'free' ? await pro.remaining(who) : null,
+        costs: CREDIT_COST,
       });
     }
+
+    if (url.pathname === '/api/scout/lite' && req.method === 'POST')
+      return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 
     if (url.pathname.startsWith('/api/pro/') && req.method === 'POST') {
       const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers });
@@ -235,6 +242,8 @@ export function createApp({
         internships: await catalog.info().catch(() => ({ size: 0, generatedAt: null })),
         research: await research.info().catch(() => ({ programs: 0, labs: 0, generatedAt: null })),
         pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: paddle },
+        freeWebSearch: env.FREE_WEB_SEARCH === 'on',
+        scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
       });
 
     if (req.method === 'POST' && url.pathname === '/api/search') {
@@ -297,6 +306,13 @@ export function createApp({
           error: 'Search is temporarily unavailable. Try again later.',
           code: 'setup_required',
         });
+      // The live web search costs money per query, so it's part of Pro. Free search
+      // uses the catalogs, which cost nothing per student. FREE_WEB_SEARCH=on opens it to everyone.
+      if (env.FREE_WEB_SEARCH !== 'on') {
+        const who = await pro.identify(req);
+        if (!who || who.plan === 'free')
+          return send(402, { error: 'Searching the whole web is part of Pro.', code: 'pro_required' });
+      }
       bucket.count++;
       rates.set(ip, bucket);
       daily++;

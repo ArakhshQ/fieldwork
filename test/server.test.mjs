@@ -44,7 +44,7 @@ test('reject cross-origin spending and invalid bodies', async (t) => {
 test('beta code required and never returned', async (t) => {
   let calls = 0;
   const base = await serve(t, {
-    env: { TAVILY_API_KEY: 'test', SEARCH_ACCESS_CODE: 'beta-test' },
+    env: { TAVILY_API_KEY: 'test', SEARCH_ACCESS_CODE: 'beta-test', FREE_WEB_SEARCH: 'on' },
     search: async () => {
       calls++;
       return { results: [] };
@@ -56,11 +56,26 @@ test('beta code required and never returned', async (t) => {
 });
 test('daily circuit breaker caps provider work', async (t) => {
   const base = await serve(t, {
-    env: { TAVILY_API_KEY: 'test', MAX_SEARCHES_PER_DAY: '1' },
+    env: { TAVILY_API_KEY: 'test', MAX_SEARCHES_PER_DAY: '1', FREE_WEB_SEARCH: 'on' },
     search: async () => ({ results: [] }),
   });
   assert.equal((await request(base)).status, 200);
   assert.equal((await request(base)).status, 429);
+});
+test('web search is Pro-only unless opened to everyone', async (t) => {
+  let calls = 0;
+  const base = await serve(t, {
+    env: { TAVILY_API_KEY: 'test', PRO_PREVIEW_CODES: 'preview-code-1' },
+    search: async () => {
+      calls++;
+      return { results: [] };
+    },
+  });
+  const free = await request(base);
+  assert.equal(free.status, 402);
+  assert.equal((await free.json()).code, 'pro_required');
+  assert.equal((await request(base, { q: 'biology' }, { 'X-Pro-Code': 'preview-code-1' })).status, 200);
+  assert.equal(calls, 1);
 });
 test('app, assets and policy routes are served with security headers', async (t) => {
   const base = await serve(t, { env: {} });

@@ -70,14 +70,22 @@ Pro students get a team of AI tools (`lib/tools.mjs`, routes in `lib/pro-routes.
 | Interview practice (5 questions, feedback per answer) | `/api/pro/interview/start`, `/answer` | Claude Sonnet 5.5 |
 | Recommendation-letter kit (request email, brag sheet, timeline) | `/api/pro/letter` | Claude Sonnet 5.5 |
 | Coach chat, streamed over SSE | `/api/pro/coach` | Claude Sonnet 5.5 |
+| Local Scout: open internships near a city, streamed progress | `/api/pro/scout` | Opus 5.5 + web search to find, Haiku 5.5 to check each page, Sonnet 5.5 to rank |
+| Intro email to a local employer that doesn't post internships | `/api/pro/local-email` | Claude Sonnet 5.5 |
+
+**Local Scout** (`lib/scout.mjs`): Opus searches the web (Anthropic's `web_search` tool, at most 8 searches, localized with `user_location`, LinkedIn/Indeed/Glassdoor and similar boards blocked) for postings on employers' own sites plus local organizations worth emailing. Every page is fetched with Tavily extract; Haiku reports the facts with exact quotes; code keeps only open, in-area, undergraduate-friendly postings, and keeps pay, deadline and eligibility only when the quote is on the page. Apply links must come from the page or its site. Sonnet ranks what's left with a fit score. A run costs about $0.60–1.00; empty or failed runs refund the credits.
+
+**Scout Lite** (`/api/scout/lite`, free, `lib/scout-lite.mjs`): one search a day per device. Sonnet with 3 web searches, up to 8 postings, the same page checks, no profile or résumé sent, no fit ranking or contacts, closest first. About $0.10–0.20 a run. Free visitors have no accounts, so the per-device limit is a courtesy; the real cap is shared by all free searches: `FREE_SCOUT_DAILY_USD` (default $3) and `FREE_SCOUTS_PER_DAY` (default 30), inside `AI_DAILY_BUDGET_USD`. An empty or failed search gives the free search back.
 
 Search results carry a match grade: Platinum when every search word is in the title, Gold when every word matches somewhere, Silver for a partial match (`lib/match.mjs`).
 
 The application builder only shows a deadline when its quote appears word for word on the page, and drops quotes it can't find. Lab emails are only shown when the address appears verbatim on an academic page. Fieldwork never sends email; drafts open in the student's own Gmail or Outlook.
 
-Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once accounts are on, an active Paddle subscription unlocks Pro. Monthly limits for Pro: 30 briefings, 60 emails, 15 reviews, 15 applications, 10 interviews, 10 letter kits, 10 imports and 150 chat messages (about half for preview codes), enforced in the database by `consume_ai_quota()` for subscribers. Inputs are validated before any allowance is used. `AI_DAILY_BUDGET_USD` (default 10) pauses all AI calls for the rest of the UTC day once reached. Each call's cost is logged to the server log.
+Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once accounts are on, an active Paddle subscription unlocks Pro. Pro is **1,000 AI credits a month** (500 for preview codes). Each tool spends credits in line with what it costs (about one cent of AI per credit): Scout 90, application 25, review 20, briefing 15, email 10, interview 5, letter 5, coach message 2, import 1. So the most any Pro student can cost is about $10 of AI a month. Subscribers spend credits through `consume_ai_credits()` in the database (`supabase/004_credits.sql`); failed runs are refunded by the server with `refund_ai_credits()`. Inputs are validated before credits are spent. `AI_DAILY_BUDGET_USD` (default 25) pauses all AI calls for the rest of the UTC day once reached. Each call's cost is logged to the server log.
 
-Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql` and `003_tools.sql` in order.
+Free search costs nothing per student: it reads our own internship and research catalogs. The one paid thing free visitors get is Scout Lite, capped at a few dollars a day in total. The live web search (Tavily) is Pro-only unless `FREE_WEB_SEARCH=on`. Undergraduates don't see PhD, master's or MBA-only internships.
+
+Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql` and `004_credits.sql` in order.
 
 ## Search flow
 

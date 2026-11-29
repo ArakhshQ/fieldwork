@@ -5,7 +5,7 @@ import { createAi } from '../lib/ai.mjs';
 import { sniff, docxText } from '../lib/docs.mjs';
 import { review, buildApplication, verifyQuotes, interviewQuestions, interviewFeedback, letterKit, coachRequest } from '../lib/tools.mjs';
 import { createApp } from '../server.mjs';
-import { LIMITS } from '../lib/pro.mjs';
+import { CREDITS, CREDIT_COST } from '../lib/pro.mjs';
 
 /** Build a minimal .docx (a ZIP holding word/document.xml). */
 function makeDocx(xml) {
@@ -178,7 +178,7 @@ test('coach endpoint streams to the browser and counts one chat message', async 
   const body = await res.text();
   const data = body.split('\n\n').filter(Boolean).map((b) => JSON.parse(b.slice(6)));
   assert.equal(data.filter((d) => d.t).map((d) => d.t).join(''), 'Start with your résumé.');
-  assert.deepEqual(data.at(-1), { done: true, remaining: LIMITS.preview.chat - 1 });
+  assert.deepEqual(data.at(-1), { done: true, remaining: CREDITS.preview - CREDIT_COST.chat });
 
   const bad = await fetch(base + '/api/pro/review', {
     method: 'POST',
@@ -187,5 +187,5 @@ test('coach endpoint streams to the browser and counts one chat message', async 
   });
   assert.equal(bad.status, 400, 'invalid input is rejected before using allowance');
   const status = await fetch(base + '/api/pro/status', { headers: { 'X-Pro-Code': 'preview-code-123' } }).then((r) => r.json());
-  assert.equal(status.remaining.review, LIMITS.preview.review);
+  assert.equal(status.remaining.credits, CREDITS.preview - CREDIT_COST.chat);
 });

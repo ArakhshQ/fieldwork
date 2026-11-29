@@ -2,6 +2,8 @@
 import { $, el, toast, fillStateSelect, stateAbbr, reducedMotion, closeOnBackdrop, ago } from './ui.js';
 import { getState } from './store.js';
 import { opportunityCard } from './cards.js';
+import { isPro, proHeaders } from './pro.js';
+import { openScoutFor } from './studio.js';
 
 const TYPES = [
   ['all', 'research or internships'],
@@ -246,6 +248,7 @@ function catalogParams(input) {
     radius: String(input.radius || ''),
     remote: String(!!input.remote),
     season: input.season,
+    level: input.level || getState().profile.level || '',
   });
 }
 
@@ -263,7 +266,7 @@ async function runWeb(input) {
   try {
     const res = await fetch('/api/search', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Search-Access-Code': $('access-code').value },
+      headers: { ...(await proHeaders()), 'X-Search-Access-Code': $('access-code').value },
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(65000),
     });
@@ -314,7 +317,8 @@ async function runSearch() {
 
   const useInternships = input.type !== 'research' && internshipsReady();
   const useResearch = input.type !== 'internship' && researchReady();
-  const useWeb = config.searchConfigured && (input.type !== 'internship' || !useInternships);
+  // The live web search costs money per query, so it runs for Pro (free search uses the catalogs).
+  const useWeb = config.searchConfigured && (isPro() || config.freeWebSearch) && (input.type !== 'internship' || !useInternships);
   const jobs = [];
   const params = catalogParams(input);
   if (useInternships)
@@ -430,10 +434,13 @@ function renderResults() {
   $('warnings').textContent = web.state === 'error' ? web.error : web.warnings;
   $('query-list').replaceChildren(...web.queries.map((q) => el('li', q)));
   $('search-details').hidden = !web.queries.length;
-  $('web-more').hidden = !(!loading && config.searchConfigured && web.state === 'idle' && lastQuery.type === 'internship');
+  $('web-more').hidden = !(!loading && lastQuery.type === 'internship');
+  const place = lastQuery.city || lastQuery.state || '';
   $('web-more-text').textContent = listings.length
-    ? 'Small and local employers often post outside the job boards we check.'
-    : 'No live postings match on the employer job boards we check. The web may have more.';
+    ? `Hospitals, labs, local companies and nonprofits often post only on their own sites. Local Scout searches them all${place ? ` around ${place}` : ''} and checks every posting is open.`
+    : `None of the company job boards we track match. Local Scout searches employers’ own sites${place ? ` around ${place}` : ''} and checks every posting is open.`;
+  $('web-more-button').querySelector('span:not(.icon)').textContent = place ? `Scout ${lastQuery.city || place}` : 'Scout my area';
+  $('web-more-badge').hidden = isPro();
 
   if (waiting) return; // keep the skeletons
   const prevIds = new Set([...cards.querySelectorAll('.card[data-id]')].map((c) => c.dataset.id));
@@ -566,14 +573,9 @@ export function initDiscover() {
       runSearch();
     });
   $('use-profile').addEventListener('click', fillFromProfile);
-  $('web-more-button').addEventListener('click', async () => {
-    if (!lastQuery || loading) return;
-    loading = true;
-    $('submit').disabled = true;
-    await runWeb(lastQuery);
-    loading = false;
-    $('submit').disabled = false;
-    renderResults();
+  $('web-more-button').addEventListener('click', () => {
+    if (!lastQuery) return;
+    openScoutFor({ city: lastQuery.city, state: lastQuery.state, field: lastQuery.q, radius: lastQuery.radius });
   });
 
   // More filters drawer
