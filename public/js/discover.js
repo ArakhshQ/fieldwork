@@ -496,6 +496,17 @@ function applyPreset(p) {
   renderSentence();
 }
 
+/** Open Discover and run a search, e.g. from a roadmap step. */
+export function searchFor({ q = '', type = 'research', city, state } = {}) {
+  location.hash = '#discover';
+  if (TYPES.some(([v]) => v === type)) prefs.type = type;
+  if (city !== undefined) prefs.city = city || '';
+  if (state !== undefined) prefs.state = state || '';
+  $('query').value = String(q).slice(0, 240);
+  renderSentence();
+  setTimeout(() => runSearch(), 60);
+}
+
 /** Used by shortcut tiles: open Discover set to research or internships. */
 export function presetType(type) {
   if (!TYPES.some(([v]) => v === type)) return;

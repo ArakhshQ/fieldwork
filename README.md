@@ -76,6 +76,14 @@ select public.add_school_credits('State University', 10000);
 - **Faculty** post openings on the campus board and see how many students are interested in their own posts.
 - The app records steps for the dashboard with `school_track()` and `school_track_employer()` (saves, Local Scout runs, emails sent, replies, applied, interview, offer), capped per day. Only security-definer functions read these tables.
 
+## Experience roadmap (`#roadmap`)
+
+Students pick their year, field, place and goal (research, internships or both) and get a 12-month plan in four phases (right now, winter applications, spring, summer). It's built by `public/js/roadmap-plan.js` with no AI and no cost: it follows the recruiting calendar (summer research programs mostly close in February), scales targets by year (first-years email 3 professors, juniors 6) and links each step to the tool that does it (Local Scout, a Discover search, Résumé review, Interview practice). Steps tick themselves off from a small activity log on the device (emails sent, replies, applications, offers, saved programs, Local Scout runs), counted from the start of each phase; any step can be ticked by hand. Dates export to any calendar. Roadmaps sync to the `roadmaps` table when signed in (`supabase/009_roadmaps_nudges.sql`), and school dashboards count students with a roadmap and steps finished.
+
+## Messages to groups of students
+
+Staff in Campus office → Messages write to a group chosen by class year, major and a condition (hasn't applied anywhere, hasn't emailed a professor, no activity in 30 days, no roadmap). The database counts the group and refuses fewer than 5 students; staff see only how many a message reached, read and opened (`school_nudge_preview`, `school_send_nudge`, `school_nudges_sent`). Students see messages on Home (`my_nudges`, `nudge_mark`). Up to 10 messages a week per school.
+
 ## Live data (no redeploys)
 
 Three free catalogs answer searches instantly. GitHub Actions on `main` rebuild them on a schedule and publish them to the `data` branch:
@@ -119,7 +127,7 @@ Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once a
 
 Free search costs nothing per student: it reads our own internship and research catalogs. The one paid thing free visitors get is Scout Lite, capped at a few dollars a day in total. The live web search (Tavily) is Pro-only unless `FREE_WEB_SEARCH=on`. Undergraduates don't see PhD, master's or MBA-only internships.
 
-Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql`, `006_schools.sql`, `007_custom_plans.sql` and `008_admin_contracts.sql` in order.
+Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql`, `006_schools.sql`, `007_custom_plans.sql`, `008_admin_contracts.sql` and `009_roadmaps_nudges.sql` in order.
 
 ## Search flow
 
