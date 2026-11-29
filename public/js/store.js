@@ -57,6 +57,8 @@ const state = {
   google: false,
   // The student's school, when it has a Fieldwork plan: { id, name, role, active, endsOn }.
   school: null,
+  // A school the student can join with its access code: { id, name, wrongCode?, locked?, full? }.
+  schoolInvite: null,
 };
 
 const listeners = new Set();
@@ -136,6 +138,22 @@ function rememberEmployer(r) {
   const ids = Object.keys(all);
   for (const old of ids.slice(0, Math.max(0, ids.length - LIMIT))) delete all[old];
   write(EMPLOYER_KEY, all);
+}
+/** Join the student's school with its access code. Returns the school, or the reason it didn't work. */
+export async function joinSchool(code) {
+  if (!db || !state.user) throw new Error('Sign in first.');
+  const { data, error } = await db.rpc('join_my_school', { p_code: String(code || '').slice(0, 40) });
+  if (error) throw new Error('Couldn’t check the code. Try again.');
+  if (data?.role) {
+    state.school = data;
+    state.schoolInvite = null;
+    emit();
+    schoolTrack('visit');
+  } else if (data) {
+    state.schoolInvite = data;
+    emit();
+  }
+  return data;
 }
 /** The database client, for the campus board (null when accounts are off). */
 export const getDb = () => db;
@@ -231,6 +249,7 @@ async function loadAccount(user) {
   // A school plan, if this student's school has one (joins by email domain).
   const school = await db.rpc('join_my_school').then((r) => r.data, () => null);
   state.school = school && school.role ? school : null;
+  state.schoolInvite = school && !school.role && (school.needsCode || school.full) ? school : null;
   if (counting()) {
     const day = new Date().toISOString().slice(0, 10);
     if (read('fieldwork-school-visit', '') !== day) {
@@ -259,7 +278,7 @@ export async function initAccounts(config, { onMoved } = {}) {
     if (!first && user?.id === state.user?.id) return;
     first = false;
     state.user = user;
-    if (!user) state.school = null;
+    if (!user) (state.school = null), (state.schoolInvite = null);
     if (!user && read(KEYS.owner, null)) {
       // A cached copy of an account whose session has ended: don't show it to
       // whoever is using this browser now.
@@ -308,6 +327,7 @@ export async function signOut() {
   // The data lives in the account now; don't leave a copy on a shared computer.
   state.user = null;
   state.school = null;
+  state.schoolInvite = null;
   state.profile = {};
   state.saved = [];
   state.applications = [];

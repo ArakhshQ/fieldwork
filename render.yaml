@@ -35,6 +35,12 @@ services:
         sync: false
       - key: SCHOOLS_CONTACT_EMAIL
         sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: CONTRACT_PROVIDER
+        sync: false
+      - key: CONTRACT_GOVERNING_LAW
+        sync: false
       - key: AI_DAILY_BUDGET_USD
         value: "25"
       - key: MAX_SEARCHES_PER_DAY

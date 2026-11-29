@@ -101,7 +101,7 @@
         <div class="sch-split">
           <div>
             <h2 id="students-title">What your students get</h2>
-            <p class="sch-sub">Everything in Fieldwork Pro, turned on the moment they sign in with your school email.</p>
+            <p class="sch-sub">Everything in Fieldwork Pro, turned on when they sign in with your school email and enter your school’s access code.</p>
           </div>
           <ul class="sch-list">
             <li><strong>Internships near them, checked.</strong> Local Scout searches hospitals, labs, local companies, nonprofits and city offices around the student’s city, opens every posting, and keeps only the ones that are really open.</li>
@@ -144,6 +144,7 @@
           <ul class="sch-list">
             <li><strong>Totals only.</strong> Your staff never see a student’s name, email, résumé, emails to professors or applications.</li>
             <li><strong>Small groups are folded together.</strong> Any major or class year with fewer than 5 students is shown only as part of “Smaller groups”, and employers with fewer than 3 interested students aren’t shown.</li>
+            <li><strong>Only your students get in.</strong> Joining takes both an email at your school and your school’s private access code, so alumni and visitors with an old address can’t use your seats.</li>
             <li><strong>Nothing sold, no ads.</strong> Student data is used only to run Fieldwork for that student.</li>
             <li><strong>Your agreement.</strong> We’re glad to review your student-data privacy agreement and accessibility requirements before a pilot starts.</li>
           </ul>
@@ -213,10 +214,10 @@
             <fieldset class="sch-students">
               <legend>How many of your students?</legend>
               <div class="sch-students-row">
-                <input type="range" id="cb-range" min="100" max="10000" step="50" value="1000" aria-label="Number of students" />
-                <input type="number" id="cb-number" min="100" max="10000" step="50" value="1000" aria-label="Number of students" />
+                <input type="range" id="cb-range" min="0" max="1000" step="1" value="370" aria-label="Number of students" />
+                <input type="number" id="cb-number" min="100" max="50000" step="50" value="1000" aria-label="Number of students" />
               </div>
-              <p class="fine">From 100 to 10,000 students. More than that? Tell us in the form below.</p>
+              <p class="fine">From 100 to 50,000 students. Drag the slider, or type an exact number.</p>
             </fieldset>
 
             <fieldset class="sch-term">
@@ -266,7 +267,7 @@
         <h2 id="how-title">How a pilot runs</h2>
         <ol class="sch-steps">
           <li><strong>Tell us about your school.</strong> Your email domain, roughly how many students, and who on staff runs it.</li>
-          <li><strong>Students sign in with their school email.</strong> Pro turns on by itself; there are no codes to hand out.</li>
+          <li><strong>Your students sign in with their school email and your access code.</strong> You get one private code to share with your students; you can change it any time in Campus office.</li>
           <li><strong>Your office posts and watches.</strong> Add faculty, put openings on the campus board, and follow the dashboard.</li>
           <li><strong>Review the semester together.</strong> We go through the numbers with you and decide on a yearly plan, or part ways.</li>
         </ol>
@@ -280,7 +281,7 @@
         </details>
         <details>
           <summary>Which students count toward seats?</summary>
-          <p>Students who sign in with your school email during the plan. Faculty and staff accounts don’t count.</p>
+          <p>Students who sign in with your school email and enter your access code during the plan. Faculty and staff accounts don’t count.</p>
         </details>
         <details>
           <summary>We have more than 500 undergraduates. What does that cost?</summary>

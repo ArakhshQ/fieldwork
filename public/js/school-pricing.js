@@ -17,7 +17,7 @@ export const BUNDLES = {
 export const LAUNCH_SUPPORT = 750; // a year
 export const TWO_YEAR_DISCOUNT = 0.1;
 export const CUSTOM_MIN = 100;
-export const CUSTOM_MAX = 10000;
+export const CUSTOM_MAX = 50000;
 
 // A platform fee, then a price for each student that drops as the plan grows.
 const BASE = 2000;
@@ -43,6 +43,21 @@ function graduated(n, rates) {
     prev = cap;
   }
   return total;
+}
+
+// The slider runs 0 to 1000 and grows faster toward the top, so small schools
+// can be set precisely and the largest campuses are still in reach.
+export const SLIDER_STEPS = 1000;
+export const niceStep = (n) => (n < 2000 ? 50 : n < 10000 ? 100 : 500);
+export function sliderToStudents(pos) {
+  const t = Math.min(1, Math.max(0, Number(pos) / SLIDER_STEPS));
+  const raw = CUSTOM_MIN * (CUSTOM_MAX / CUSTOM_MIN) ** t;
+  const step = niceStep(raw);
+  return Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, Math.round(raw / step) * step));
+}
+export function studentsToSlider(n) {
+  const v = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, Number(n) || CUSTOM_MIN));
+  return Math.round((Math.log(v / CUSTOM_MIN) / Math.log(CUSTOM_MAX / CUSTOM_MIN)) * SLIDER_STEPS);
 }
 
 const clampStudents = (n) => Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, Math.round(Number(n) / 50) * 50 || CUSTOM_MIN));
@@ -77,3 +92,31 @@ export function fixedQuote(plan, { small = 0, large = 0 } = {}) {
 }
 
 export const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/**
+ * The full yearly price for any plan, as it appears on a contract.
+ * @param {{ plan: 'pilot'|'department'|'campus'|'custom', students?: number, small?: number, large?: number, launch?: boolean, years?: 1|2 }} o
+ * @returns {{ plan, seats, pool, extra, perYear, total, years, lines }}
+ */
+export function contractQuote(o = {}) {
+  const plan = ['pilot', 'department', 'campus', 'custom'].includes(o.plan) ? o.plan : 'custom';
+  if (plan === 'custom') {
+    const q = customQuote(o);
+    const extra = q.small * BUNDLES.small.credits + q.large * BUNDLES.large.credits;
+    return { plan, seats: q.students, pool: q.pool - extra, extra, perYear: q.perYear, total: q.total, years: q.years, lines: q.lines };
+  }
+  const p = FIXED[plan];
+  const years = o.years === 2 ? 2 : 1;
+  const small = count(o.small);
+  const large = count(o.large);
+  const names = { pilot: 'Pilot, one semester', department: 'Department plan', campus: 'Campus plan' };
+  const lines = [{ label: `${names[plan]}, up to ${p.seats.toLocaleString('en-US')} students`, amount: p.price }];
+  if (small) lines.push({ label: `${small} × 10,000 extra AI credits a month`, amount: small * BUNDLES.small.price });
+  if (large) lines.push({ label: `${large} × 50,000 extra AI credits a month`, amount: large * BUNDLES.large.price });
+  if (o.launch) lines.push({ label: 'Launch support', amount: LAUNCH_SUPPORT });
+  const subtotal = lines.reduce((s, l) => s + l.amount, 0);
+  const discount = years === 2 && subtotal ? Math.round(subtotal * TWO_YEAR_DISCOUNT) : 0;
+  if (discount) lines.push({ label: 'Two-year agreement, 10% off', amount: -discount });
+  const perYear = subtotal - discount;
+  return { plan, seats: p.seats, pool: p.pool, extra: small * BUNDLES.small.credits + large * BUNDLES.large.credits, perYear, total: perYear * years, years, lines };
+}

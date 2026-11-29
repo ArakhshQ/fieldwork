@@ -115,15 +115,15 @@ test('custom plans cost more than the fixed plan of the same size, and add-ons a
   assert.equal(customQuote({ students: 1000 }).perYear, 12000);
   // The price only grows with size, and the price per student drops.
   let last = 0;
-  for (let n = 100; n <= 10000; n += 50) {
+  for (let n = 100; n <= 50000; n += n < 10000 ? 50 : 500) {
     const q = customQuote({ students: n });
     assert(q.perYear > last, `price grows at ${n}`);
     last = q.perYear;
   }
-  assert(customQuote({ students: 10000 }).perYear / 10000 < customQuote({ students: 1000 }).perYear / 1000);
+  assert(customQuote({ students: 50000 }).perYear / 50000 < customQuote({ students: 1000 }).perYear / 1000);
   // Out-of-range sizes snap into range.
   assert.equal(customQuote({ students: 20 }).students, 100);
-  assert.equal(customQuote({ students: 99999 }).students, 10000);
+  assert.equal(customQuote({ students: 99999 }).students, 50000);
   // Add-ons and the two-year discount.
   const q = customQuote({ students: 1000, small: 1, large: 1, launch: true, years: 2 });
   assert.equal(q.perYear, Math.round((12000 + 2000 + 9500 + 750) * 0.9));
@@ -132,7 +132,7 @@ test('custom plans cost more than the fixed plan of the same size, and add-ons a
   assert.deepEqual(fixedQuote('campus', { small: 2 }), { perYear: 6000 + 2 * BUNDLES.small.price, pool: 20000 + 20000 });
   // Even with every AI credit used every month, each size keeps a margin of at least 40%
   // after a 5% + $0.50 payment fee (1 credit ≈ $0.01).
-  for (const n of [100, 250, 500, 1000, 2000, 3000, 5000, 10000]) {
+  for (const n of [100, 250, 500, 1000, 2000, 3000, 5000, 10000, 25000, 50000]) {
     const c = customQuote({ students: n });
     const worst = c.perYear - (c.perYear * 0.05 + 0.5) - c.pool * 0.01 * 12;
     assert(worst / c.perYear >= 0.4, `margin at ${n}: ${(worst / c.perYear).toFixed(2)}`);
@@ -146,4 +146,18 @@ test('the plan builder is on the For Schools page', async (t) => {
   assert.match(html, /50,000 more credits a month/);
   const js = await fetch(base + '/js/school-pricing.js');
   assert.equal(js.status, 200);
+});
+
+test('the plan builder slider reaches every size in the request form', async () => {
+  const { sliderToStudents, studentsToSlider, SLIDER_STEPS, CUSTOM_MAX } = await import('../public/js/school-pricing.js');
+  assert.equal(sliderToStudents(0), 100);
+  assert.equal(sliderToStudents(SLIDER_STEPS), CUSTOM_MAX);
+  assert(CUSTOM_MAX > 25000, 'covers "Over 25,000" in the request form');
+  let last = 0;
+  for (let p = 0; p <= SLIDER_STEPS; p++) {
+    const n = sliderToStudents(p);
+    assert(n >= last, 'never goes backwards');
+    last = n;
+  }
+  for (const n of [100, 750, 2400, 12000, 30000, 50000]) assert(Math.abs(sliderToStudents(studentsToSlider(n)) - n) / n < 0.02, `round trip ${n}`);
 });

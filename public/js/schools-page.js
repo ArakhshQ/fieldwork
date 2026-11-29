@@ -1,5 +1,5 @@
 // For Schools page: the custom plan builder, the contact email and the request form.
-import { customQuote, money, CUSTOM_MIN, CUSTOM_MAX } from './school-pricing.js';
+import { customQuote, money, sliderToStudents, studentsToSlider, niceStep, SLIDER_STEPS, CUSTOM_MIN, CUSTOM_MAX } from './school-pricing.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -78,18 +78,35 @@ function paintQuote() {
   $('cb-small').textContent = String(q.small);
   $('cb-large').textContent = String(q.large);
   // Show how far along the slider is (the filled part of the track).
-  range.style.setProperty('--fill', `${((q.students - CUSTOM_MIN) / (CUSTOM_MAX - CUSTOM_MIN)) * 100}%`);
+  range.style.setProperty('--fill', `${(Number(range.value) / SLIDER_STEPS) * 100}%`);
+  range.setAttribute('aria-valuetext', `${q.students.toLocaleString('en-US')} students`);
   return q;
 }
+// Arrow keys move one clear step (50, 100 or 500 students); Page Up/Down move ten.
+range.addEventListener('keydown', (e) => {
+  const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+  if (!dir) return;
+  e.preventDefault();
+  let n = plan.students;
+  for (let i = 0; i < Math.abs(dir); i++) {
+    const step = niceStep(dir > 0 ? n : n - 1);
+    n = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, (dir > 0 ? Math.floor(n / step) + 1 : Math.ceil(n / step) - 1) * step));
+  }
+  plan.students = n;
+  number.value = String(n);
+  range.value = String(studentsToSlider(n));
+  paintQuote();
+});
 range.addEventListener('input', () => {
-  plan.students = Number(range.value);
-  number.value = range.value;
+  plan.students = sliderToStudents(range.value);
+  number.value = String(plan.students);
   paintQuote();
 });
 number.addEventListener('change', () => {
   const q = customQuote({ ...plan, students: number.value });
   plan.students = q.students;
-  number.value = range.value = String(q.students);
+  number.value = String(q.students);
+  range.value = String(studentsToSlider(q.students));
   paintQuote();
 });
 for (const r of document.querySelectorAll('input[name=years]'))
@@ -123,9 +140,10 @@ $('cb-request').addEventListener('click', () => {
   message.value = message.value.replace(/^Custom plan for[^\n]*\n?/, '');
   message.value = message.value ? `${line}\n${message.value}` : line;
   const size = form.elements.students;
-  size.value = q.students < 2000 ? 'Under 2,000' : q.students <= 10000 ? '2,000 to 10,000' : '10,000 to 25,000';
+  size.value = q.students < 2000 ? 'Under 2,000' : q.students <= 10000 ? '2,000 to 10,000' : q.students <= 25000 ? '10,000 to 25,000' : 'Over 25,000';
   $('pilot-title').textContent = 'Request your plan';
   $('pilot').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   setTimeout(() => form.elements.name.focus({ preventScroll: true }), 400);
 });
+range.value = String(studentsToSlider(plan.students));
 paintQuote();
