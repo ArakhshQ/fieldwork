@@ -2,14 +2,14 @@
 // Students: the campus board. Faculty: the board and their own posts.
 // Staff: an anonymous outcomes dashboard, the board, local employers and people.
 import { $, el, toast, openDialog, closeDialog, shortDate, daysUntil, safeLink } from './ui.js';
-import { getState, getDb, track, joinSchool } from './store.js';
+import { getState, getDb, track, joinSchool, myNudges, markNudge } from './store.js';
 import { icon } from './icons.js';
 
 const KINDS = { research: 'Research', internship: 'Internship', program: 'Program' };
 const TABS = {
   student: [['board', 'Campus board']],
   faculty: [['board', 'Campus board'], ['mine', 'Your posts']],
-  staff: [['overview', 'Overview'], ['board', 'Campus board'], ['employers', 'Local employers'], ['people', 'Faculty and staff']],
+  staff: [['overview', 'Overview'], ['messages', 'Messages'], ['board', 'Campus board'], ['employers', 'Local employers'], ['people', 'Faculty and staff']],
 };
 const school = () => getState().school;
 const role = () => school()?.role || null;
@@ -129,7 +129,7 @@ export function showCampus(sub = '') {
   }
   const body = el('div', null, 'campus-body');
   root.replaceChildren(head, ...(tabs.length > 1 ? [nav] : []), body);
-  ({ overview: renderOverview, board: renderBoard, mine: renderMine, employers: renderEmployers, people: renderPeople })[current](body);
+  ({ overview: renderOverview, messages: renderMessages, board: renderBoard, mine: renderMine, employers: renderEmployers, people: renderPeople })[current](body);
 }
 
 const loading = (text) => {
@@ -452,7 +452,8 @@ async function renderOverview(body, days = 90) {
   fill.style.width = `${used}%`;
   meter.append(fill);
   usage.append(meter);
-  const plan = el('p', `${d.school?.plan ? d.school.plan[0].toUpperCase() + d.school.plan.slice(1) : ''} plan, ${shortDate(d.school?.startsOn)} to ${shortDate(d.school?.endsOn)}. ${num(d.people?.faculty)} faculty and ${num(d.people?.staff)} staff. ${num(d.board?.open)} open posts with ${num(d.board?.interested)} interested students.`, 'fine');
+  const roadmap = d.roadmap ? ` ${num(d.roadmap.students)} students have a 12-month roadmap and finished ${num(d.roadmap.steps)} steps in this period.` : '';
+  const plan = el('p', `${d.school?.plan ? d.school.plan[0].toUpperCase() + d.school.plan.slice(1) : ''} plan, ${shortDate(d.school?.startsOn)} to ${shortDate(d.school?.endsOn)}. ${num(d.people?.faculty)} faculty and ${num(d.people?.staff)} staff. ${num(d.board?.open)} open posts with ${num(d.board?.interested)} interested students.${roadmap}`, 'fine');
   usage.append(plan);
 
   const tables = el('div', null, 'campus-tables');
@@ -883,4 +884,218 @@ export function paintSchoolInvite(node) {
   const box = inviteBox();
   node.hidden = !box;
   node.replaceChildren(...(box ? box.childNodes : []));
+}
+
+// ---- Messages to groups of students (staff) ------------------------------------------
+const CONDITIONS = [
+  ['all', 'Everyone in the group'],
+  ['no_applications', 'Haven’t applied anywhere yet'],
+  ['no_outreach', 'Haven’t emailed a professor yet'],
+  ['inactive_30', 'No activity in the last 30 days'],
+  ['no_roadmap', 'Haven’t made a roadmap yet'],
+];
+const LINKS = [
+  ['', 'No link'],
+  ['#campus/board', 'Your campus board'],
+  ['#ai/local', 'Local Scout'],
+  ['#roadmap', 'Their roadmap'],
+  ['#ai/interview', 'Interview practice'],
+  ['url', 'A web page'],
+];
+
+async function renderMessages(body) {
+  body.replaceChildren(loading('Loading messages…'));
+  let d;
+  let sent;
+  try {
+    [d, sent] = await Promise.all([lastDashboard ? Promise.resolve(lastDashboard) : rpc('school_dashboard', { p_days: 365 }), rpc('school_nudges_sent')]);
+    lastDashboard = d;
+  } catch (err) {
+    return failed(body, err);
+  }
+  const intro = el('p', 'Write to a group of your students, for example juniors in Biology who haven’t applied anywhere yet. It appears on their Fieldwork home page. You see how many it reached and read, never who. Groups must have at least 5 students.', 'campus-lead');
+  const audience = { years: [], majors: [], condition: 'all' };
+  const form = el('form', null, 'campus-compose');
+  form.noValidate = true;
+
+  const chipGroup = (label, names, key) => {
+    const fs = el('fieldset', null, 'compose-chips');
+    fs.append(el('legend', label));
+    const row = el('div', null, 'chip-row');
+    const all = el('button', 'All', 'chip');
+    all.type = 'button';
+    all.setAttribute('aria-pressed', 'true');
+    const chips = names.map((n) => {
+      const c = el('button', n, 'chip');
+      c.type = 'button';
+      c.setAttribute('aria-pressed', 'false');
+      c.addEventListener('click', () => {
+        const on = c.getAttribute('aria-pressed') !== 'true';
+        c.setAttribute('aria-pressed', String(on));
+        audience[key] = chips.filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.textContent);
+        all.setAttribute('aria-pressed', String(!audience[key].length));
+        refreshCount();
+      });
+      return c;
+    });
+    all.addEventListener('click', () => {
+      chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      audience[key] = [];
+      all.setAttribute('aria-pressed', 'true');
+      refreshCount();
+    });
+    row.append(all, ...chips);
+    fs.append(row);
+    if (!names.length) fs.append(el('p', 'Shown once at least 5 of your students share one.', 'fine'));
+    return fs;
+  };
+  const named = (rows) => (rows || []).map((r) => r.name).filter((n) => n && n !== 'Smaller groups' && n !== 'Not set');
+  const condition = el('select');
+  condition.setAttribute('aria-label', 'Which students in the group');
+  for (const [v, l] of CONDITIONS) condition.append(Object.assign(el('option', l), { value: v }));
+  condition.addEventListener('change', () => ((audience.condition = condition.value), refreshCount()));
+  const condField = el('label', null, 'field');
+  condField.append(el('span', 'Who in the group', 'field-label'), condition);
+  const count = el('p', null, 'compose-count');
+  count.setAttribute('role', 'status');
+
+  let timer;
+  let reach = 0;
+  function refreshCount() {
+    clearTimeout(timer);
+    count.textContent = 'Counting…';
+    timer = setTimeout(async () => {
+      try {
+        const r = await rpc('school_nudge_preview', { p_audience: audience });
+        reach = r.count;
+        count.textContent = r.tooSmall ? 'Fewer than 5 students. Widen the group to send.' : `Reaches ${num(r.count)} students`;
+        count.classList.toggle('warn', !!r.tooSmall);
+        send.disabled = !!r.tooSmall;
+      } catch (err) {
+        count.textContent = err.message;
+      }
+    }, 250);
+  }
+
+  const title = Object.assign(el('input'), { name: 'title', maxLength: 90, placeholder: 'e.g. Summer research applications close soon' });
+  const text = Object.assign(el('textarea'), { name: 'body', rows: 4, maxLength: 600, placeholder: 'Keep it short and specific. Say what to do this week.' });
+  const left = el('span', '600 characters left', 'fine');
+  text.addEventListener('input', () => (left.textContent = `${600 - text.value.length} characters left`));
+  const linkPick = el('select');
+  linkPick.setAttribute('aria-label', 'Link');
+  for (const [v, l] of LINKS) linkPick.append(Object.assign(el('option', l), { value: v }));
+  const url = Object.assign(el('input'), { type: 'url', placeholder: 'https://…', maxLength: 2000 });
+  url.hidden = true;
+  const linkLabel = Object.assign(el('input'), { maxLength: 40, placeholder: 'Button text, e.g. See openings' });
+  linkPick.addEventListener('change', () => (url.hidden = linkPick.value !== 'url'));
+  const days = el('select');
+  days.setAttribute('aria-label', 'Show for');
+  for (const [v, l] of [[7, 'One week'], [14, 'Two weeks'], [30, 'A month']]) days.append(Object.assign(el('option', l), { value: v }));
+  days.value = '14';
+  const field = (label, ...controls) => {
+    const l = el('label', null, 'field');
+    l.append(el('span', label, 'field-label'), ...controls);
+    return l;
+  };
+  const send = el('button', 'Send message', 'button gold');
+  const err = el('p', null, 'form-error');
+  const who = el('div', null, 'compose-who');
+  who.append(chipGroup('Class year', named(d.byYear), 'years'), chipGroup('Major', named(d.byMajor), 'majors'), condField, count);
+  const what = el('div', null, 'compose-what');
+  what.append(field('Title', title), field('Message', text, left), field('Link', linkPick, url), field('Button text', linkLabel), field('Show for', days));
+  const actions = el('div', null, 'compose-actions');
+  actions.append(send, err);
+  form.append(el('h3', 'Who gets it'), who, el('h3', 'The message'), what, actions);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const link = linkPick.value === 'url' ? url.value.trim() : linkPick.value;
+    if (title.value.trim().length < 3) return (err.textContent = 'Add a title.');
+    if (text.value.trim().length < 10) return (err.textContent = 'Write a message of at least a sentence.');
+    if (linkPick.value === 'url' && !/^https:\/\//.test(link)) return (err.textContent = 'The web page must start with https://');
+    if (!confirm(`Send “${title.value.trim()}” to ${num(reach)} students?`)) return;
+    send.disabled = true;
+    try {
+      const r = await rpc('school_send_nudge', { p_title: title.value, p_body: text.value, p_link: link || null, p_link_label: linkLabel.value || null, p_audience: audience, p_days: Number(days.value) });
+      toast(`Sent to ${num(r.sent)} students. It’s on their home page now.`);
+      renderMessages(body);
+    } catch (e2) {
+      send.disabled = false;
+      err.textContent = e2.message;
+    }
+  });
+  refreshCount();
+
+  const list = el('section', null, 'campus-sent');
+  list.append(el('h3', 'Sent'));
+  if (!sent?.length) list.append(el('p', 'Nothing sent yet.', 'fine'));
+  for (const n of sent || []) {
+    const row = el('article', null, 'sent-row');
+    const t = el('div');
+    const aud = n.audience || {};
+    const describe = [
+      aud.years?.length ? aud.years.join(', ') : 'All years',
+      aud.majors?.length ? aud.majors.join(', ') : 'all majors',
+      (CONDITIONS.find(([k]) => k === (aud.condition || 'all')) || [])[1]?.toLowerCase(),
+    ].filter(Boolean).join('; ');
+    t.append(el('strong', n.title), el('span', `${shortDate(n.created_at)}. ${describe}.`, 'fine'));
+    const stats = el('dl', null, 'sent-stats');
+    for (const [k, v] of [['Reached', num(n.reached)], ['Read', n.reached ? `${Math.round((n.read / n.reached) * 100)}%` : '—'], ['Opened link', n.link ? (n.reached ? `${Math.round((n.clicked / n.reached) * 100)}%` : '—') : 'No link']]) {
+      const x = el('div');
+      x.append(el('dt', k), el('dd', v));
+      stats.append(x);
+    }
+    row.append(t, stats);
+    list.append(row);
+  }
+  body.replaceChildren(intro, form, list);
+}
+
+// ---- Messages on a student's Home page ------------------------------------------------
+let nudgeCache = { at: 0, list: [] };
+const seenThisVisit = new Set();
+export async function paintNudges(node) {
+  if (!node) return;
+  const s = school();
+  if (!s?.active || s.role !== 'student') {
+    node.hidden = true;
+    return;
+  }
+  if (Date.now() - nudgeCache.at > 60000) nudgeCache = { at: Date.now(), list: await myNudges() };
+  const list = nudgeCache.list;
+  node.hidden = !list.length;
+  node.replaceChildren(
+    ...list.map((n) => {
+      const card = el('article', null, 'nudge');
+      const top = el('div', null, 'nudge-top');
+      top.append(el('span', `From ${n.school}`, 'nudge-from'));
+      const x = el('button', null, 'nudge-close');
+      x.type = 'button';
+      x.setAttribute('aria-label', `Dismiss “${n.title}”`);
+      x.append(icon('x'));
+      x.addEventListener('click', () => {
+        markNudge(n.id, 'dismiss');
+        nudgeCache.list = nudgeCache.list.filter((m) => m.id !== n.id);
+        paintNudges(node);
+      });
+      top.append(x);
+      card.append(top, el('h3', n.title), el('p', n.body));
+      if (n.link) {
+        const external = n.link.startsWith('https://');
+        const a = el('a', n.linkLabel || (external ? 'Open the page' : 'Open'), 'button small gold');
+        a.href = external ? safeLink(n.link) || '#' : n.link;
+        if (external) {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
+        a.addEventListener('click', () => markNudge(n.id, 'click'));
+        card.append(a);
+      }
+      if (!seenThisVisit.has(n.id)) {
+        seenThisVisit.add(n.id);
+        markNudge(n.id, 'seen');
+      }
+      return card;
+    }),
+  );
 }

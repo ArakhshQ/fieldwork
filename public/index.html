@@ -30,6 +30,7 @@
         <a href="#discover" data-view="discover" data-icon="compass">Discover</a>
         <a href="#saved" data-view="saved" data-icon="bookmark">Saved <span class="count" id="saved-count">0</span></a>
         <a href="#applications" data-view="applications" data-icon="board">Applications</a>
+        <a href="#roadmap" data-view="roadmap" data-icon="calendar">Roadmap</a>
         <a href="#ai" data-view="ai" data-icon="sparkle">AI Studio <span class="pro-badge">Pro</span></a>
         <a href="#campus" data-view="campus" data-icon="campus" id="campus-nav" hidden>Campus</a>
         <a href="#plans" data-view="plans" data-icon="crown">Plans</a>
@@ -70,7 +71,9 @@
           </div>
         </div>
 
+        <section class="home-nudges" id="home-nudges" hidden></section>
         <section class="school-invite" id="school-invite" hidden></section>
+        <section class="home-roadmap" id="home-roadmap"></section>
         <section class="campus-strip home-campus" id="home-campus" hidden></section>
         <section class="home-scout" id="home-scout" aria-labelledby="home-scout-title"></section>
 
@@ -263,6 +266,10 @@
       </section>
 
       <!-- Plans ----------------------------------------------------------- -->
+      <section id="view-roadmap" class="view page roadmap" data-view="roadmap" hidden>
+        <div id="roadmap-root"></div>
+      </section>
+
       <section id="view-campus" class="view page campus" data-view="campus" hidden>
         <div id="campus-root"></div>
       </section>
@@ -345,7 +352,11 @@
           <label>Study level
             <select name="level">
               <option value="">Choose one</option>
-              <option>Undergraduate</option>
+              <option>First-year</option>
+              <option>Sophomore</option>
+              <option>Junior</option>
+              <option>Senior</option>
+              <option value="Undergraduate">Undergraduate (other)</option>
               <option>Master’s</option>
               <option>PhD</option>
               <option>Recent graduate</option>

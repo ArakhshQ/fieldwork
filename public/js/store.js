@@ -84,6 +84,7 @@ export const setResume = (text) => write(RESUME_KEY, String(text || '').slice(0,
 export const getOutreach = (id) => read(OUTREACH_KEY, {})[id] || null;
 export function setOutreach(id, entry) {
   schoolTrack('email_sent');
+  logActivity('outreach');
   const all = read(OUTREACH_KEY, {});
   all[id] = { ...entry, at: new Date().toISOString() };
   const ids = Object.keys(all).sort((a, b) => (all[b].at || '').localeCompare(all[a].at || ''));
@@ -99,6 +100,7 @@ export function markReplied(id, replied = true) {
   if (replied) {
     all[id].repliedAt = new Date().toISOString();
     schoolTrack('reply');
+    logActivity('reply');
   } else delete all[id].repliedAt;
   write(OUTREACH_KEY, all);
 }
@@ -155,6 +157,58 @@ export async function joinSchool(code) {
   }
   return data;
 }
+// ---- Activity log and roadmap ------------------------------------------------------
+// A short log of steps taken (on this device), so the roadmap can count what a
+// student did during each part of the year.
+const ACTIVITY_KEY = 'fieldwork-activity';
+const ROADMAP_KEY = 'fieldwork-roadmap';
+export function logActivity(kind) {
+  const log = read(ACTIVITY_KEY, []);
+  log.push({ k: kind, at: new Date().toISOString() });
+  write(ACTIVITY_KEY, log.slice(-600));
+}
+/** How many times each kind of step happened since `since` (YYYY-MM-DD). */
+export function activitySince(since = '') {
+  const out = {};
+  for (const e of read(ACTIVITY_KEY, [])) if (!since || e.at.slice(0, 10) >= since) out[e.k] = (out[e.k] || 0) + 1;
+  return out;
+}
+export const getRoadmap = () => read(ROADMAP_KEY, null);
+/** Save the roadmap here and, when signed in, to the account. */
+export function setRoadmap(roadmap) {
+  const first = !read(ROADMAP_KEY, null);
+  write(ROADMAP_KEY, roadmap);
+  if (roadmap && first) schoolTrack('roadmap');
+  if (db && state.user) {
+    const q = roadmap
+      ? db.from('roadmaps').upsert({ user_id: state.user.id, data: roadmap, updated_at: new Date().toISOString() })
+      : db.from('roadmaps').delete().eq('user_id', state.user.id);
+    q.then(() => {}, () => {});
+  }
+  emit();
+}
+/** A step was ticked off by hand. */
+export function markStep(stepId, isDone) {
+  const r = read(ROADMAP_KEY, null);
+  if (!r) return;
+  r.done = r.done || {};
+  if (isDone) {
+    r.done[stepId] = new Date().toISOString();
+    schoolTrack('plan_step');
+  } else delete r.done[stepId];
+  setRoadmap(r);
+}
+
+// ---- Messages from the school ------------------------------------------------------
+export async function myNudges() {
+  if (!counting()) return [];
+  const { data } = await db.rpc('my_nudges').then((x) => x, () => ({ data: [] }));
+  return Array.isArray(data) ? data : [];
+}
+export function markNudge(id, action) {
+  if (db && state.user) db.rpc('nudge_mark', { p_nudge: id, p_action: action }).then(() => {}, () => {});
+}
+
 /** The database client, for the campus board (null when accounts are off). */
 export const getDb = () => db;
 
@@ -246,6 +300,10 @@ async function loadAccount(user) {
   state.applications = [...newApps, ...remoteApps].slice(0, LIMIT);
   state.profile = profile;
   write(KEYS.owner, user.id);
+  // The roadmap: the account's copy wins; a roadmap made before signing in moves up.
+  const remoteRoadmap = await db.from('roadmaps').select('data').eq('user_id', user.id).maybeSingle().then((r) => (r.error ? undefined : (r.data?.data ?? null)), () => undefined);
+  if (remoteRoadmap) write(ROADMAP_KEY, remoteRoadmap);
+  else if (remoteRoadmap === null && read(ROADMAP_KEY, null)) db.from('roadmaps').upsert({ user_id: user.id, data: read(ROADMAP_KEY, null) }).then(() => {}, () => {});
   // A school plan, if this student's school has one (joins by email domain).
   const school = await db.rpc('join_my_school').then((r) => r.data, () => null);
   state.school = school && school.role ? school : null;
@@ -332,7 +390,7 @@ export async function signOut() {
   state.saved = [];
   state.applications = [];
   emit();
-  for (const key of [...Object.values(KEYS), RESUME_KEY, OUTREACH_KEY, EMPLOYER_KEY]) localStorage.removeItem(key);
+  for (const key of [...Object.values(KEYS), RESUME_KEY, OUTREACH_KEY, EMPLOYER_KEY, ACTIVITY_KEY, ROADMAP_KEY]) localStorage.removeItem(key);
 }
 
 // ---- Mutations -----------------------------------------------------------
@@ -350,6 +408,7 @@ export function toggleSave(r) {
   const item = { ...r, savedAt: new Date().toISOString() };
   state.saved = [item, ...state.saved];
   schoolTrack('saved');
+  if (/research|lab/i.test(r.kind || '')) logActivity('saved_research');
   if (r.kind === 'Internship' || r.employer) schoolEmployer(r, 'saved');
   emit();
   cloud('save', () => db.from('saved_opportunities').upsert(savedRow(item)));
@@ -374,6 +433,7 @@ export function updateApplication(id, patch) {
   const step = { Applied: 'applied', Interview: 'interview', Offer: 'offer' }[patch.status];
   if (step && patch.status !== app.status) {
     schoolTrack(step);
+    logActivity(step === 'interview' ? 'interview' : step);
     if (step === 'applied') {
       const known = read(EMPLOYER_KEY, {})[id];
       if (known) schoolEmployer(known, 'applied');

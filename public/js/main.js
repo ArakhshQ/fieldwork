@@ -8,10 +8,11 @@ import { initPro, refreshStatus, planLabel } from './pro.js';
 import { renderHome } from './home.js';
 import { showStudio, resumePendingScout } from './studio.js';
 import { showCampus, paintCampusNav } from './campus.js';
+import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
 
-const VIEWS = ['home', 'discover', 'saved', 'applications', 'ai', 'campus', 'plans', 'profile'];
-const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
+const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
+const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
 let proReady = false;
 
 /** "#ai/resume" -> { view: 'ai', sub: 'resume' } */
@@ -31,6 +32,7 @@ function show() {
   if (view === 'home') renderHome();
   if (view === 'ai') showStudio(sub);
   if (view === 'campus') showCampus(sub);
+  if (view === 'roadmap') showRoadmap();
   if ((view === 'plans' || view === 'ai') && proReady) refreshStatus();
 }
 
