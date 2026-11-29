@@ -31,6 +31,7 @@
         <a href="#saved" data-view="saved" data-icon="bookmark">Saved <span class="count" id="saved-count">0</span></a>
         <a href="#applications" data-view="applications" data-icon="board">Applications</a>
         <a href="#ai" data-view="ai" data-icon="sparkle">AI Studio <span class="pro-badge">Pro</span></a>
+        <a href="#campus" data-view="campus" data-icon="campus" id="campus-nav" hidden>Campus</a>
         <a href="#plans" data-view="plans" data-icon="crown">Plans</a>
       </nav>
       <div class="side-foot">
@@ -69,6 +70,7 @@
           </div>
         </div>
 
+        <section class="campus-strip home-campus" id="home-campus" hidden></section>
         <section class="home-scout" id="home-scout" aria-labelledby="home-scout-title"></section>
 
         <h2 class="section-title">What do you want to do?</h2>
@@ -185,6 +187,7 @@
             </button>
           </div>
 
+          <section id="campus-strip" class="campus-strip" hidden></section>
           <div id="cards" class="cards" aria-live="off"></div>
           <div id="empty" class="empty" hidden>
             <h3 id="empty-title"></h3>
@@ -259,6 +262,10 @@
       </section>
 
       <!-- Plans ----------------------------------------------------------- -->
+      <section id="view-campus" class="view page campus" data-view="campus" hidden>
+        <div id="campus-root"></div>
+      </section>
+
       <section id="view-plans" class="view page" data-view="plans" hidden>
         <div class="page-head">
           <p class="eyebrow-line">Plans</p>
@@ -319,6 +326,7 @@
             </article>
           </div>
           <p class="fine">Not sure yet? Ask for a refund within 14 days of your first payment.</p>
+          <p class="fine">Buying for a school or department? See <a href="/schools">Fieldwork for Schools</a>: Pro for every student, with yearly plans.</p>
         </section>
       </section>
 
@@ -384,6 +392,7 @@
       <a href="#discover" data-view="discover" data-icon="compass"><span>Discover</span></a>
       <a href="#applications" data-view="applications" data-icon="board"><span>Apps</span></a>
       <a href="#ai" data-view="ai" data-icon="sparkle"><span>AI</span></a>
+      <a href="#campus" data-view="campus" data-icon="campus" id="campus-tab" hidden><span>Campus</span></a>
       <a href="#profile" data-view="profile" data-icon="user"><span>Me</span></a>
     </nav>
 

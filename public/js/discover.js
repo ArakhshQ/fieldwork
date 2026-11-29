@@ -4,6 +4,7 @@ import { getState } from './store.js';
 import { opportunityCard } from './cards.js';
 import { isPro, proHeaders } from './pro.js';
 import { createScout, takeScoutHandoff } from './studio.js';
+import { paintCampusStrip } from './campus.js';
 
 const TYPES = [
   ['all', 'research or internships'],
@@ -313,6 +314,7 @@ async function runSearch() {
   $('result-title').textContent = 'Searching…';
   $('status').textContent = '';
   $('cards').replaceChildren(...skeletons());
+  paintCampusStrip($('campus-strip'), input.q);
   document.querySelector('.results').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 
   const useInternships = input.type !== 'research' && internshipsReady();

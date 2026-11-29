@@ -43,6 +43,22 @@ Students can browse, search the catalogs and save without an account. The free d
 
 The browser talks to Supabase directly with the publishable key. The CSP's `connect-src` is widened only to the configured Supabase origin, and only when it is a valid https URL. Supabase's built-in email sender only delivers to members of the Supabase project's team (about 2 an hour); everyone else gets "Email address not authorized", which the sign-in dialog explains in plain words. Connect a custom SMTP provider (Authentication → Emails → SMTP Settings) before relying on email sign-in.
 
+## Fieldwork for Schools
+
+`/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $12 per student a year from 500 students), how a pilot runs, and a pilot request form. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
+
+Schools live in the database (`supabase/006_schools.sql`). To add one, run in the SQL Editor:
+
+```sql
+select public.create_school('Dartmouth College', array['dartmouth.edu'], 'pilot', 'career.office@dartmouth.edu', '2027-06-30');
+-- plans: 'pilot' and 'department' (100 seats), 'campus' (pass seats as a 6th argument)
+```
+
+- **Students** who sign in with an email at that domain (or a subdomain) join automatically, up to the seat count, and get Pro (`kind: 'school'` in `lib/pro.mjs`). Credits come from `consume_school_credits()`: up to 300 per student a month, inside the school's monthly pool (60 credits a seat for pilots, 80 for departments, 40 for campus plans).
+- **Staff** (the email you pass, plus anyone they add) see Campus office: an anonymous outcomes dashboard (`school_dashboard()`: weekly activity, by major and class year, CSV export), the campus board, local employers, and the faculty and staff list. Groups under 5 students are folded together; employers under 3 students aren't shown.
+- **Faculty** post openings on the campus board and see how many students are interested in their own posts.
+- The app records steps for the dashboard with `school_track()` and `school_track_employer()` (saves, Local Scout runs, emails sent, replies, applied, interview, offer), capped per day. Only security-definer functions read these tables.
+
 ## Live data (no redeploys)
 
 Three free catalogs answer searches instantly. GitHub Actions on `main` rebuild them on a schedule and publish them to the `data` branch:
@@ -86,7 +102,7 @@ Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once a
 
 Free search costs nothing per student: it reads our own internship and research catalogs. The one paid thing free visitors get is Scout Lite, capped at a few dollars a day in total. The live web search (Tavily) is Pro-only unless `FREE_WEB_SEARCH=on`. Undergraduates don't see PhD, master's or MBA-only internships.
 
-Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql` and `005_free_scout.sql` in order.
+Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql` and `006_schools.sql` in order.
 
 ## Search flow
 
@@ -127,7 +143,8 @@ The daily, concurrency and request-rate circuit breakers are **per server instan
 - `public/index.html`, `public/style.css`: the interface
 - `public/js/`: ES modules — `main` (routing), `store` (local + synced data), `discover` (sentence search and results), `cards`, `saved` (compare), `applications` (drag-and-drop board), `profile` (profile and sign-in), `ui` (helpers)
 - `public/vendor/`, `public/fonts/`: self-hosted Supabase client (v2.119.0) and fonts (Cormorant Garamond, Jost; SIL Open Font License)
-- `supabase/001_accounts.sql`: database tables and security rules
+- `supabase/001_accounts.sql` … `006_schools.sql`: database tables, security rules and functions
+- `public/schools.html`, `public/js/campus.js`: Fieldwork for Schools page and the in-app Campus view
 - `test/`: behavior and API tests
 - `render.yaml`: Render deployment blueprint
 - `.github/workflows/test.yml`: GitHub CI

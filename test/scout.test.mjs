@@ -283,6 +283,7 @@ test('free Local Scout keeps its daily count in Supabase when the secret key is 
     }
     if (url.includes('/rest/v1/subscriptions')) return json([]);
     const name = url.split('/rpc/')[1];
+    if (name === 'join_my_school') return json(null); // not in a school
     const body = JSON.parse(init.body);
     rpcs.push([name, body]);
     assert.equal(init.headers.Authorization, 'Bearer secret', 'only the server key can change counts');

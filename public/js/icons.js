@@ -26,6 +26,8 @@ const P = {
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   bolt: '<path d="M13 3.5 5.5 13.5H12l-1 7 7.5-10H12z"/>',
   refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>',
+  campus: '<path d="M3.5 9 12 4.5 20.5 9M5.5 9.5v8M9.5 9.5v8M14.5 9.5v8M18.5 9.5v8M3.5 19.5h17"/>',
+  download: '<path d="M12 4.5v11m-4.5-4.5L12 15.5 16.5 11M5 15.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5"/>',
 };
 
 export function icon(name, className = 'icon') {
