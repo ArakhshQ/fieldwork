@@ -2,7 +2,7 @@
 // Students: the campus board. Faculty: the board and their own posts.
 // Staff: an anonymous outcomes dashboard, the board, local employers and people.
 import { $, el, toast, openDialog, closeDialog, shortDate, daysUntil, safeLink } from './ui.js';
-import { getState, getDb, track } from './store.js';
+import { getState, getDb, track, joinSchool } from './store.js';
 import { icon } from './icons.js';
 
 const KINDS = { research: 'Research', internship: 'Internship', program: 'Program' };
@@ -66,14 +66,22 @@ export function paintCampusNav() {
   }
   const tab = $('campus-tab');
   if (tab) tab.hidden = !s;
-  const key = s ? `${s.id}:${s.role}` : '';
+  const inv = getState().schoolInvite;
+  const key = s ? `${s.id}:${s.role}` : inv ? `invite:${inv.id}:${!!inv.locked}` : '';
   if (key !== painted && location.hash.startsWith('#campus')) showCampus(location.hash.split('/')[1] || '');
 }
 
 export function showCampus(sub = '') {
   const s = school();
-  painted = s ? `${s.id}:${s.role}` : '';
+  const inv0 = getState().schoolInvite;
+  painted = s ? `${s.id}:${s.role}` : inv0 ? `invite:${inv0.id}:${!!inv0.locked}` : '';
   const root = $('campus-root');
+  if (!s && getState().schoolInvite) {
+    const box = inviteBox();
+    box.classList.add('card-surface');
+    root.replaceChildren(box);
+    return;
+  }
   if (!s) {
     const box = el('div', null, 'campus-empty card-surface');
     box.append(
@@ -688,7 +696,47 @@ async function renderPeople(body) {
     li.append(who, r, rm);
     list.append(li);
   }
-  body.replaceChildren(intro, form, list);
+  body.replaceChildren(codeCard(), intro, form, list);
+}
+
+/** The students' access code, for staff to share and change. */
+function codeCard() {
+  const box = el('section', null, 'campus-code');
+  const text = el('div');
+  text.append(el('h3', 'Your students’ access code'), el('p', 'Students enter this once, after signing in with your school email. Share it only with your students; if it gets out, make a new one. Students who already joined stay.', 'fine'));
+  const code = el('strong', '••••-••••', 'campus-code-value');
+  const actions = el('div', null, 'row-actions');
+  const show = el('button', 'Show', 'button small ghost');
+  const copy = el('button', 'Copy', 'button small ghost');
+  const change = el('button', 'Make a new code', 'button small ghost');
+  for (const b of [show, copy, change]) b.type = 'button';
+  let value = '';
+  const load = async (rotate = false) => {
+    value = await rpc('school_join_code', { p_rotate: rotate });
+    code.textContent = value;
+  };
+  show.addEventListener('click', () => load().catch((e) => toast(e.message)));
+  copy.addEventListener('click', async () => {
+    try {
+      if (!value) await load();
+      await navigator.clipboard.writeText(value);
+      toast('Code copied.');
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  change.addEventListener('click', async () => {
+    if (!confirm('Make a new access code? The old one stops working for new students.')) return;
+    try {
+      await load(true);
+      toast('New code ready. Share it with your students.');
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  actions.append(show, copy, change);
+  box.append(text, code, actions);
+  return box;
 }
 
 // ---- Export ------------------------------------------------------------------------------
@@ -768,4 +816,71 @@ export async function paintCampusStrip(node, query = '') {
   }
   node.replaceChildren(head, list);
   node.hidden = false;
+}
+
+/** "Your school gives you Pro": the access code prompt for students whose email matches a school. */
+export function inviteBox() {
+  const inv = getState().schoolInvite;
+  if (!inv) return null;
+  const box = el('section', null, 'school-invite');
+  const h = el('h2');
+  h.append(icon('campus'), el('span', `${inv.name} gives its students Fieldwork Pro`));
+  box.append(h);
+  if (inv.full) {
+    box.append(el('p', `All of ${inv.name}’s places are taken right now. Ask your career center about more seats.`, 'fine'));
+    return box;
+  }
+  box.append(el('p', 'Enter your school’s access code to join. Your career or research office can give it to you.'));
+  const form = el('form', null, 'school-invite-form');
+  form.noValidate = true;
+  const input = el('input');
+  input.name = 'code';
+  input.placeholder = 'e.g. 7F3A-90C2';
+  input.autocomplete = 'off';
+  input.autocapitalize = 'characters';
+  input.spellcheck = false;
+  input.maxLength = 20;
+  input.setAttribute('aria-label', `${inv.name} access code`);
+  const go = el('button', 'Join', 'button gold');
+  const msg = el('p', null, 'form-error');
+  msg.setAttribute('role', 'status');
+  if (inv.locked) {
+    input.disabled = go.disabled = true;
+    msg.textContent = 'Too many tries today. Check the code with your career center and try again tomorrow.';
+  } else if (inv.wrongCode) {
+    msg.textContent = 'That code doesn’t match. Check it with your career or research office.';
+  }
+  form.append(input, go);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) return (msg.textContent = 'Enter the code first.');
+    go.disabled = true;
+    msg.textContent = '';
+    try {
+      const r = await joinSchool(input.value);
+      if (r?.role) {
+        toast(`You’ve joined ${r.name}. Pro is on, and your campus board is under Campus.`);
+        location.hash = '#campus';
+        return;
+      }
+      if (r?.full) return;
+      go.disabled = !!r?.locked;
+      input.disabled = !!r?.locked;
+      msg.textContent = r?.locked
+        ? 'Too many tries today. Check the code with your career center and try again tomorrow.'
+        : 'That code doesn’t match. Check it with your career or research office.';
+    } catch (err) {
+      go.disabled = false;
+      msg.textContent = err.message;
+    }
+  });
+  box.append(form, msg);
+  return box;
+}
+
+export function paintSchoolInvite(node) {
+  if (!node) return;
+  const box = inviteBox();
+  node.hidden = !box;
+  node.replaceChildren(...(box ? box.childNodes : []));
 }

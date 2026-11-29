@@ -11,6 +11,7 @@ import { createAi } from './lib/ai.mjs';
 import { createPro, CREDIT_COST } from './lib/pro.mjs';
 import { handlePro } from './lib/pro-routes.mjs';
 import { createScoutLite } from './lib/scout-lite.mjs';
+import { createAdmin } from './lib/admin.mjs';
 import { paddleConfig, verifyPaddleSignature, subscriptionRow, saveSubscription } from './lib/paddle.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -32,6 +33,7 @@ const ALIASES = {
   '/subscriptions': '/subscriptions.html',
   '/upgrade': '/upgrade.html',
   '/schools': '/schools.html',
+  '/admin': '/admin.html',
 };
 
 const equal = (a, b) => {
@@ -99,7 +101,8 @@ export function securityHeaders(env) {
 export function resolveStatic(pathname) {
   let p;
   try {
-    p = decodeURIComponent(ALIASES[pathname] || pathname);
+    // Contract links (/contract/<token>) all show the same page; it reads the token.
+    p = /^\/contract\/[0-9a-f]{64}$/i.test(pathname) ? '/contract.html' : decodeURIComponent(ALIASES[pathname] || pathname);
   } catch {
     return null;
   }
@@ -133,6 +136,7 @@ export function createApp({
   const paddle = paddleConfig(env);
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
   const scoutLite = createScoutLite({ env, clock });
+  const admin = createAdmin({ env, fetchImpl, clock });
 
   async function readBody(req, limit) {
     let raw = '';
@@ -307,6 +311,7 @@ export function createApp({
 
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
 
+    if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 

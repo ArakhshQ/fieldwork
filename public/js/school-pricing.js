@@ -77,3 +77,31 @@ export function fixedQuote(plan, { small = 0, large = 0 } = {}) {
 }
 
 export const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/**
+ * The full yearly price for any plan, as it appears on a contract.
+ * @param {{ plan: 'pilot'|'department'|'campus'|'custom', students?: number, small?: number, large?: number, launch?: boolean, years?: 1|2 }} o
+ * @returns {{ plan, seats, pool, extra, perYear, total, years, lines }}
+ */
+export function contractQuote(o = {}) {
+  const plan = ['pilot', 'department', 'campus', 'custom'].includes(o.plan) ? o.plan : 'custom';
+  if (plan === 'custom') {
+    const q = customQuote(o);
+    const extra = q.small * BUNDLES.small.credits + q.large * BUNDLES.large.credits;
+    return { plan, seats: q.students, pool: q.pool - extra, extra, perYear: q.perYear, total: q.total, years: q.years, lines: q.lines };
+  }
+  const p = FIXED[plan];
+  const years = o.years === 2 ? 2 : 1;
+  const small = count(o.small);
+  const large = count(o.large);
+  const names = { pilot: 'Pilot, one semester', department: 'Department plan', campus: 'Campus plan' };
+  const lines = [{ label: `${names[plan]}, up to ${p.seats.toLocaleString('en-US')} students`, amount: p.price }];
+  if (small) lines.push({ label: `${small} × 10,000 extra AI credits a month`, amount: small * BUNDLES.small.price });
+  if (large) lines.push({ label: `${large} × 50,000 extra AI credits a month`, amount: large * BUNDLES.large.price });
+  if (o.launch) lines.push({ label: 'Launch support', amount: LAUNCH_SUPPORT });
+  const subtotal = lines.reduce((s, l) => s + l.amount, 0);
+  const discount = years === 2 && subtotal ? Math.round(subtotal * TWO_YEAR_DISCOUNT) : 0;
+  if (discount) lines.push({ label: 'Two-year agreement, 10% off', amount: -discount });
+  const perYear = subtotal - discount;
+  return { plan, seats: p.seats, pool: p.pool, extra: small * BUNDLES.small.credits + large * BUNDLES.large.credits, perYear, total: perYear * years, years, lines };
+}

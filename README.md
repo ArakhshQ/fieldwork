@@ -47,7 +47,20 @@ The browser talks to Supabase directly with the publishable key. The CSP's `conn
 
 `/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $6,000 a year for up to 500 students), a **Build your own plan** calculator (100 to 10,000 students, one- or two-year agreements with 10% off for two years, AI credit bundles of 10,000 credits a month for $2,000 a year or 50,000 for $9,500, and launch support for $750), how a pilot runs, and a request form. Prices live in `public/js/school-pricing.js`; a custom plan always costs more than the fixed plan of the same size, and the tests check every size keeps at least a 40% margin even if every credit is used. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
 
-Schools live in the database (`supabase/006_schools.sql`). To add one, run in the SQL Editor:
+### The admin page (`/admin`)
+
+Only accounts listed in `ADMIN_EMAILS` get in (checked on the server with the secret key; everyone else sees "owner only"). Sign in to Fieldwork with that account, then open `/admin`:
+
+- **Requests**: every pilot or plan request from `/schools`, with a status, private notes and a reply link. Requests built with the plan calculator open as a matching draft.
+- **Contracts**: draft from a request (prices come from `public/js/school-pricing.js`, or type a negotiated price), then **Send to school**. The school gets a private link (`/contract/<token>`): an order form and terms they can print or save as PDF and sign online (name, title, email, time and IP are kept). Signed on paper instead? Use **Signed on paper**. Changing a sent contract takes it back to draft.
+- **Activate school** turns a signed contract into a live school with its own **access code** and first staff admin, and drafts the email to send them.
+- **Schools**: students joined, AI credits used, the access code (copy or change), credit bundles (+10,000 or +50,000 a month), and edits (end date for renewals, seats, domains, more staff).
+
+Set `CONTRACT_PROVIDER` (your legal name or company) and `CONTRACT_GOVERNING_LAW` (your state) so new contracts start with them. The contract wording is a plain-language starting point; have a lawyer review it before real schools sign.
+
+**Access codes**: students join a school only with an email at its domain *and* its access code (`008_admin_contracts.sql`; 10 wrong tries a day, then locked until tomorrow). Faculty and staff added by email don't need it. Staff see and change the code in Campus office → Faculty and staff.
+
+Schools can also be managed in the SQL Editor:
 
 ```sql
 select public.create_school('Dartmouth College', array['dartmouth.edu'], 'pilot', 'career.office@dartmouth.edu', '2027-06-30');
@@ -58,7 +71,7 @@ select public.create_custom_school('State University', array['state.edu'], 'care
 select public.add_school_credits('State University', 10000);
 ```
 
-- **Students** who sign in with an email at that domain (or a subdomain) join automatically, up to the seat count, and get Pro (`kind: 'school'` in `lib/pro.mjs`). Credits come from `consume_school_credits()`: up to 300 per student a month, inside the school's monthly pool (60 credits a seat for pilots, 80 for departments, 40 for campus plans).
+- **Students** who sign in with an email at that domain (or a subdomain) and enter the access code join, up to the seat count, and get Pro (`kind: 'school'` in `lib/pro.mjs`). Credits come from `consume_school_credits()`: up to 300 per student a month, inside the school's monthly pool (60 credits a seat for pilots, 80 for departments, 40 for campus plans).
 - **Staff** (the email you pass, plus anyone they add) see Campus office: an anonymous outcomes dashboard (`school_dashboard()`: weekly activity, by major and class year, CSV export), the campus board, local employers, and the faculty and staff list. Groups under 5 students are folded together; employers under 3 students aren't shown.
 - **Faculty** post openings on the campus board and see how many students are interested in their own posts.
 - The app records steps for the dashboard with `school_track()` and `school_track_employer()` (saves, Local Scout runs, emails sent, replies, applied, interview, offer), capped per day. Only security-definer functions read these tables.
@@ -106,7 +119,7 @@ Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once a
 
 Free search costs nothing per student: it reads our own internship and research catalogs. The one paid thing free visitors get is Scout Lite, capped at a few dollars a day in total. The live web search (Tavily) is Pro-only unless `FREE_WEB_SEARCH=on`. Undergraduates don't see PhD, master's or MBA-only internships.
 
-Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql`, `006_schools.sql` and `007_custom_plans.sql` in order.
+Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql`, `006_schools.sql`, `007_custom_plans.sql` and `008_admin_contracts.sql` in order.
 
 ## Search flow
 
