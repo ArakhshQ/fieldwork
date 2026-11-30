@@ -2,6 +2,8 @@
 import { $, el, externalLink, toast, daysUntil, openDialog, closeDialog, safeLink, shortDate, celebrate, downloadCalendar, applicationEvent } from './ui.js';
 import { getState, STAGES, updateApplication, removeApplication, track, exportData, getOutreach, markReplied } from './store.js';
 import { draftFollowUp, hasOutreach } from './pro.js';
+import { nextStepLabel, workspaceHref } from './workspace.js';
+import { icon } from './icons.js';
 
 let dragId = null;
 
@@ -68,6 +70,12 @@ function card(a) {
   const chip = deadlineChip(a);
   if (chip) top.append(chip);
   node.append(top);
+  const next = nextStepLabel(a);
+  const open = el('a', null, `app-open ${next ? '' : 'quiet'}`);
+  open.href = workspaceHref(a.id);
+  open.draggable = false;
+  open.append(el('span', next || 'Open'), icon('arrow', 'icon go-arrow'));
+  node.append(open);
   if (safeLink(a.url)) node.append(externalLink('Open listing', a.url, 'app-link'));
 
   const more = el('details', null, 'app-more');

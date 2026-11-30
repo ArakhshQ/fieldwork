@@ -4,6 +4,7 @@
 // subscription once billing is live. Drafts open in the student's own Gmail or
 // Outlook; Fieldwork never sends email itself.
 import { $, el, toast, openDialog, closeDialog, externalLink, shortDate } from './ui.js';
+import { mailEditor } from './mail-editor.js';
 import { getState, getResume, getOutreach, setOutreach, track, updateApplication, accessToken } from './store.js';
 import { celebrate } from './ui.js';
 
@@ -216,65 +217,19 @@ function section(title, ...children) {
   return s;
 }
 
-// encodeURIComponent writes spaces as %20; "+" can show up literally in Outlook.
-const query = (params) =>
-  Object.entries(params)
-    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
-    .join('&');
-function composeLinks(to, subject, body) {
-  return {
-    gmail: `https://mail.google.com/mail/?${query({ view: 'cm', fs: '1', to, su: subject, body })}`,
-    outlook: `https://outlook.office.com/mail/deeplink/compose?${query({ to, subject, body })}`,
-  };
-}
-
 function emailEditor(container, lab, draft, { to, onSent, regenerate }) {
-  const toLabel = el('label', 'To');
-  const toInput = el('input');
-  toInput.type = 'email';
-  toInput.placeholder = 'Professor’s email';
-  toInput.value = to || '';
-  toLabel.append(toInput);
-  const subjLabel = el('label', 'Subject');
-  const subj = el('input');
-  subj.maxLength = 150;
-  subj.value = draft.subject;
-  subjLabel.append(subj);
-  const bodyLabel = el('label', 'Email');
-  const body = el('textarea', null, 'email-body');
-  body.rows = 12;
-  body.value = draft.body;
-  bodyLabel.append(body);
-  const hint = el('p', 'Read it once and make it yours. Replace anything in [brackets]. Attach your résumé before sending.', 'fine');
-
-  const open = (which) => {
-    const links = composeLinks(toInput.value.trim(), subj.value, body.value);
-    window.open(links[which], '_blank', 'noopener');
-  };
-  const gmail = el('button', 'Open in Gmail', 'button');
-  gmail.type = 'button';
-  gmail.addEventListener('click', () => open('gmail'));
-  const outlook = el('button', 'Open in Outlook', 'button ghost');
-  outlook.type = 'button';
-  outlook.addEventListener('click', () => open('outlook'));
-  const copy = el('button', 'Copy', 'button ghost');
-  copy.type = 'button';
-  copy.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(`Subject: ${subj.value}\n\n${body.value}`).catch(() => {});
-    toast('Copied.');
-  });
-  const redo = el('button', 'Write a different version', 'link-button');
-  redo.type = 'button';
-  redo.addEventListener('click', regenerate);
-  const sendRow = el('div', null, 'form-actions');
-  sendRow.append(gmail, outlook, copy, redo);
-
-  const sent = el('button', 'I sent it: remind me to follow up', 'button ghost');
-  sent.type = 'button';
-  sent.addEventListener('click', () => onSent({ to: toInput.value.trim(), subject: subj.value, body: body.value }));
-  const sentRow = el('div', null, 'form-actions sent-row');
-  sentRow.append(sent);
-  container.replaceChildren(toLabel, subjLabel, bodyLabel, hint, sendRow, sentRow);
+  container.replaceChildren(
+    mailEditor({
+      to,
+      subject: draft.subject,
+      body: draft.body,
+      toPlaceholder: 'Professor’s email',
+      hint: 'Read it once and make it yours. Replace anything in [brackets]. Attach your résumé before sending.',
+      regenerate,
+      sentLabel: 'I sent it myself: remind me to follow up',
+      onSent: ({ to: t, subject, body }) => onSent({ to: t, subject, body }),
+    }),
+  );
 }
 
 function loading(container, text) {

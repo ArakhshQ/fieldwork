@@ -74,9 +74,17 @@ export function upgradeHeaders(env) {
   };
 }
 
+/** A Google OAuth web client ID, when sending from Gmail is switched on. */
+export function gmailClientId(env) {
+  const id = String(env.GOOGLE_CLIENT_ID || '').trim();
+  return /^[\w.-]+\.apps\.googleusercontent\.com$/.test(id) ? id : '';
+}
+
 export function securityHeaders(env) {
   const supabase = supabaseOrigin(env.SUPABASE_URL);
-  const connect = ["'self'", supabase].filter(Boolean).join(' ');
+  // Sending from Gmail loads Google's sign-in script and talks to the Gmail API from the browser.
+  const google = gmailClientId(env) ? 'https://accounts.google.com/gsi/' : '';
+  const connect = ["'self'", supabase, google, google && 'https://gmail.googleapis.com'].filter(Boolean).join(' ');
   return {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -84,11 +92,12 @@ export function securityHeaders(env) {
     'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()',
     'Content-Security-Policy': [
       "default-src 'self'",
-      "script-src 'self'",
-      "style-src 'self'",
+      `script-src 'self'${google ? ' https://accounts.google.com/gsi/client' : ''}`,
+      `style-src 'self'${google ? ' https://accounts.google.com/gsi/style' : ''}`,
       "font-src 'self'",
       "img-src 'self' data:",
       `connect-src ${connect}`,
+      ...(google ? [`frame-src ${google}`] : []),
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'self'",
@@ -333,6 +342,7 @@ export function createApp({
         freeWebSearch: env.FREE_WEB_SEARCH === 'on',
         schools: { email: schoolsEmail },
         scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
+        gmail: gmailClientId(env) ? { clientId: gmailClientId(env) } : null,
       });
 
     if (req.method === 'POST' && url.pathname === '/api/search') {

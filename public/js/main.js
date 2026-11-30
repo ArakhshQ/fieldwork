@@ -10,6 +10,9 @@ import { showStudio, resumePendingScout } from './studio.js';
 import { showCampus, paintCampusNav } from './campus.js';
 import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
+import { mountBrandSeals } from './seal.js';
+import { showApplications } from './workspace.js';
+import { initGmail } from './gmail.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -33,6 +36,7 @@ function show() {
   if (view === 'ai') showStudio(sub);
   if (view === 'campus') showCampus(sub);
   if (view === 'roadmap') showRoadmap();
+  if (view === 'applications') showApplications(sub);
   if ((view === 'plans' || view === 'ai') && proReady) refreshStatus();
 }
 
@@ -59,6 +63,7 @@ function renderAll() {
 
 async function start() {
   hydrateIcons();
+  mountBrandSeals();
   closeOnBackdrop($('dialog'));
   $('dialog-close').addEventListener('click', () => $('dialog').close());
   onSyncError(toast);
@@ -105,6 +110,8 @@ async function start() {
   }
   const wasSignedIn = /access_token=/.test(location.hash);
   proReady = !!config.pro?.ai;
+  initGmail(config.gmail);
+  window.dispatchEvent(new Event('fieldwork:config'));
   await initPro(config.pro);
   await initAccounts(config.accounts, {
     onMoved: (n) => toast(`Moved ${n} item${n === 1 ? '' : 's'} from this browser into your account.`),

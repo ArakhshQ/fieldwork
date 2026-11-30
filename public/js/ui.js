@@ -68,15 +68,22 @@ export function daysUntil(isoDate) {
 }
 
 let toastTimer;
-export function toast(message) {
+/** Show a short message; `action` adds one link, e.g. { label: 'Start applying', href: '#…' }. */
+export function toast(message, action) {
   const t = $('toast');
   t.textContent = message;
+  if (action?.href) {
+    const a = el('a', action.label, 'toast-action');
+    a.href = action.href;
+    a.addEventListener('click', () => (t.hidden = true));
+    t.append(' ', a);
+  }
   t.hidden = false;
   t.classList.remove('show');
   void t.offsetWidth;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 4000);
+  toastTimer = setTimeout(() => (t.hidden = true), action ? 7000 : 4000);
 }
 
 /** Open the shared dialog with a title and optional paragraphs; returns the body node. */
@@ -131,6 +138,7 @@ export function fillStateSelect(select, emptyLabel = 'Any state') {
 // ---- Celebrations ---------------------------------------------------------
 /** A short burst of confetti. Skipped when the student prefers reduced motion. */
 export function celebrate() {
+  window.dispatchEvent(new Event('fieldwork:celebrate'));
   const canvas = $('confetti');
   if (!canvas || reducedMotion()) return;
   const ctx = canvas.getContext('2d');
@@ -138,7 +146,7 @@ export function celebrate() {
   canvas.width = innerWidth * dpr;
   canvas.height = innerHeight * dpr;
   ctx.scale(dpr, dpr);
-  const colors = ['#b8924a', '#e3c88f', '#c9cdd3', '#eef0f3', '#1f4e8c'];
+  const colors = ['#c5cad5', '#f4f5f8', '#9aa2b3', '#2c3fa0', '#161c3a'];
   const parts = Array.from({ length: 140 }, () => ({
     x: innerWidth / 2 + (Math.random() - 0.5) * 120,
     y: innerHeight * 0.38,

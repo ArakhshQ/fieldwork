@@ -76,6 +76,25 @@ select public.add_school_credits('State University', 10000);
 - **Faculty** post openings on the campus board and see how many students are interested in their own posts.
 - The app records steps for the dashboard with `school_track()` and `school_track_employer()` (saves, Local Scout runs, emails sent, replies, applied, interview, offer), capped per day. Only security-definer functions read these tables.
 
+## Applying, step by step (`#applications/<id>`)
+
+Every card on the Applications board opens a workspace with five steps: **Read the listing** (eligibility with quotes from the page, the deadline, everything they ask for, and how to apply), **Get your résumé ready** (a score and line fixes for this listing), **Write it** (drafted short answers and the application email or cover note), **Send it** (from Gmail, or the student's own email app, or a copy kit for an online form) and **Follow up** (a date a week out, then a drafted follow-up). On Pro each step is one button and uses credits (`application`, `review`, `email`). On Free the same steps are a guide the student works through by hand, with templates. Progress is kept in the browser (`fieldwork-assist` in localStorage). Search results and Local Scout cards have **Add to Applications** / **Apply with Fieldwork**, which lead here. Lab cards keep the professor flow: learn about the lab, email the professor, follow up.
+
+Fieldwork never submits an employer's online form for the student: it prepares the answers and opens the form. The "how to apply" email address and form link are only kept when they appear word for word on the listing page.
+
+### Send from Gmail (optional)
+
+With `GOOGLE_CLIENT_ID` set, every email editor gets **Connect Gmail and send**. It uses Google's token flow in the browser with the single `gmail.send` scope: Fieldwork can send mail the student wrote and clicked Send on, but cannot read the inbox. The token lives in the tab's memory for up to an hour and never reaches the server. Each browser is capped at 25 sends a day, and the student can attach a résumé PDF.
+
+Setup in Google Cloud (the same project as Google sign-in is fine):
+
+1. **APIs & Services → Library**: enable the **Gmail API**.
+2. **OAuth consent screen → Data access**: add the scope `https://www.googleapis.com/auth/gmail.send`.
+3. **Credentials**: open the Web client (or create one) and add your site under **Authorized JavaScript origins**, e.g. `https://fieldwork-iv9b.onrender.com` (no path).
+4. Put the client ID in Render as `GOOGLE_CLIENT_ID`.
+
+`gmail.send` is a *sensitive* scope (not restricted), so it needs Google's app verification before the public can use it, but no paid security assessment. Until it's verified, keep the consent screen in **Testing** and add up to 100 test users' emails; everyone else still has the Open in Gmail and Outlook buttons.
+
 ## Experience roadmap (`#roadmap`)
 
 Students pick their year, field, place and goal (research, internships or both) and get a 12-month plan in four phases (right now, winter applications, spring, summer). It's built by `public/js/roadmap-plan.js` with no AI and no cost: it follows the recruiting calendar (summer research programs mostly close in February), scales targets by year (first-years email 3 professors, juniors 6) and links each step to the tool that does it (Local Scout, a Discover search, Résumé review, Interview practice). Steps tick themselves off from a small activity log on the device (emails sent, replies, applications, offers, saved programs, Local Scout runs), counted from the start of each phase; any step can be ticked by hand. Dates export to any calendar. Roadmaps sync to the `roadmaps` table when signed in (`supabase/009_roadmaps_nudges.sql`), and school dashboards count students with a roadmap and steps finished.
