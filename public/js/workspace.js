@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { ensurePro, proPost, profilePayload, isPro, aiAvailable, creditCost, writeToProfessor, draftFollowUp } from './pro.js';
 import { mailEditor } from './mail-editor.js';
 import { gmailAvailable } from './gmail.js';
+import { downloadDocx } from './docx.js';
 
 // ---- Per-application progress, kept in this browser ------------------------------------
 
@@ -524,6 +525,50 @@ function stepSend(a, s) {
   const form = s.apply?.url || a.url;
   if (method === 'online' || !method) {
     if (!method) body.push(el('p', 'Not sure how they take applications? Pick “Online form” or “By email” in step 1.', 'fine'));
+    if (s.form) {
+      body.push(filledForm(a, s));
+      const done = btn('I submitted it', 'check', 'button foil');
+      done.addEventListener('click', () => markSubmitted(a, { via: 'form' }));
+      body.push(done);
+      return { lead: 'Your answers for every field on their form, and how to send it.', body };
+    }
+    if (aiAvailable()) {
+      const pasteBox = el('details', null, 'paste-toggle');
+      pasteBox.append(el('summary', 'Form behind a login, or won’t load? Paste the form’s text'));
+      const pasted = el('textarea');
+      pasted.rows = 5;
+      pasted.maxLength = 40000;
+      pasted.placeholder = 'Open their application form, select everything on it, copy and paste it here.';
+      pasteBox.append(pasted);
+      const formLink = el('label', 'Link to their application form');
+      const linkInput = Object.assign(el('input'), { type: 'url', value: s.apply?.url || a.url || '', placeholder: 'https://…' });
+      formLink.append(linkInput);
+      body.push(
+        el('p', 'Fieldwork reads exactly what their form asks, then drafts an answer for every field and a cover letter. You check it, then submit it yourself.', ''),
+        formLink,
+        aiButton('Fill out their form for me', 'form', async () => {
+          const text = pasted.value.trim();
+          const url = linkInput.value.trim();
+          if (text.length < 80 && !safeLink(url)) throw new Error('Add the link to their form, or paste the form’s text.');
+          const r = getAssist(a.id).read;
+          const { form } = await proPost('/api/pro/form', {
+            url: safeLink(url) ? url : '',
+            text,
+            listing: { title: r?.title || a.title, organization: r?.organization || '', summary: r?.eligibility?.summary || '' },
+            profile: profilePayload(),
+            resume: getResume(),
+            email: getState().user?.email || '',
+          });
+          setAssist(a.id, { form });
+          rerender();
+          const you = form.fields.filter((f) => f.you && f.type !== 'file').length;
+          toast(`${form.fields.length} fields read${you ? `, ${you} for you to answer` : ''}.`);
+        }),
+        pasteBox,
+      );
+      if (!isPro()) body.push(withPro('Fieldwork reads every field on their form, drafts each answer and a cover letter you can download, and tells you exactly how to submit.'));
+      body.push(el('h3', isPro() ? 'Or do it yourself' : 'What to do', 'ws-sub'));
+    }
     if (safeLink(form)) {
       const open = externalLink('Open the application form', form, 'button');
       body.push(open);
@@ -542,6 +587,113 @@ function stepSend(a, s) {
     return { lead: 'Fill in their form with what you’ve prepared, then tell Fieldwork it’s in.', body };
   }
   return { lead: '', body };
+}
+
+/** The student's copy of their form: every field, the drafted answer, and how to send it. */
+function filledForm(a, s) {
+  const f = s.form;
+  const box = el('div', null, 'form-fill');
+  const head = el('div', null, 'ff-head');
+  const filled = f.fields.filter((x) => x.answer).length;
+  const yours = f.fields.filter((x) => x.you && x.type !== 'file').length;
+  const files = f.fields.filter((x) => x.type === 'file').length;
+  head.append(
+    el('h3', 'Their form, filled in'),
+    el('p', f.source === 'exact' ? `These are the exact fields from their ${f.ats === 'greenhouse' ? 'Greenhouse' : ''} form, in order.` : 'Read from their form page. Check it matches what you see before you copy.', 'fine'),
+  );
+  const tally = el('div', null, 'ff-tally');
+  tally.append(el('span', `${filled} drafted`, 'ok'), el('span', `${yours} only you`, yours ? 'you' : ''), el('span', `${files} file${files === 1 ? '' : 's'}`));
+  head.append(tally);
+  box.append(head);
+
+  const save = (i, answer) => {
+    const cur = getAssist(a.id).form;
+    if (!cur?.fields[i]) return;
+    cur.fields[i].answer = answer;
+    setAssist(a.id, { form: cur });
+  };
+  const list = el('ol', null, 'ff-list');
+  f.fields.forEach((field, i) => {
+    const li = el('li', null, `ff-field ${field.you && field.type !== 'file' ? 'you' : ''} ${field.type === 'file' ? 'file' : ''}`);
+    const top = el('div', null, 'ff-label');
+    const label = el('strong', field.label);
+    if (field.required) label.append(el('span', ' *', 'req'));
+    top.append(label);
+    if (field.you && field.type !== 'file') top.append(el('span', 'Only you', 'ff-badge'));
+    li.append(top);
+    if (field.type === 'file') {
+      li.append(el('p', field.why, 'fine'));
+    } else {
+      let input;
+      if ((field.type === 'select' || field.type === 'check') && field.options.length) {
+        input = el('select');
+        input.append(Object.assign(el('option', field.you ? 'Choose yourself' : 'Choose…'), { value: '' }));
+        for (const o of field.options) input.append(Object.assign(el('option', o), { value: o }));
+        input.value = field.answer;
+        input.addEventListener('change', () => save(i, input.value));
+      } else {
+        input = el(field.type === 'long' ? 'textarea' : 'input');
+        if (field.type === 'long') input.rows = Math.min(10, Math.max(3, Math.ceil(field.answer.length / 90)));
+        input.value = field.answer;
+        input.placeholder = field.you ? 'Answer this yourself' : '';
+        input.addEventListener('input', () => save(i, input.value));
+      }
+      input.setAttribute('aria-label', field.label);
+      const row = el('div', null, 'ff-input');
+      const c = btn('Copy', 'copy', 'button small ghost');
+      c.addEventListener('click', () => (input.value ? copyText(input.value) : toast('Nothing to copy yet.')));
+      row.append(input, c);
+      li.append(row);
+      if (field.type === 'multi' && field.options.length) li.append(el('p', `Options: ${field.options.join(' · ')}`, 'fine'));
+      if (field.you && field.why) li.append(el('p', field.why, 'fine'));
+    }
+    list.append(li);
+  });
+  box.append(list);
+
+  if (f.coverLetter) {
+    const cl = el('div', null, 'ff-cover');
+    cl.append(el('h3', 'Cover letter'));
+    const t = el('textarea');
+    t.rows = 12;
+    t.value = s.coverEdited ?? f.coverLetter;
+    t.addEventListener('input', () => setAssist(a.id, { coverEdited: t.value }));
+    const row = el('div', null, 'row-actions');
+    const dl = btn('Download as Word', 'download', 'button small');
+    dl.addEventListener('click', () => {
+      if (/\[[^\]]{2,40}\]/.test(t.value)) return toast('Fill in the [brackets] first.');
+      const name = (getState().profile.name || 'Cover letter').replace(/\s+/g, '-');
+      downloadDocx(t.value, `${name}-Cover-Letter.docx`);
+    });
+    const cp = btn('Copy', 'copy', 'button small ghost');
+    cp.addEventListener('click', () => copyText(t.value));
+    row.append(dl, cp);
+    cl.append(t, row);
+    box.append(cl);
+  }
+
+  const how = el('div', null, 'ff-how');
+  how.append(el('h3', 'How to submit it'));
+  const ol = el('ol', null, 'ff-steps');
+  for (const step of f.steps) ol.append(el('li', step));
+  how.append(ol);
+  const row = el('div', null, 'row-actions');
+  if (safeLink(f.formUrl)) row.append(externalLink('Open their form', f.formUrl, 'button'));
+  const all = btn('Copy all answers', 'copy', 'button ghost');
+  all.addEventListener('click', () =>
+    copyText(
+      getAssist(a.id)
+        .form.fields.filter((x) => x.type !== 'file')
+        .map((x) => `${x.label}\n${x.answer || '(answer yourself)'}`)
+        .join('\n\n'),
+    ),
+  );
+  const again = btn('Read the form again', 'refresh', 'link-button');
+  again.addEventListener('click', () => (setAssist(a.id, { form: null, coverEdited: undefined }), rerender()));
+  row.append(all, again);
+  how.append(row);
+  box.append(how);
+  return box;
 }
 
 // ---- Step 5: follow up --------------------------------------------------------------------

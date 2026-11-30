@@ -6,7 +6,8 @@ import { isPro } from './pro.js';
 import { openScoutFor } from './studio.js';
 import { paintCampusStrip, paintSchoolInvite, paintNudges } from './campus.js';
 import { renderHomeRoadmap } from './roadmap.js';
-import { mountHeroSeal } from './seal.js';
+import { mountScanner } from './scan.js';
+import { countTo } from './motion.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -94,7 +95,7 @@ function buildHomeScout() {
 
 export function renderHome() {
   buildHomeScout();
-  mountHeroSeal($('home-seal'));
+  mountScanner($('home-scan'));
   paintNudges($('home-nudges'));
   paintSchoolInvite($('school-invite'));
   renderHomeRoadmap();
@@ -169,11 +170,18 @@ export function renderHome() {
     ['Interviews', count('Interview'), 'mic'],
     ['Offers', count('Offer'), 'check'],
   ];
-  $('home-stats').replaceChildren(
-    ...stats.map(([label, n, ic]) => {
-      const s = el('div', null, 'stat');
-      s.append(icon(ic), el('strong', String(n)), el('span', label));
-      return s;
-    }),
-  );
+  const box = $('home-stats');
+  if (box.childElementCount !== stats.length)
+    box.replaceChildren(
+      ...stats.map(([, , ic]) => {
+        const s = el('div', null, 'stat spot');
+        s.append(icon(ic), el('strong', '0'), el('span'));
+        return s;
+      }),
+    );
+  stats.forEach(([label, n], i) => {
+    const s = box.children[i];
+    s.querySelector('span:last-child').textContent = label;
+    countTo(s.querySelector('strong'), n);
+  });
 }

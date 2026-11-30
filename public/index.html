@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#121a3e" />
+    <meta name="theme-color" content="#f5f6f9" />
     <meta
       name="description"
       content="Find research positions and internships, then get AI help with résumés, essays, applications, interviews and emails to professors."
@@ -11,8 +11,7 @@
     <title>Fieldwork · Research and internships for students</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/bodoni-moda-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/instrument-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script src="/vendor/supabase-2.119.0.js" defer></script>
     <script src="/js/main.js" type="module"></script>
@@ -23,7 +22,7 @@
     <aside class="sidebar" aria-label="Fieldwork">
       <a class="brand" href="#home" aria-label="Fieldwork home">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span>fieldwork</span>
+        <span>Fieldwork</span>
       </a>
       <nav class="side-nav" aria-label="Main">
         <a href="#home" data-view="home" data-icon="home">Home</a>
@@ -45,7 +44,7 @@
     </aside>
 
     <header class="topbar">
-      <a class="brand" href="#home" aria-label="Fieldwork home"><span class="brand-mark" aria-hidden="true"></span><span>fieldwork</span></a>
+      <a class="brand" href="#home" aria-label="Fieldwork home"><span class="brand-mark" aria-hidden="true"></span><span>Fieldwork</span></a>
       <a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a>
     </header>
 
@@ -63,7 +62,7 @@
               <a class="ready-chip" href="#profile" id="home-ready"><strong id="home-ring-value">0%</strong> profile ready</a>
             </div>
           </div>
-          <div class="welcome-art" id="home-seal" aria-hidden="true"></div>
+          <div class="welcome-art" id="home-scan"></div>
         </div>
 
         <section class="home-nudges" id="home-nudges" hidden></section>
@@ -73,12 +72,12 @@
 
         <h2 class="section-title">What do you want to do?</h2>
         <div class="actions-grid">
-          <a class="action-tile" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
-          <a class="action-tile" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>It reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
-          <a class="action-tile" href="#ai/resume" data-icon="file"><strong>Review my résumé</strong><span>Line-by-line fixes</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile spot" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
+          <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>It reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile spot" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
+          <a class="action-tile spot" href="#ai/resume" data-icon="file"><strong>Review my résumé</strong><span>Line-by-line fixes</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile spot" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile spot" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
         </div>
 
         <div class="home-grid">
