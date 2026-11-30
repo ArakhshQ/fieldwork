@@ -11,6 +11,7 @@ export function mountNavMarker() {
   marker.className = 'nav-marker';
   marker.setAttribute('aria-hidden', 'true');
   nav.prepend(marker);
+  for (const a of nav.querySelectorAll('a')) if (!a.title) a.title = a.textContent.trim().replace(/\s+(Pro|\d+)$/, '');
   const place = () => {
     const cur = nav.querySelector('a[aria-current="page"]');
     const show = !!cur && getComputedStyle(nav).flexDirection === 'row';
@@ -57,4 +58,35 @@ export function countTo(node, value) {
     if (t < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+/** Tiles lean toward the pointer a little, and Home's grid drifts with it. */
+export function mountTilt() {
+  if (reducedMotion() || !matchMedia('(hover: hover)').matches) return;
+  let raf = 0;
+  document.addEventListener('pointermove', (e) => {
+    const tile = e.target.closest?.('.action-tile, .tool-tile');
+    const hero = e.target.closest?.('.welcome');
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      for (const t of document.querySelectorAll('.tilting')) if (t !== tile) t.classList.remove('tilting');
+      if (tile) {
+        const r = tile.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        tile.classList.add('tilt', 'tilting');
+        tile.style.setProperty('--ry', `${(x * 8).toFixed(2)}deg`);
+        tile.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+      }
+      if (hero) {
+        const r = hero.getBoundingClientRect();
+        hero.style.setProperty('--px', `${((e.clientX - r.left) / r.width - 0.5) * -18}px`);
+        hero.style.setProperty('--py', `${((e.clientY - r.top) / r.height - 0.5) * -18}px`);
+      }
+    });
+  });
+  document.addEventListener('pointerout', (e) => {
+    const tile = e.target.closest?.('.action-tile, .tool-tile');
+    if (tile && !tile.contains(e.relatedTarget)) tile.classList.remove('tilting');
+  });
 }

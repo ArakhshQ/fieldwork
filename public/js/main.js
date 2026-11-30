@@ -11,13 +11,14 @@ import { showCampus, paintCampusNav } from './campus.js';
 import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
 import { mountBrandSeals } from './seal.js';
-import { mountNavMarker, mountSpotlight } from './motion.js';
+import { mountNavMarker, mountSpotlight, mountTilt } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
 let proReady = false;
+let lastView = null;
 
 /** "#ai/resume" -> { view: 'ai', sub: 'resume' } */
 function route() {
@@ -67,6 +68,7 @@ async function start() {
   mountBrandSeals();
   mountNavMarker();
   mountSpotlight();
+  mountTilt();
   closeOnBackdrop($('dialog'));
   $('dialog-close').addEventListener('click', () => $('dialog').close());
   onSyncError(toast);
@@ -97,10 +99,15 @@ async function start() {
   // Supabase puts sign-in tokens in the URL hash; don't treat that as a view.
   if (/error_description=/.test(location.hash)) toast('That sign-in link has expired or was already used. Request a new one.');
   window.addEventListener('hashchange', () => {
-    show();
+    // Slide between pages where the browser supports view transitions.
+    const swap = route().view !== lastView && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lastView = route().view;
+    if (swap) document.startViewTransition(() => show());
+    else show();
     if (route().view !== 'discover') scrollTo({ top: 0 });
   });
   window.addEventListener('fieldwork:plan', renderMe);
+  lastView = route().view;
   show();
   renderAll();
 

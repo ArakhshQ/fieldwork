@@ -1,6 +1,7 @@
 // One email editor for every draft in Fieldwork: edit, then send from Gmail (when it's
 // switched on) or open it in Gmail or Outlook. Nothing is ever sent without a click.
 import { el, toast } from './ui.js';
+import { getResumeFile } from './resume-file.js';
 import { gmailAvailable, gmailConnected, prepareGmail, sendGmail, sendsLeftToday, validEmail, MAX_ATTACHMENT } from './gmail.js';
 
 const query = (params) =>
@@ -52,6 +53,14 @@ export function mailEditor({ to = '', subject, body, toPlaceholder = 'Their emai
     const pick = el('label', null, 'attach');
     const pickText = el('span', attached ? `Attached: ${attached.name}` : 'Attach your résumé (PDF)');
     pick.append(file, pickText);
+    // Attach the résumé saved in Profile, unless something else was picked this visit.
+    if (!attached)
+      getResumeFile().then((f) => {
+        if (f && !attached) {
+          attached = { name: f.name, type: f.type, bytes: f.bytes };
+          pickText.textContent = `Attached: ${f.name}`;
+        }
+      });
     file.addEventListener('change', async () => {
       const f = file.files?.[0];
       if (!f) return;

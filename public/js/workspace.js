@@ -3,7 +3,8 @@
 // answers and the email, sends it from Gmail and drafts the follow-up). On Free, the same
 // steps are a guide the student works through by hand. Nothing is sent without a click.
 import { $, el, toast, daysUntil, shortDate, safeLink, externalLink, celebrate, copyText } from './ui.js';
-import { getState, getResume, track, updateApplication, STAGES, getOutreach, markReplied } from './store.js';
+import { getState, getResume, setResume, track, updateApplication, STAGES, getOutreach, markReplied } from './store.js';
+import { resumeFileCard } from './resume-file.js';
 import { icon } from './icons.js';
 import { ensurePro, proPost, profilePayload, isPro, aiAvailable, creditCost, writeToProfessor, draftFollowUp } from './pro.js';
 import { mailEditor } from './mail-editor.js';
@@ -137,9 +138,11 @@ function copyBlock(label, text) {
 // ---- The view -----------------------------------------------------------------------------
 
 let currentId = null;
+let openStep = null; // which step is open; null = the first one not done yet
 // The plan (Pro or Free) and Gmail settings arrive after the page loads; repaint when they do.
 window.addEventListener('fieldwork:plan', () => currentId && rerender());
 window.addEventListener('fieldwork:config', () => currentId && rerender());
+window.addEventListener('fieldwork:resume-file', () => currentId && rerender());
 
 /** Called by the router for #applications and #applications/<id>. */
 export function showApplications(sub) {
@@ -148,6 +151,7 @@ export function showApplications(sub) {
   const ws = $('workspace');
   $('board-area').hidden = !!app;
   ws.hidden = !app;
+  if (app && id !== currentId) openStep = null;
   currentId = app ? id : null;
   if (id && !app) {
     toast('That application isn’t in your list anymore.');
@@ -160,6 +164,28 @@ function rerender() {
   const y = scrollY;
   render();
   scrollTo({ top: y });
+}
+
+/** Open one step and bring it into view. */
+function goTo(i) {
+  openStep = i;
+  render();
+  requestAnimationFrame(() => document.getElementById(`ws-step-${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+const MANUAL = ['readByHand', 'resumeReady', 'wroteByHand'];
+
+function summaries(a, s, done) {
+  const r = s.read;
+  const how = s.apply?.method === 'email' ? 'by email' : s.apply?.method === 'online' ? 'online form' : '';
+  const d = r?.deadline?.date || (a.status !== 'Applied' ? a.deadline : '');
+  return [
+    [r ? (r.eligibility.verdict === 'likely' ? 'You likely qualify' : r.eligibility.verdict === 'unlikely' ? 'You may not qualify' : 'Eligibility unclear') : done[0] ? 'Done' : '', d ? `due ${shortDate(d + 'T12:00:00')}` : '', how].filter(Boolean).join(' · '),
+    s.review ? `Scored ${s.review.score} of 100` : done[1] ? 'Ready' : '',
+    s.form ? 'Form answers drafted' : s.email ? 'Email written' : done[2] ? 'Done' : '',
+    s.submittedAt ? `Sent ${shortDate(s.submittedAt)}` : done[3] ? 'Applied' : '',
+    s.repliedAt ? 'They replied' : s.followups ? 'Followed up' : done[3] && a.deadline ? `Follow up ${shortDate(a.deadline + 'T12:00:00')}` : '',
+  ];
 }
 
 function render() {
@@ -199,53 +225,77 @@ function render() {
 
   const done = stepsDone(a);
   const n = done.filter(Boolean).length;
-  const rail = el('ol', null, 'ws-rail');
   const firstOpen = done.indexOf(false);
-  STEP_NAMES.forEach((name, i) => {
-    const li = el('li', null, done[i] ? 'done' : i === firstOpen ? 'now' : '');
-    const link = el('a', name);
-    link.href = `#ws-step-${i + 1}`;
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      document.getElementById(`ws-step-${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    li.append(link);
-    rail.append(li);
-  });
-  const progress = el('div', null, 'ws-progress');
-  progress.append(el('p', n === 5 ? 'Every step is done.' : `${n} of 5 steps done`, 'fine'), rail);
-  head.append(progress);
+  if (openStep === null) openStep = firstOpen === -1 ? 4 : firstOpen;
+  const sums = summaries(a, s, done);
 
-  const nodes = [back, head];
-  if (!isPro()) {
-    const intro = el('div', null, 'ws-intro');
-    intro.append(
-      el('h2', 'How this works'),
-      el('p', 'Five steps take you from a listing to a sent application and a follow-up. Work through them here and tick each one off. Each step says what to do by hand.'),
-      el('p', aiAvailable() ? `With Pro, Fieldwork does the steps for you: it reads the listing, checks you qualify, tailors your résumé, writes your answers and email${gmailAvailable() ? ', sends it from your Gmail' : ''} and reminds you to follow up.` : 'AI help for each step is coming soon.', 'fine'),
-    );
-    if (aiAvailable()) {
-      const see = el('a', 'See Pro', 'button small foil');
-      see.href = '#plans';
-      intro.append(see);
-    }
-    nodes.push(intro);
+  // A bar that stays in view: where you are, and every step one tap away.
+  const rail = el('nav', null, 'ws-rail');
+  rail.setAttribute('aria-label', 'Steps');
+  const fill = el('span', null, 'ws-rail-fill');
+  fill.style.width = `${Math.max(0, n - 1) * 20}%`;
+  rail.append(fill);
+  STEP_NAMES.forEach((name, i) => {
+    const b = el('button', null, `ws-dot ${done[i] ? 'done' : ''} ${i === openStep ? 'open' : ''}`);
+    b.type = 'button';
+    b.setAttribute('aria-current', i === openStep ? 'step' : 'false');
+    const dot = el('span', done[i] ? '' : String(i + 1), 'ws-dot-n');
+    if (done[i]) dot.append(icon('check'));
+    b.append(dot, el('span', name, 'ws-dot-label'));
+    b.addEventListener('click', () => goTo(i));
+    rail.append(b);
+  });
+  const status = el('p', null, 'ws-status');
+  status.append(
+    el('strong', n === 5 ? 'All five steps done.' : `Step ${openStep + 1} of 5`),
+    document.createTextNode(n === 5 ? '' : ` · ${n} done`),
+  );
+  if (!isPro() && aiAvailable()) {
+    const see = el('a', 'Pro does these for you', 'ws-pro-link');
+    see.href = '#plans';
+    status.append(see);
   }
+  const bar = el('div', null, 'ws-bar');
+  bar.append(rail, status);
+
+  const nodes = [back, head, bar];
   const steps = [stepRead, stepResume, stepWrite, stepSend, stepFollow];
-  steps.forEach((fn, i) => nodes.push(stepShell(i, done[i], i === firstOpen, fn(a, s))));
+  steps.forEach((fn, i) => nodes.push(stepShell(a, i, done[i], i === openStep, sums[i], i === openStep ? fn(a, s) : null)));
   ws.replaceChildren(...nodes);
 }
 
-function stepShell(i, done, now, { lead, body }) {
-  const sec = el('section', null, `ws-step ${done ? 'done' : now ? 'now' : ''}`);
+function stepShell(a, i, done, open, summary, content) {
+  const sec = el('section', null, `ws-step ${done ? 'done' : ''} ${open ? 'now' : 'closed'}`);
   sec.id = `ws-step-${i + 1}`;
-  const top = el('div', null, 'ws-step-head');
+  const top = el('button', null, 'ws-step-head');
+  top.type = 'button';
+  top.setAttribute('aria-expanded', String(open));
   const num = el('span', done ? '' : String(i + 1), 'ws-num');
   if (done) num.append(icon('check'));
-  const t = el('div');
-  t.append(el('h2', STEP_NAMES[i]), el('p', lead, 'fine'));
-  top.append(num, t);
-  sec.append(top, ...body);
+  const t = el('span', null, 'ws-step-title');
+  t.append(el('span', STEP_NAMES[i], 'ws-h'), el('span', open ? content.lead : summary || (done ? 'Done' : 'Not started'), 'fine'));
+  top.append(num, t, icon('arrow', `icon ws-chev ${open ? 'up' : ''}`));
+  top.addEventListener('click', () => (open ? ((openStep = -1), rerender()) : goTo(i)));
+  sec.append(top);
+  if (!open) return sec;
+  const inner = el('div', null, 'ws-step-body');
+  inner.append(...content.body);
+  if (i < 3 || (i === 3 && done)) {
+    const foot = el('div', null, 'ws-foot');
+    const next = btn(`Next: ${STEP_NAMES[i + 1]}`, 'arrow', 'button');
+    next.addEventListener('click', () => {
+      if (i < 3 && !stepsDone(a)[i]) setAssist(a.id, { [MANUAL[i]]: true });
+      goTo(i + 1);
+    });
+    foot.append(next);
+    if (i > 0) {
+      const back = btn('Back', null, 'link-button');
+      back.addEventListener('click', () => goTo(i - 1));
+      foot.append(back);
+    }
+    inner.append(foot);
+  }
+  sec.append(inner);
   return sec;
 }
 
@@ -299,7 +349,13 @@ function stepRead(a, s) {
         const text = pasted.value.trim();
         if (text.length < 200 && !safeLink(a.url)) throw new Error('This application has no link. Paste the listing text instead.');
         const { application } = await proPost('/api/pro/application', { url: safeLink(a.url) ? a.url : '', title: a.title, text, profile: profilePayload(), resume: getResume() });
-        setAssist(a.id, { read: application, apply: application.apply?.method !== 'unclear' ? application.apply : getAssist(a.id).apply });
+        const prev = getAssist(a.id).apply || {};
+        const ap = application.apply || {};
+        setAssist(a.id, {
+          read: application,
+          linksChecked: 'yes',
+          apply: { ...prev, ...ap, url: ap.url || prev.url || '', email: ap.email || prev.email || '', method: ap.method !== 'unclear' ? ap.method : prev.method || '' },
+        });
         const patch = {};
         if (application.deadline.date && a.status !== 'Applied') patch.deadline = application.deadline.date;
         if (application.title && a.title.length < 4) patch.title = application.title;
@@ -319,55 +375,162 @@ function stepRead(a, s) {
   date.addEventListener('change', () => updateApplication(a.id, { deadline: date.value }));
   dl.append(date);
   body.push(dl, howToApply(a, s));
-  body.push(check('I’ve read the listing', s.readByHand, (on) => (setAssist(a.id, { readByHand: on }), rerender())));
   if (!isPro() && aiAvailable()) body.push(withPro('Fieldwork opens the listing, checks whether you qualify, finds the deadline and every document they want, and puts it all here in about a minute.'));
   return { lead: 'Find out if you qualify, when it’s due, what they want and how to send it.', body };
 }
 
-/** How to apply: from the AI read, or set by hand. */
+/** Look on the listing page for the application link and an email (free, no AI). */
+async function lookForLinks(a) {
+  if (!safeLink(a.url)) return;
+  setAssist(a.id, { linksChecked: 'busy' });
+  let found = { links: [], emails: [], read: false };
+  try {
+    const res = await fetch('/api/apply-links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: a.url }) });
+    if (res.ok) found = await res.json();
+  } catch {
+    /* offline: treat as unreadable */
+  }
+  const prev = getAssist(a.id).apply || {};
+  const url = prev.url || found.links[0]?.url || '';
+  const email = prev.email || found.emails[0] || '';
+  setAssist(a.id, {
+    linksChecked: found.read ? 'yes' : 'unreadable',
+    apply: { ...prev, url, email, links: found.links, emails: found.emails, method: prev.method || (email && !url ? 'email' : url ? 'online' : '') },
+  });
+  if (currentId === a.id) rerender();
+}
+
+/** How to apply: the form link and email we found, or a clear note that we didn't. */
 function howToApply(a, s) {
   const box = el('div', null, 'ws-how');
   box.append(el('h3', 'How to apply'));
   const ap = s.apply || {};
+  if (!s.linksChecked && safeLink(a.url)) setTimeout(() => lookForLinks(a), 0);
   const seg = el('div', null, 'segmented');
-  const options = [
+  for (const [v, label] of [
     ['online', 'Online form'],
     ['email', 'By email'],
-  ];
-  for (const [v, label] of options) {
+  ]) {
     const b = el('button', label, 'seg');
     b.type = 'button';
     b.setAttribute('aria-pressed', String(ap.method === v));
     b.addEventListener('click', () => {
-      setAssist(a.id, { apply: { ...ap, method: v } });
+      setAssist(a.id, { apply: { ...getAssist(a.id).apply, method: v } });
       rerender();
     });
     seg.append(b);
   }
   box.append(seg);
-  if (ap.quote) box.append(el('blockquote', ap.quote));
-  if (ap.method === 'email') {
-    const l = el('label', 'Their email');
-    const inp = Object.assign(el('input'), { type: 'email', value: ap.email || '', placeholder: 'careers@example.org', maxLength: 200 });
-    inp.addEventListener('change', () => setAssist(a.id, { apply: { ...getAssist(a.id).apply, email: inp.value.trim() } }));
-    l.append(inp);
-    box.append(l);
+
+  const busy = s.linksChecked === 'busy' || (!s.linksChecked && safeLink(a.url));
+  if (busy) box.append(el('p', 'Looking on the listing page for the application link and an email…', 'status loading-line'));
+
+  const facts = el('dl', null, 'ws-facts');
+  // The form link
+  const linkDd = el('dd');
+  if (ap.url) {
+    const host = new URL(ap.url).hostname.replace(/^www\./, '');
+    const label = ap.links?.find((l) => l.url === ap.url)?.label;
+    linkDd.append(externalLink(label && label !== host ? `${label} · ${host}` : host, ap.url, 'link-button ws-link-found'));
+    if (ap.links?.length > 1) {
+      const more = el('select', null, 'ws-pick');
+      more.setAttribute('aria-label', 'Other links we found');
+      for (const l of ap.links) more.append(Object.assign(el('option', `${l.label} (${new URL(l.url).hostname})`), { value: l.url }));
+      more.value = ap.url;
+      more.addEventListener('change', () => (setAssist(a.id, { apply: { ...getAssist(a.id).apply, url: more.value } }), rerender()));
+      linkDd.append(more);
+    }
+  } else if (!busy) {
+    linkDd.append(el('span', s.linksChecked === 'unreadable' ? 'We couldn’t open the listing page to look.' : safeLink(a.url) ? 'No application link found on the page.' : 'No listing link saved, so we couldn’t look.', 'ws-none'));
   }
-  if (ap.method === 'online' && ap.url && ap.url !== a.url) box.append(externalLink('Application form', ap.url, 'link-button'));
-  if (!ap.method) box.append(el('p', 'Pick one so the “Send it” step knows what to do.', 'fine'));
+  if (!ap.url && !busy) linkDd.append(manualInput(a, 'url', 'Found it? Paste the application link', 'https://…'));
+  // The email
+  const mailDd = el('dd');
+  if (ap.email) {
+    mailDd.append(el('span', ap.email, 'ws-email-found'));
+    const c = btn('Copy', 'copy', 'link-button');
+    c.addEventListener('click', () => copyText(ap.email));
+    mailDd.append(c);
+  } else if (!busy) {
+    mailDd.append(el('span', s.linksChecked === 'unreadable' ? 'Not checked.' : 'No email address found on the page.', 'ws-none'));
+  }
+  if (!ap.email && !busy) mailDd.append(manualInput(a, 'email', 'Found one? Add the email', 'careers@company.com'));
+  facts.append(el('dt', 'Application form'), linkDd, el('dt', 'Email'), mailDd);
+  box.append(facts);
+  if (ap.quote) box.append(el('blockquote', ap.quote));
+  if (!safeLink(a.url)) box.append(manualInput(a, 'listing', 'Add the listing link so Fieldwork can look', 'https://…'));
+  if (s.linksChecked && s.linksChecked !== 'busy' && safeLink(a.url)) {
+    const again = btn('Look again', 'refresh', 'link-button');
+    again.addEventListener('click', () => lookForLinks(a));
+    box.append(again);
+  }
+  if (!ap.method && !busy) box.append(el('p', 'Pick how they take applications, so “Send it” knows what to do.', 'fine'));
   return box;
+}
+
+function manualInput(a, key, label, placeholder) {
+  const row = el('form', null, 'ws-manual');
+  const inp = Object.assign(el('input'), { type: key === 'email' ? 'email' : 'url', placeholder, maxLength: key === 'email' ? 200 : 2000 });
+  inp.setAttribute('aria-label', label);
+  const save = el('button', 'Save', 'button small ghost');
+  row.append(el('span', label, 'fine'), inp, save);
+  row.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = inp.value.trim();
+    if (key === 'email' ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) : !safeLink(v)) return toast(key === 'email' ? 'That doesn’t look like an email address.' : 'Use a link that starts with https://');
+    if (key === 'listing') {
+      updateApplication(a.id, { url: v });
+      setAssist(a.id, { linksChecked: '' });
+    } else {
+      const cur = getAssist(a.id).apply || {};
+      setAssist(a.id, { apply: { ...cur, [key]: v, method: cur.method || (key === 'email' ? 'email' : 'online') } });
+    }
+    rerender();
+  });
+  return row;
 }
 
 // ---- Step 2: résumé -----------------------------------------------------------------------
 
 function stepResume(a, s) {
-  const body = [];
+  const body = [resumeFileCard()];
   const resume = getResume();
-  if (!resume) {
-    const add = el('a', 'Add your résumé', 'button small');
-    add.href = '#ai/resume';
-    body.push(el('p', 'Paste or upload your résumé once. Every draft and review uses it.', ''), add);
-  }
+  const words = resume ? resume.trim().split(/\s+/).length : 0;
+
+  // The text the AI reads, editable here.
+  const textBox = el('div', null, 'ws-resume-text');
+  const editor = el('div', null, 'ws-resume-editor');
+  editor.hidden = !!resume;
+  const t = el('textarea');
+  t.rows = 12;
+  t.maxLength = 6000;
+  t.value = resume;
+  t.placeholder = 'Paste the text of your résumé. Fieldwork reads this to tailor it and to write for you.';
+  const save = btn('Save text', 'check', 'button small');
+  save.addEventListener('click', () => {
+    setResume(t.value);
+    toast('Résumé text saved.');
+    rerender();
+  });
+  const word = btn('Download as Word', 'download', 'button small ghost');
+  word.addEventListener('click', () => (t.value.trim() ? downloadDocx(t.value, `${(getState().profile.name || 'Resume').replace(/\s+/g, '-')}-Resume.docx`) : toast('Add your résumé text first.')));
+  const row = el('div', null, 'row-actions');
+  row.append(save, word);
+  editor.append(t, row);
+  if (resume) {
+    const line = el('p', null, 'ws-resume-line');
+    line.append(el('span', `The text version the AI reads: ${words} words.`, 'fine'));
+    const edit = btn('Edit résumé text', 'pen', 'link-button');
+    edit.addEventListener('click', () => {
+      editor.hidden = !editor.hidden;
+      if (!editor.hidden) t.focus();
+    });
+    line.append(edit);
+    textBox.append(line);
+  } else textBox.append(el('p', 'Add the text of your résumé too. Fieldwork reads it to tailor your résumé and write in your voice.', 'fine'));
+  textBox.append(editor);
+  body.push(textBox);
+
   const r = s.review;
   if (r) {
     const score = el('p', null, 'ws-score');
@@ -375,28 +538,43 @@ function stepResume(a, s) {
     body.push(score);
     if (r.fixes?.length) {
       const ul = el('ol', null, 'ws-fixes');
-      for (const f of r.fixes.slice(0, 4)) {
+      r.fixes.slice(0, 4).forEach((f, i) => {
         const li = el('li');
         if (f.original) li.append(el('del', f.original));
         li.append(el('ins', f.suggestion), el('small', f.why || ''));
+        const cur = getResume();
+        if (f.applied) li.append(el('span', 'Changed in your résumé text', 'ws-applied'));
+        else if (f.original && cur.includes(f.original)) {
+          const use = btn('Use this line', 'check', 'button small ghost');
+          use.addEventListener('click', () => {
+            setResume(getResume().replace(f.original, f.suggestion));
+            const rev = getAssist(a.id).review;
+            rev.fixes[i].applied = true;
+            setAssist(a.id, { review: rev });
+            toast('Changed. Download it as Word when you’re done, or update your PDF.');
+            rerender();
+          });
+          li.append(use);
+        }
         ul.append(li);
-      }
+      });
       body.push(el('h3', 'Change these lines'), ul);
     }
     if (r.tailoring?.length) body.push(el('h3', 'Tailor it for this one'), guide(r.tailoring));
-    const go = el('a', 'Apply fixes in Résumé review', 'button small ghost');
-    go.href = '#ai/resume';
-    body.push(go);
+    const again = btn('Score it again', 'refresh', 'link-button');
+    again.addEventListener('click', () => (setAssist(a.id, { review: null }), rerender()));
+    body.push(again);
     return { lead: r.score >= 85 ? 'Your résumé is in good shape for this.' : 'A few changes will make it fit this listing.', body };
   }
-  if (aiAvailable() && resume) {
+  if (aiAvailable()) {
     body.push(
       aiButton('Tailor my résumé to this', 'review', async () => {
+        if (getResume().trim().length < 80) throw new Error('Add your résumé text above first.');
         const read = getAssist(a.id).read;
         const target = read
           ? `${read.title} at ${read.organization}. ${read.eligibility.summary} Asks for: ${read.requirements.map((x) => x.item).join(', ')}. ${read.tips.join(' ')}`
           : `${a.title}${a.url ? ` (${a.url})` : ''}`;
-        const { review } = await proPost('/api/pro/review', { kind: 'resume', text: resume, target, profile: profilePayload() });
+        const { review } = await proPost('/api/pro/review', { kind: 'resume', text: getResume(), target, profile: profilePayload() });
         setAssist(a.id, { review: { score: review.score, headline: review.headline, fixes: review.fixes.slice(0, 4), tailoring: review.tailoring } });
         rerender();
       }),
@@ -405,10 +583,9 @@ function stepResume(a, s) {
   body.push(
     el('h3', isPro() ? 'Or do it yourself' : 'What to do', 'ws-sub'),
     guide(['Move the experience closest to this role to the top.', 'Use a few of the listing’s own words where they’re true for you.', 'Start each line with what you did and a number if you have one.', 'Keep it to one page and save it as a PDF with your name in the file name.']),
-    check('My résumé is ready for this one', s.resumeReady, (on) => (setAssist(a.id, { resumeReady: on }), rerender())),
   );
-  if (!isPro() && aiAvailable()) body.push(withPro('Fieldwork scores your résumé against this listing and rewrites the lines that matter most.'));
-  return { lead: 'Make your résumé fit this listing before anyone reads it.', body };
+  if (!isPro() && aiAvailable()) body.push(withPro('Fieldwork scores your résumé against this listing and rewrites the lines that matter most. One click puts each change into your résumé.'));
+  return { lead: 'Your résumé file and the text Fieldwork reads, tailored to this listing.', body };
 }
 
 // ---- Step 3: write --------------------------------------------------------------------------
@@ -496,6 +673,7 @@ function markSubmitted(a, sent = {}) {
     notes: `${a.notes ? a.notes + ' ' : ''}Applied ${shortDate(new Date())}${sent.to ? ` by email to ${sent.to}` : ''}. Follow up ${shortDate(followUp + 'T12:00:00')} if no reply.`.slice(0, 1000),
   });
   celebrate();
+  openStep = 4;
   rerender();
   toast('Applied. Fieldwork will remind you to follow up in a week.');
 }

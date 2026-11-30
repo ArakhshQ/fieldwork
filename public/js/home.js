@@ -75,6 +75,10 @@ function buildHomeScout() {
   go.type = 'submit';
   go.append(icon('target'), el('span', 'Scout'));
   form.append(mk('What kind of internship?', what), mk('City', city), mk('State', state), go);
+  // The scanner beside the form shows the city as you type it.
+  const tellScan = () => window.dispatchEvent(new CustomEvent('fieldwork:scan-city', { detail: city.value }));
+  city.addEventListener('input', tellScan);
+  setTimeout(tellScan, 0);
   go.classList.remove('gold');
   go.classList.add('foil');
   form.addEventListener('submit', (e) => {
