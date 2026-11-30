@@ -1505,7 +1505,7 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 
 /* ---- Modern ------------------------------------------------------------------------------------
    One sans (Geist) at every size, deep navy ink, ultramarine for actions, silver only for
-   the seal and Pro. Motion answers the pointer: the nav marker slides, cards catch a light,
+   the Pro card and earned offers. Motion answers the pointer: the nav marker slides, cards catch a light,
    numbers count, and Home's scanner sweeps the city. */
 html { font-synthesis-style: none; }
 body { font: 430 15.5px/1.6 var(--sans); letter-spacing: -0.006em; font-feature-settings: 'tnum' 0; }
@@ -1541,7 +1541,7 @@ blockquote { font-family: var(--sans); font-style: normal; font-size: 0.95rem; b
 input:not([type='checkbox']):not([type='file']):not([type='radio']), select, textarea { border: 1px solid var(--line); border-radius: 10px; font-weight: 430; box-shadow: 0 1px 2px rgba(15, 23, 48, 0.04); }
 input:not([type='checkbox']):focus, select:focus, textarea:focus { border-color: var(--sapphire); box-shadow: 0 0 0 3px var(--sapphire-50); }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
-.pro-badge { background: var(--gilt); color: var(--on-foil); font: 650 0.66rem/1.55 var(--sans); letter-spacing: 0.04em; padding: 1px 8px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(122, 132, 160, 0.45); }
+.pro-badge { background: linear-gradient(120deg, #2f4bd6, #6d4fe0); color: #fff; font: 650 0.66rem/1.55 var(--sans); letter-spacing: 0.04em; padding: 1px 8px; box-shadow: none; }
 .count { background: var(--pearl-2); color: var(--ink-2); font-weight: 550; }
 .avatar { border-radius: 50%; background: var(--ink); color: #fff; font: 600 0.95rem/1 var(--sans); box-shadow: none; }
 .toast { background: var(--ink); border-radius: 12px; font-weight: 500; box-shadow: 0 18px 40px -16px rgba(15, 23, 48, 0.6); }
@@ -1562,17 +1562,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 
 /* Top bar (desktop): the sidebar becomes a glass bar with a sliding marker. */
 .brand { gap: 10px; color: var(--ink); font: 660 1.1rem/1 var(--sans); letter-spacing: -0.025em; text-decoration: none; }
-.brand-mark { --turn: 0deg; position: relative; width: 30px; height: 30px; border-radius: 50%; background: none; box-shadow: none; transform: none; filter: drop-shadow(0 2px 4px rgba(15, 23, 48, 0.3)); }
+.brand-mark { position: relative; display: inline-grid; width: 30px; height: 30px; border-radius: 9px; background: none; box-shadow: 0 4px 10px -4px rgba(34, 56, 176, 0.6); transform: none; filter: none; }
 .brand-mark::before, .brand-mark::after { content: none; }
-.brand-mark svg { width: 100%; height: 100%; }
-.brand-mark .seal-rim { transform: rotate(var(--turn)); transform-origin: 100px 100px; transition: transform 0.9s var(--glide); }
-.brand:hover .brand-mark { transform: none; }
-.brand:hover .brand-mark .seal-rim { transform: rotate(calc(var(--turn) + 24deg)); }
-.seal-letter { font-family: var(--sans); font-weight: 700; }
-.seal-sheen { animation: seal-sheen 8s var(--ease) infinite; }
-@keyframes seal-sheen { 0%, 60% { transform: translateX(0) skewX(-18deg); } 90%, 100% { transform: translateX(300px) skewX(-18deg); } }
-.brand-mark.stamp svg { animation: seal-stamp 0.7s var(--glide); }
-@keyframes seal-stamp { 0% { transform: scale(1); } 30% { transform: scale(1.25) rotate(-10deg); } 55% { transform: scale(0.9) rotate(5deg); } 100% { transform: scale(1) rotate(0); } }
+.brand-mark svg { width: 100%; height: 100%; display: block; }
+.mark-flag { transform-box: fill-box; transform-origin: 0% 50%; }
+.brand:hover .mark-flag, .brand-mark.wave .mark-flag { animation: flag-wave 0.9s var(--ease); }
+@keyframes flag-wave { 0% { transform: none; } 25% { transform: skewY(-9deg) scaleX(0.92); } 50% { transform: skewY(6deg) scaleX(1.04); } 75% { transform: skewY(-3deg); } 100% { transform: none; } }
 
 @media (min-width: 901px) {
   .app-body { display: block; background: var(--bg); }
@@ -1667,7 +1662,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 .home-scout-form { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, 1fr) auto; }
 .home-scout-form .field-label { color: #aab4d4; font-size: 0.84rem; font-weight: 500; }
 .home-scout-form input, .home-scout-form select { background: rgba(255, 255, 255, 0.07) !important; border: 1px solid rgba(255, 255, 255, 0.13) !important; color: #fff; box-shadow: none; }
-.home-scout-form input::placeholder { color: #8791b3; }
+.home-scout-form input::placeholder { color: rgba(255, 255, 255, 0.62); opacity: 1; }
 .home-scout-form input:focus, .home-scout-form select:focus { border-color: #8ea2ff !important; box-shadow: 0 0 0 3px rgba(142, 162, 255, 0.2) !important; }
 .home-scout-form select option { color: var(--ink); background: #fff; }
 .welcome .button.foil { background: var(--sapphire); color: #fff; }
@@ -1730,8 +1725,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 
 @media (prefers-reduced-motion: reduce) {
   .welcome::before { animation: none; }
-  .seal-sheen { animation: none; }
-  .brand-mark .seal-rim, .nav-marker { transition: none; }
+  .mark-flag { animation: none !important; }
+  .nav-marker { transition: none; }
 }
 @media (max-width: 900px) {
   .app-body { background: var(--bg); }
@@ -2002,3 +1997,35 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 .ws-step-body > *, .ws-facts dd, .ws-how { min-width: 0; }
 .ws-pick { width: 100% !important; }
 @media (max-width: 700px) { .ws-bar { background: rgba(245, 246, 249, 0.97); } }
+
+/* ---- Silver, where it means something -------------------------------------------------------
+   The Pro plan is a brushed-metal membership card, members get a silver ring on their avatar,
+   and an offer on your board turns silver. A light follows the pointer across the metal. */
+:root {
+  --metal: radial-gradient(420px circle at var(--mx, 75%) var(--my, -10%), rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 45%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, rgba(20, 30, 60, 0.025) 1px 3px),
+    linear-gradient(135deg, #f6f7f9 0%, #d3d8e1 28%, #f1f3f6 50%, #b9c0cd 76%, #e5e8ee 100%);
+}
+.plans .plan-pro, .plans .plan-gold {
+  background: var(--metal); color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(110, 120, 150, 0.35), 0 34px 60px -34px rgba(15, 23, 48, 0.55);
+}
+.plans .plan-pro h3, .plans .plan-pro .plan-price { color: var(--ink); }
+.plans .plan-pro li { color: var(--ink-2); }
+.plans .plan-pro .fine { color: #4d5573; }
+.plans .plan-pro li::before { background: rgba(15, 23, 48, 0.07); }
+.plans .plan-pro li::after { border-color: var(--ink); }
+.plans .plan-pro .link-button, .plans .plan-pro a:not(.button) { color: var(--sapphire-ink); }
+.plans .plan-pro .button:not(.ghost) { background: var(--ink); color: #fff; box-shadow: 0 10px 24px -14px rgba(15, 23, 48, 0.8); }
+.plans .plan-pro::after {
+  content: 'PRO'; position: absolute; top: 22px; right: 24px; font: 800 0.8rem/1 var(--sans); letter-spacing: 0.32em;
+  color: rgba(70, 80, 110, 0.55); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.plans .plan-pro { position: relative; }
+.avatar.member { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #c3c9d5, 0 0 0 5px rgba(110, 120, 150, 0.35); }
+.app-card.earned {
+  background: var(--metal); color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(110, 120, 150, 0.35), 0 16px 30px -20px rgba(15, 23, 48, 0.55);
+}
+.app-card.earned .app-open { background: var(--ink); }
+.home-scout-form input, .home-scout-form select { height: 50px; }

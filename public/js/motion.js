@@ -33,7 +33,7 @@ export function mountNavMarker() {
 export function mountSpotlight() {
   if (reducedMotion() || !matchMedia('(hover: hover)').matches) return;
   document.addEventListener('pointermove', (e) => {
-    const card = e.target.closest?.('.spot, .card, .tool-tile, .scout-card, .panel');
+    const card = e.target.closest?.('.spot, .card, .tool-tile, .scout-card, .panel, .plan-pro, .app-card.earned');
     if (!card) return;
     const r = card.getBoundingClientRect();
     card.style.setProperty('--mx', `${e.clientX - r.left}px`);
@@ -65,7 +65,7 @@ export function mountTilt() {
   if (reducedMotion() || !matchMedia('(hover: hover)').matches) return;
   let raf = 0;
   document.addEventListener('pointermove', (e) => {
-    const tile = e.target.closest?.('.action-tile, .tool-tile');
+    const tile = e.target.closest?.('.action-tile, .tool-tile, .plan-pro');
     const hero = e.target.closest?.('.welcome');
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
@@ -74,9 +74,10 @@ export function mountTilt() {
         const r = tile.getBoundingClientRect();
         const x = (e.clientX - r.left) / r.width - 0.5;
         const y = (e.clientY - r.top) / r.height - 0.5;
+        const amp = tile.classList.contains('plan-pro') ? 3 : 8; // the big Pro card leans less
         tile.classList.add('tilt', 'tilting');
-        tile.style.setProperty('--ry', `${(x * 8).toFixed(2)}deg`);
-        tile.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+        tile.style.setProperty('--ry', `${(x * amp).toFixed(2)}deg`);
+        tile.style.setProperty('--rx', `${(-y * amp).toFixed(2)}deg`);
       }
       if (hero) {
         const r = hero.getBoundingClientRect();
@@ -86,7 +87,7 @@ export function mountTilt() {
     });
   });
   document.addEventListener('pointerout', (e) => {
-    const tile = e.target.closest?.('.action-tile, .tool-tile');
+    const tile = e.target.closest?.('.action-tile, .tool-tile, .plan-pro');
     if (tile && !tile.contains(e.relatedTarget)) tile.classList.remove('tilting');
   });
 }

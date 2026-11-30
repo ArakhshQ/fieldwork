@@ -4,13 +4,13 @@ import { initDiscover, setSearchAvailability, presetType } from './discover.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
 import { initProfile, renderProfile, renderAccountButton, signInDialog } from './profile.js';
-import { initPro, refreshStatus, planLabel } from './pro.js';
+import { initPro, refreshStatus, planLabel, isPro } from './pro.js';
 import { renderHome } from './home.js';
 import { showStudio, resumePendingScout } from './studio.js';
 import { showCampus, paintCampusNav } from './campus.js';
 import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
-import { mountBrandSeals } from './seal.js';
+import { mountBrandMarks } from './brand.js';
 import { mountNavMarker, mountSpotlight, mountTilt } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
@@ -50,6 +50,8 @@ function renderMe() {
   $('top-avatar').textContent = initial;
   $('me-name').textContent = name || 'Your profile';
   $('me-plan').textContent = planLabel();
+  // Members get a silver ring on their avatar.
+  for (const id of ['me-avatar', 'top-avatar']) $(id).classList.toggle('member', isPro());
 }
 
 function renderAll() {
@@ -65,7 +67,7 @@ function renderAll() {
 
 async function start() {
   hydrateIcons();
-  mountBrandSeals();
+  mountBrandMarks();
   mountNavMarker();
   mountSpotlight();
   mountTilt();

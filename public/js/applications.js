@@ -51,7 +51,7 @@ function checklist(a) {
 }
 
 function card(a) {
-  const node = el('article', null, 'app-card');
+  const node = el('article', null, `app-card${a.status === 'Offer' ? ' earned' : ''}`);
   node.draggable = true;
   node.dataset.id = a.id;
   node.addEventListener('dragstart', (e) => {
