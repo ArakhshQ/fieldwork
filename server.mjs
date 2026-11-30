@@ -1,3 +1,4 @@
+import { findApplyLinks, publicHttps } from './lib/applylinks.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -132,12 +133,16 @@ export function createApp({
   pro = createPro({ env }),
   fetchImpl = fetch,
   clock = () => Date.now(),
+  lookup = undefined,
 } = {}) {
   let active = 0,
     day = '',
     daily = 0;
   const rates = new Map();
   const catalogRates = new Map();
+  const linkRates = new Map();
+  let linkDay = '';
+  let linkDaily = 0;
   const maxDaily = Number(env.MAX_SEARCHES_PER_DAY) || 100,
     maxConcurrent = Number(env.MAX_CONCURRENT_SEARCHES) || 3;
   const headers = securityHeaders(env);
@@ -325,8 +330,29 @@ export function createApp({
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 
     if (url.pathname.startsWith('/api/pro/') && req.method === 'POST') {
-      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers });
+      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup });
       if (handled) return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/apply-links') {
+      // Free: reads one listing's links (no AI). Limited per address and per day.
+      if (req.headers.origin && (() => { try { return new URL(req.headers.origin).host !== req.headers.host; } catch { return true; } })())
+        return send(403, { error: 'Cross-origin requests are not allowed.' });
+      const today = new Date(clock()).toISOString().slice(0, 10);
+      if (linkDay !== today) (linkDay = today), (linkDaily = 0), linkRates.clear();
+      const ip = req.socket.remoteAddress || 'unknown';
+      const n = (linkRates.get(ip) || 0) + 1;
+      if (n > 40 || linkDaily >= 3000) return send(429, { error: 'Too many lookups today. Try again tomorrow.', code: 'rate_limited' });
+      let target = '';
+      try {
+        target = String(JSON.parse(await readBody(req, 4096)).url || '').slice(0, 2000);
+      } catch {
+        return send(400, { error: 'Invalid JSON.' });
+      }
+      if (!publicHttps(target)) return send(400, { error: 'Use a public https:// link.' });
+      linkRates.set(ip, n);
+      linkDaily++;
+      return send(200, await findApplyLinks(target, fetchImpl, lookup ? { lookup } : {}));
     }
 
     if (req.method === 'GET' && url.pathname === '/api/config')

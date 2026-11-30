@@ -1,5 +1,6 @@
 // Profile form and account sign-in.
 import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js';
+import { resumeFileCard, clearResumeFile } from './resume-file.js';
 import { getState, saveProfile, deleteWorkspace, sendSignInLink, signInWithGoogle, signOut, getResume, setResume } from './store.js';
 
 export function renderProfile() {
@@ -145,6 +146,7 @@ function accountDialog() {
 }
 
 export function initProfile() {
+  $('profile-resume-file').append(resumeFileCard());
   fillStateSelect($('profile-form').querySelector('[data-states]'), 'Choose a state');
   $('profile-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -162,6 +164,12 @@ export function initProfile() {
     if (!confirm(msg)) return;
     try {
       await deleteWorkspace();
+      await clearResumeFile();
+      try {
+        localStorage.removeItem('fieldwork-assist');
+      } catch {
+        /* storage blocked */
+      }
       $('profile-status').textContent = 'Your workspace was deleted.';
       toast('Workspace deleted.');
     } catch {

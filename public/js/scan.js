@@ -41,7 +41,14 @@ export function mountScanner(slot) {
   l1.append(checked, document.createTextNode(' places checked'));
   const l2 = el('span', null, 'open');
   l2.append(open, document.createTextNode(' still open'));
-  legend.append(l1, l2);
+  const hint = el('span', 'Point at a dot', 'scan-hint');
+  legend.append(l1, l2, hint);
+  let city = '';
+  let mouse = null;
+  window.addEventListener('fieldwork:scan-city', (e) => {
+    city = String(e.detail || '').trim().slice(0, 40);
+    if (!running) draw(performance.now());
+  });
   wrap.append(canvas, tip, legend);
   slot.append(wrap);
 
@@ -81,6 +88,7 @@ export function mountScanner(slot) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const { cx, cy, R } = center();
+    if (R <= 10) return; // hidden or not laid out yet
     // rings and cross
     ctx.lineWidth = 1;
     for (let i = 1; i <= 4; i++) {
@@ -115,8 +123,8 @@ export function mountScanner(slot) {
     // places
     for (const p of points) {
       const { x, y } = pos(p);
-      const age = (now - p.t) / 1000;
-      const near = hover === p;
+      const age = Math.max(0, (now - p.t) / 1000);
+      const near = hover === p || (mouse && Math.hypot(mouse.x - x, mouse.y - y) < 46);
       if (p.state === 0) {
         ctx.beginPath();
         ctx.arc(x, y, near ? 3.5 : 2.2, 0, Math.PI * 2);
@@ -144,6 +152,23 @@ export function mountScanner(slot) {
         ctx.strokeStyle = 'rgba(200, 210, 240, 0.35)';
         ctx.stroke();
       }
+    }
+    // the pointer's lens
+    if (mouse) {
+      const lens = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 60);
+      lens.addColorStop(0, 'rgba(160, 180, 255, 0.16)');
+      lens.addColorStop(1, 'rgba(160, 180, 255, 0)');
+      ctx.fillStyle = lens;
+      ctx.beginPath();
+      ctx.arc(mouse.x, mouse.y, 60, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // your city's name under the center
+    if (city) {
+      ctx.font = '600 12px Geist, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillText(city, cx, cy + 26);
     }
     // you are here
     ctx.beginPath();
@@ -208,6 +233,8 @@ export function mountScanner(slot) {
       }
     }
     hover = best;
+    mouse = { x: mx, y: my };
+    hint.hidden = true;
     if (best) {
       const { x, y } = pos(best);
       tip.textContent = `${best.kind} · ${best.state === 0 ? 'not checked yet' : best.opens ? 'posting open' : 'nothing open'}`;
@@ -218,6 +245,7 @@ export function mountScanner(slot) {
   });
   canvas.addEventListener('pointerleave', () => {
     hover = null;
+    mouse = null;
     tip.hidden = true;
   });
 

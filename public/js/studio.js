@@ -5,6 +5,7 @@ import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shor
 import { getState, getResume, setResume, track, updateApplication, schoolTrack, schoolEmployer, logActivity } from './store.js';
 import { signInDialog } from './profile.js';
 import { startApplying, workspaceHref } from './workspace.js';
+import { saveResumeFile } from './resume-file.js';
 import { icon } from './icons.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
 
@@ -399,6 +400,8 @@ function buildResume() {
   const importFile = async (f) => {
     if (!f) return;
     if (f.size > 4 * 1024 * 1024) return toast('That file is over 4 MB.');
+    // Keep the file itself for attaching to applications, even on Free.
+    if (/\.(pdf|docx?)$/i.test(f.name)) await saveResumeFile(f).catch(() => {});
     if (!(await ensurePro('Upload your résumé'))) return;
     drop.classList.add('is-busy');
     drop.querySelector('strong').textContent = `Reading ${f.name}…`;

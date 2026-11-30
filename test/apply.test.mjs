@@ -187,3 +187,59 @@ test('the cover letter downloads as a real .docx', () => {
   assert.match(doc, /I &lt;love&gt; R&amp;D\./);
   void inflateRawSync;
 });
+
+import { readApplyLinks, findApplyLinks, publicHttps, privateAddress } from '../lib/applylinks.mjs';
+
+const LISTING_HTML = `<html><body><h1>R&amp;D Intern</h1>
+<a href="/about">About us</a>
+<a href="https://boards.greenhouse.io/acme/jobs/55" class="btn">Apply now</a>
+<a href="/careers/rd-intern/apply">Start your application</a>
+<a href="mailto:Internships@AcmeDevices.com?subject=Hi">Email us</a>
+<p>Questions? careers@acmedevices.com or noreply@acmedevices.com</p>
+<a href="javascript:void(0)">Apply</a></body></html>`;
+
+test('apply links: finds the form and the email on a listing page', () => {
+  const r = readApplyLinks(LISTING_HTML, 'https://www.acmedevices.com/careers/rd-intern');
+  assert.equal(r.links[0].url, 'https://boards.greenhouse.io/acme/jobs/55');
+  assert(r.links.some((l) => l.url === 'https://www.acmedevices.com/careers/rd-intern/apply'));
+  assert.deepEqual(r.emails, ['internships@acmedevices.com', 'careers@acmedevices.com']);
+  const onAts = readApplyLinks('<p>Fill this in</p>', 'https://jobs.lever.co/acme/123');
+  assert.equal(onAts.links[0].url, 'https://jobs.lever.co/acme/123');
+});
+
+test('apply links: only public https pages are fetched', async () => {
+  assert.equal(publicHttps('http://acme.com'), null);
+  assert.equal(publicHttps('https://localhost/x'), null);
+  assert.equal(publicHttps('https://10.0.0.1/x'), null);
+  assert.equal(publicHttps('https://acme.com:8443/x'), null);
+  assert(publicHttps('https://acme.com/jobs'));
+  assert(privateAddress('127.0.0.1') && privateAddress('192.168.1.4') && privateAddress('::1') && privateAddress('::ffff:10.0.0.2') && !privateAddress('93.184.216.34'));
+  let fetched = 0;
+  const fetchImpl = async () => (fetched++, { ok: true, status: 200, headers: { get: () => 'text/html' }, text: async () => LISTING_HTML });
+  const internal = await findApplyLinks('https://jobs.acme.com/x', fetchImpl, { lookup: async () => [{ address: '10.1.2.3' }] });
+  assert.equal(internal.read, false);
+  assert.equal(fetched, 0);
+  const ok = await findApplyLinks('https://jobs.acme.com/x', fetchImpl, { lookup: async () => [{ address: '93.184.216.34' }] });
+  assert.equal(ok.read, true);
+  assert.equal(ok.emails[0], 'internships@acmedevices.com');
+  // Redirects to a private address are not followed.
+  const redirect = async (url) => (fetched++, url.includes('jobs.acme.com') ? { ok: false, status: 302, headers: { get: () => 'https://intranet.acme.internal/' } } : { ok: true, status: 200, headers: { get: () => 'text/html' }, text: async () => LISTING_HTML });
+  assert.equal((await findApplyLinks('https://jobs.acme.com/x', redirect, { lookup: async () => [{ address: '93.184.216.34' }] })).read, false);
+});
+
+test('/api/apply-links is free, same-origin and rate limited', async (t) => {
+  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => 'text/html' }, text: async () => LISTING_HTML });
+  const app = createApp({ env: {}, fetchImpl, lookup: async () => [{ address: '93.184.216.34' }] });
+  await new Promise((r) => app.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => app.close(r)));
+  const base = `http://127.0.0.1:${app.address().port}`;
+  const post = (body, headers = {}) => fetch(base + '/api/apply-links', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  assert.equal((await post({ url: 'https://acme.com/jobs' }, { Origin: 'https://evil.com' })).status, 403);
+  assert.equal((await post({ url: 'http://acme.com' })).status, 400);
+  const res = await post({ url: 'https://www.acmedevices.com/careers/rd-intern' });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.links[0].url, 'https://boards.greenhouse.io/acme/jobs/55');
+  for (let i = 0; i < 39; i++) await post({ url: 'https://acme.com/jobs' });
+  assert.equal((await post({ url: 'https://acme.com/jobs' })).status, 429);
+});

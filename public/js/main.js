@@ -4,20 +4,21 @@ import { initDiscover, setSearchAvailability, presetType } from './discover.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
 import { initProfile, renderProfile, renderAccountButton, signInDialog } from './profile.js';
-import { initPro, refreshStatus, planLabel } from './pro.js';
+import { initPro, refreshStatus, planLabel, isPro } from './pro.js';
 import { renderHome } from './home.js';
 import { showStudio, resumePendingScout } from './studio.js';
 import { showCampus, paintCampusNav } from './campus.js';
 import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
-import { mountBrandSeals } from './seal.js';
-import { mountNavMarker, mountSpotlight } from './motion.js';
+import { mountBrandMarks } from './brand.js';
+import { mountNavMarker, mountSpotlight, mountTilt } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
 let proReady = false;
+let lastView = null;
 
 /** "#ai/resume" -> { view: 'ai', sub: 'resume' } */
 function route() {
@@ -49,6 +50,8 @@ function renderMe() {
   $('top-avatar').textContent = initial;
   $('me-name').textContent = name || 'Your profile';
   $('me-plan').textContent = planLabel();
+  // Members get a silver ring on their avatar.
+  for (const id of ['me-avatar', 'top-avatar']) $(id).classList.toggle('member', isPro());
 }
 
 function renderAll() {
@@ -64,9 +67,10 @@ function renderAll() {
 
 async function start() {
   hydrateIcons();
-  mountBrandSeals();
+  mountBrandMarks();
   mountNavMarker();
   mountSpotlight();
+  mountTilt();
   closeOnBackdrop($('dialog'));
   $('dialog-close').addEventListener('click', () => $('dialog').close());
   onSyncError(toast);
@@ -97,10 +101,15 @@ async function start() {
   // Supabase puts sign-in tokens in the URL hash; don't treat that as a view.
   if (/error_description=/.test(location.hash)) toast('That sign-in link has expired or was already used. Request a new one.');
   window.addEventListener('hashchange', () => {
-    show();
+    // Slide between pages where the browser supports view transitions.
+    const swap = route().view !== lastView && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lastView = route().view;
+    if (swap) document.startViewTransition(() => show());
+    else show();
     if (route().view !== 'discover') scrollTo({ top: 0 });
   });
   window.addEventListener('fieldwork:plan', renderMe);
+  lastView = route().view;
   show();
   renderAll();
 
