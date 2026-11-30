@@ -6,6 +6,7 @@ import { isPro } from './pro.js';
 import { openScoutFor } from './studio.js';
 import { paintCampusStrip, paintSchoolInvite, paintNudges } from './campus.js';
 import { renderHomeRoadmap } from './roadmap.js';
+import { mountHeroSeal } from './seal.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -53,12 +54,11 @@ function buildHomeScout() {
   box.dataset.built = '1';
   const p = getState().profile;
   const head = el('div', null, 'home-scout-head');
-  const title = el('h2', null, 'home-scout-title');
-  title.id = 'home-scout-title';
-  title.append(icon('target'), el('span', 'Find internships in your city'));
+  const title = el('p', null, 'home-scout-title');
+  title.append(icon('target'), el('span', 'Local Scout'));
   const badge = el('em', 'One free search a day', 'free-badge');
   head.append(title, badge);
-  const lead = el('p', 'Local Scout searches hospitals, labs, local companies, nonprofits and city offices near you — on their own websites — and checks that every posting is still open.', 'home-scout-lead');
+  const lead = el('p', 'Searches hospitals, labs, companies, nonprofits and city offices near you on their own websites, and keeps only postings that are still open.', 'home-scout-lead');
   const form = el('form', null, 'home-scout-form');
   const mk = (label, control) => {
     const l = el('label', null, 'field');
@@ -74,6 +74,8 @@ function buildHomeScout() {
   go.type = 'submit';
   go.append(icon('target'), el('span', 'Scout'));
   form.append(mk('What kind of internship?', what), mk('City', city), mk('State', state), go);
+  go.classList.remove('gold');
+  go.classList.add('foil');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (what.value.trim().length < 2) return toast('Say what kind of internship you want.');
@@ -92,6 +94,7 @@ function buildHomeScout() {
 
 export function renderHome() {
   buildHomeScout();
+  mountHeroSeal($('home-seal'));
   paintNudges($('home-nudges'));
   paintSchoolInvite($('school-invite'));
   renderHomeRoadmap();
@@ -107,15 +110,12 @@ export function renderHome() {
   const week = upcoming.filter((u) => u.d <= 7).length;
   $('home-summary').textContent = applications.length
     ? `You’re tracking ${applications.length} application${applications.length === 1 ? '' : 's'}${week ? `, with ${week} date${week === 1 ? '' : 's'} this week` : ''}.`
-    : 'Let’s find you a research spot or internship. Start with a search, or ask your coach for a plan.';
+    : 'Let’s find you an internship. Tell Local Scout what you want and where, then let Fieldwork do the applying with you.';
 
-  // Readiness ring
+  // Profile readiness
   const pct = readiness();
-  const ring = $('home-ring');
-  const circ = 2 * Math.PI * 50;
-  ring.style.strokeDasharray = String(circ);
-  ring.style.strokeDashoffset = String(circ * (1 - pct / 100));
   $('home-ring-value').textContent = `${pct}%`;
+  $('home-ready').hidden = pct >= 100;
 
   // Coming up
   const list = $('home-deadlines');

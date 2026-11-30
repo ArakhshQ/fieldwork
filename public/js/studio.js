@@ -4,6 +4,7 @@
 import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication, schoolTrack, schoolEmployer, logActivity } from './store.js';
 import { signInDialog } from './profile.js';
+import { startApplying, workspaceHref } from './workspace.js';
 import { icon } from './icons.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
 
@@ -1405,19 +1406,22 @@ function scoutCard(p, i) {
   const actions = el('div', null, 'row-actions');
   const apply = externalLink('Apply on their site', p.applyUrl || p.url);
   apply.className = 'button';
-  const build = button('Build my application', 'checklist', 'button ghost');
-  build.addEventListener('click', () => openApplicationFor(p.applyUrl || p.url));
+  const id = `scout:${(p.applyUrl || p.url).slice(0, 200)}`;
+  const item = { id, title: `${p.title} — ${p.employer}`.slice(0, 200), url: p.applyUrl || p.url };
+  const patch = { status: 'Preparing', ...(p.deadline ? { deadline: p.deadline } : {}), notes: [p.pay, p.location].filter(Boolean).join(' · ').slice(0, 300) };
+  const build = button('Apply with Fieldwork', 'sparkle', 'button foil');
+  build.addEventListener('click', () => startApplying(item, patch));
   const add = button('Add to Applications', 'plus', 'button ghost');
   add.addEventListener('click', () => {
-    const id = `scout:${(p.applyUrl || p.url).slice(0, 200)}`;
-    const r = track({ id, title: `${p.title} — ${p.employer}`.slice(0, 200), url: p.applyUrl || p.url });
+    const r = track(item);
     if (r === 'full') return toast('Applications is full. Remove one first.');
-    updateApplication(id, { status: 'Preparing', ...(p.deadline ? { deadline: p.deadline } : {}), notes: [p.pay, p.location].filter(Boolean).join(' · ').slice(0, 300) });
+    if (r === 'added') updateApplication(id, patch);
     add.disabled = true;
     add.querySelector('span:last-child').textContent = 'Added';
-    toast(r === 'exists' ? 'Already in Applications.' : 'Added to Applications.');
+    toast(r === 'exists' ? 'Already in Applications.' : 'Added to Applications.', { label: 'Start applying', href: workspaceHref(id) });
   });
-  actions.append(apply, build, add);
+  apply.className = 'button ghost';
+  actions.append(build, apply, add);
   card.append(actions);
   return card;
 }

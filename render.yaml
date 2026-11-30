@@ -35,6 +35,8 @@ services:
         sync: false
       - key: SCHOOLS_CONTACT_EMAIL
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       - key: ADMIN_EMAILS
         sync: false
       - key: CONTRACT_PROVIDER

@@ -84,12 +84,12 @@ test('app, assets and policy routes are served with security headers', async (t)
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   }
-  const font = await fetch(base + '/fonts/cormorant-garamond-latin-600-normal.woff2');
+  const font = await fetch(base + '/fonts/bodoni-moda-latin-variable.woff2');
   assert.equal(font.status, 200);
   assert.match(font.headers.get('cache-control'), /immutable/);
   const html = await fetch(base + '/').then((r) => r.text());
   assert(!html.includes('TAVILY_API_KEY'));
-  assert(html.includes('Emails open in your own Gmail or Outlook, and you press Send.'));
+  assert(html.includes('Emails go out from your own Gmail or Outlook, only when you press Send.'));
 });
 test('path traversal, dotfiles and source files are never served', async (t) => {
   const base = await serve(t, { env: {} });

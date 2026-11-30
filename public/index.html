@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f6f3" />
+    <meta name="theme-color" content="#121a3e" />
     <meta
       name="description"
       content="Find research positions and internships, then get AI help with résumés, essays, applications, interviews and emails to professors."
@@ -11,8 +11,8 @@
     <title>Fieldwork · Research and internships for students</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/bodoni-moda-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script src="/vendor/supabase-2.119.0.js" defer></script>
     <script src="/js/main.js" type="module"></script>
@@ -22,7 +22,7 @@
 
     <aside class="sidebar" aria-label="Fieldwork">
       <a class="brand" href="#home" aria-label="Fieldwork home">
-        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <span>fieldwork</span>
       </a>
       <nav class="side-nav" aria-label="Main">
@@ -45,7 +45,7 @@
     </aside>
 
     <header class="topbar">
-      <a class="brand" href="#home" aria-label="Fieldwork home"><span class="brand-mark" aria-hidden="true"><span></span></span><span>fieldwork</span></a>
+      <a class="brand" href="#home" aria-label="Fieldwork home"><span class="brand-mark" aria-hidden="true"></span><span>fieldwork</span></a>
       <a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a>
     </header>
 
@@ -56,35 +56,29 @@
           <div class="welcome-text">
             <p class="welcome-date" id="home-date"></p>
             <h1 id="home-hello">Hi there</h1>
-            <p id="home-summary">Let’s find you a research spot or internship.</p>
-            <div class="welcome-actions">
-              <a class="button big" href="#discover" data-icon="compass">Start searching</a>
-              <a class="button big light" href="#ai/coach" data-icon="chat">Ask your coach</a>
+            <p id="home-summary">Let’s find you an internship.</p>
+            <section class="home-scout" id="home-scout" aria-label="Find internships near you"></section>
+            <div class="welcome-links">
+              <a class="link-button" href="#discover" data-go="research" data-icon="flask">Search labs and research programs</a>
+              <a class="ready-chip" href="#profile" id="home-ready"><strong id="home-ring-value">0%</strong> profile ready</a>
             </div>
           </div>
-          <div class="welcome-art" aria-hidden="true">
-            <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
-            <div class="ring-card">
-              <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="50" class="ring-track" /><circle cx="60" cy="60" r="50" class="ring-fill" id="home-ring" /></svg>
-              <div class="ring-label"><strong id="home-ring-value">0%</strong><span>profile ready</span></div>
-            </div>
-          </div>
+          <div class="welcome-art" id="home-seal" aria-hidden="true"></div>
         </div>
 
         <section class="home-nudges" id="home-nudges" hidden></section>
         <section class="school-invite" id="school-invite" hidden></section>
         <section class="home-roadmap" id="home-roadmap"></section>
         <section class="campus-strip home-campus" id="home-campus" hidden></section>
-        <section class="home-scout" id="home-scout" aria-labelledby="home-scout-title"></section>
 
         <h2 class="section-title">What do you want to do?</h2>
         <div class="actions-grid">
-          <a class="action-tile violet" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
-          <a class="action-tile sky" href="#discover" data-go="internship" data-icon="briefcase"><strong>Local internships</strong><span>Live postings near you</span></a>
-          <a class="action-tile sun" href="#ai/resume" data-icon="file"><strong>Review my résumé</strong><span>Line-by-line fixes</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile mint" href="#ai/application" data-icon="checklist"><strong>Build an application</strong><span>Checklist, eligibility, drafts</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile coral" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile lilac" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
+          <a class="action-tile" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>It reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
+          <a class="action-tile" href="#ai/resume" data-icon="file"><strong>Review my résumé</strong><span>Line-by-line fixes</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
         </div>
 
         <div class="home-grid">
@@ -230,16 +224,19 @@
 
       <!-- Applications ---------------------------------------------------- -->
       <section id="view-applications" class="view page" data-view="applications" hidden>
-        <div class="page-head">
-          <p class="eyebrow-line">Applications</p>
-          <h1>Everything you’re applying to</h1>
-          <p>Drag a card to move it to the next stage. You set every status yourself.</p>
-          <div class="page-actions">
-            <button type="button" class="button" id="add-application">Add an application</button>
-            <button type="button" class="button ghost" id="export-data">Export my data</button>
+        <div id="board-area">
+          <div class="page-head">
+            <p class="eyebrow-line">Applications</p>
+            <h1>Everything you’re applying to</h1>
+            <p>Open any card to work through it step by step: read the listing, get your résumé ready, write it, send it, follow up.</p>
+            <div class="page-actions">
+              <button type="button" class="button" id="add-application">Add an application</button>
+              <button type="button" class="button ghost" id="export-data">Export my data</button>
+            </div>
           </div>
+          <div id="board" class="board"></div>
         </div>
-        <div id="board" class="board"></div>
+        <div id="workspace" class="workspace" hidden></div>
       </section>
 
       <!-- AI Studio ---------------------------------------------------------- -->
@@ -306,7 +303,7 @@
               <li>Lab briefings and personal emails to professors, plus follow-ups</li>
               <li>Recommendation letter requests and brag sheets</li>
             </ul>
-            <p class="fine" id="pro-note">1,000 AI credits a month. That’s about 11 Local Scout searches, or 40 application builds, or 500 coach messages — mix them however you like. Emails open in your own Gmail or Outlook, and you press Send.</p>
+            <p class="fine" id="pro-note">1,000 AI credits a month. That’s about 11 Local Scout searches, or 40 application builds, or 500 coach messages — mix them however you like. Emails go out from your own Gmail or Outlook, only when you press Send.</p>
             <div class="form-actions">
               <a class="button" href="/upgrade" id="upgrade-link" hidden>Get Pro</a>
               <button type="button" class="link-button" id="preview-code">I have a Pro preview code</button>

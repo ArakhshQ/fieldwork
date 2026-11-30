@@ -2,6 +2,7 @@
 import { el, externalLink, shortDate, toast } from './ui.js';
 import { isSaved, toggleSave, track } from './store.js';
 import { writeToProfessor } from './pro.js';
+import { workspaceHref } from './workspace.js';
 
 const SIGNALS = {
   live_posting: ['open', 'Live job posting'],
@@ -39,17 +40,12 @@ function ribbonButton(r) {
 }
 
 export function trackButton(r) {
-  const b = el('button', 'Track application', 'button small ghost');
+  const b = el('button', 'Add to Applications', 'button small ghost');
   b.type = 'button';
   b.addEventListener('click', () => {
     const result = track(r);
-    toast(
-      result === 'added'
-        ? 'Added to Applications.'
-        : result === 'exists'
-          ? 'Already in Applications.'
-          : 'Applications is full. Remove an old one first.',
-    );
+    if (result === 'full') return toast('Applications is full. Remove an old one first.');
+    toast(result === 'added' ? 'Added to Applications.' : 'Already in Applications.', { label: 'Start applying', href: workspaceHref(r.id) });
   });
   return b;
 }
