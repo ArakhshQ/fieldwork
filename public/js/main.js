@@ -11,6 +11,7 @@ import { showCampus, paintCampusNav } from './campus.js';
 import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
 import { mountBrandSeals } from './seal.js';
+import { mountNavMarker, mountSpotlight } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 
@@ -64,6 +65,8 @@ function renderAll() {
 async function start() {
   hydrateIcons();
   mountBrandSeals();
+  mountNavMarker();
+  mountSpotlight();
   closeOnBackdrop($('dialog'));
   $('dialog-close').addEventListener('click', () => $('dialog').close());
   onSyncError(toast);

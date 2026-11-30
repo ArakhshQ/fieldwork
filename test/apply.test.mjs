@@ -81,3 +81,109 @@ test('Gmail messages: UTF-8 subject, no header injection, optional attachment', 
   assert.match(withFile, /JVBERg==/);
   assert(validEmail('x.y+z@dept.uni.edu') && !validEmail('not an email'));
 });
+
+import { parseAts, greenhouseForm, fillForm, isSensitive, submitSteps } from '../lib/forms.mjs';
+import { docxBytes } from '../public/js/docx.js';
+import { inflateRawSync } from 'node:zlib';
+
+test('hiring-system links are recognized', () => {
+  assert.deepEqual(parseAts('https://boards.greenhouse.io/acme/jobs/4043584006'), { ats: 'greenhouse', board: 'acme', job: '4043584006' });
+  assert.deepEqual(parseAts('https://job-boards.greenhouse.io/acme/jobs/12?gh_src=x'), { ats: 'greenhouse', board: 'acme', job: '12' });
+  assert.deepEqual(parseAts('https://boards.greenhouse.io/embed/job_app?for=acme&token=77'), { ats: 'greenhouse', board: 'acme', job: '77' });
+  assert.equal(parseAts('https://jobs.lever.co/acme/abc-123').form, 'https://jobs.lever.co/acme/abc-123/apply');
+  assert.equal(parseAts('https://jobs.ashbyhq.com/acme/abc').form, 'https://jobs.ashbyhq.com/acme/abc/application');
+  assert.equal(parseAts('http://boards.greenhouse.io/acme/jobs/1'), null);
+  assert.equal(parseAts('https://example.com/careers'), null);
+});
+
+const GH = {
+  title: 'Research Intern',
+  company_name: 'Acme Bio',
+  questions: [
+    { label: 'First Name', required: true, fields: [{ name: 'first_name', type: 'input_text' }] },
+    { label: 'Resume/CV', required: true, fields: [{ name: 'resume', type: 'input_file' }, { name: 'resume_text', type: 'textarea' }] },
+    { label: 'Why Acme?', required: true, fields: [{ name: 'q1', type: 'textarea' }] },
+    { label: 'Are you legally authorized to work in the US?', required: true, fields: [{ name: 'q2', type: 'multi_value_single_select', values: [{ label: 'Yes', value: 1 }, { label: 'No', value: 0 }] }] },
+    { label: 'Year in school', required: false, fields: [{ name: 'q3', type: 'multi_value_single_select', values: [{ label: 'Junior', value: 1 }, { label: 'Senior', value: 2 }] }] },
+  ],
+  compliance: [{ type: 'eeoc', questions: [{ label: 'Gender', required: false, fields: [{ type: 'multi_value_single_select', values: [{ label: 'Decline', value: 0 }] }] }] }],
+};
+
+test('Greenhouse forms come back field by field, exactly', async () => {
+  let asked;
+  const form = await greenhouseForm({ board: 'acme', job: '55' }, async (url) => ((asked = url), json(GH)));
+  assert.equal(asked, 'https://boards-api.greenhouse.io/v1/boards/acme/jobs/55?questions=true');
+  assert.deepEqual(form.fields.map((f) => [f.label, f.type]), [['First Name', 'text'], ['Resume/CV', 'file'], ['Why Acme?', 'long'], ['Are you legally authorized to work in the US?', 'select'], ['Year in school', 'select'], ['Gender', 'select']]);
+  assert.equal(form.fields.at(-1).sensitive, true);
+  assert.equal(await greenhouseForm({ board: '../x', job: '1' }, async () => json(GH)), null);
+});
+
+test('drafted answers: options must match, sensitive questions and files are left to the student', async () => {
+  const { fields } = await greenhouseForm({ board: 'acme', job: '55' }, async () => json(GH));
+  const reply = {
+    fields: [
+      { label: 'First Name', answer: 'Sam' },
+      { label: 'Resume/CV', answer: 'see attached' },
+      { label: 'Why Acme?', answer: 'Your imaging work fits my lab experience.' },
+      { label: 'Are you legally authorized to work in the US?', answer: 'Yes' },
+      { label: 'Year in school', answer: 'Sophomore' },
+      { label: 'Gender', answer: 'Decline' },
+    ],
+    coverLetter: 'Dear team, ...',
+  };
+  let seen;
+  const ai = createAi({ apiKey: 'k', fetchImpl: async (u, init) => ((seen = JSON.parse(init.body)), json({ content: [{ type: 'text', text: JSON.stringify(reply) }], usage: { input_tokens: 3000, output_tokens: 900 } })) });
+  const r = await fillForm(ai, { fields, listing: { title: 'Research Intern' }, profile: { name: 'Sam' }, resume: 'Imaging', today: '2026-11-30' });
+  assert.equal(seen.model, 'claude-sonnet-5-5');
+  const by = Object.fromEntries(r.fields.map((f) => [f.label, f]));
+  assert.equal(by['First Name'].answer, 'Sam');
+  assert.equal(by['Resume/CV'].answer, '');
+  assert.match(by['Resume/CV'].why, /résumé/);
+  assert.equal(by['Are you legally authorized to work in the US?'].answer, '');
+  assert.equal(by['Are you legally authorized to work in the US?'].you, true);
+  assert.equal(by['Year in school'].answer, '');
+  assert.equal(by['Gender'].you, true);
+  assert.equal(r.coverLetter, 'Dear team, ...');
+  assert(isSensitive('Will you require visa sponsorship?') && isSensitive('Desired salary') && !isSensitive('Language skills') && !isSensitive('Upload a page'));
+  assert.match(submitSteps('greenhouse').join(' '), /Enter manually/);
+});
+
+test('form route: Greenhouse links skip page reading and cost form credits', async (t) => {
+  const fetchImpl = async (url, init) => {
+    if (String(url).includes('boards-api.greenhouse.io')) return json(GH);
+    if (String(url).includes('tavily')) throw new Error('should not read the page');
+    return json({ content: [{ type: 'text', text: JSON.stringify({ fields: [{ label: 'First Name', answer: 'Sam' }], coverLetter: 'Hi' }) }], usage: { input_tokens: 3000, output_tokens: 900 } });
+  };
+  const env = { ANTHROPIC_API_KEY: 'k', PRO_PREVIEW_CODES: 'preview-code-123' };
+  const app = createApp({ env, fetchImpl, ai: createAi({ apiKey: 'k', fetchImpl }) });
+  await new Promise((r) => app.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => app.close(r)));
+  const post = (body) => fetch(`http://127.0.0.1:${app.address().port}/api/pro/form`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pro-Code': 'preview-code-123' }, body: JSON.stringify(body) });
+  assert.equal((await post({ url: 'not a link' })).status, 400);
+  const res = await post({ url: 'https://boards.greenhouse.io/acme/jobs/55', listing: { title: 'Research Intern' } });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.form.source, 'exact');
+  assert.equal(data.form.fields.length, 6);
+  assert.equal(data.remaining, CREDITS.preview - CREDIT_COST.form);
+});
+
+test('the cover letter downloads as a real .docx', () => {
+  const bytes = Buffer.from(docxBytes('Dear team,\n\nI <love> R&D.\nSam'));
+  assert.equal(bytes.readUInt32LE(0), 0x04034b50);
+  const names = [];
+  let at = 0;
+  let doc = '';
+  while (bytes.readUInt32LE(at) === 0x04034b50) {
+    const size = bytes.readUInt32LE(at + 18);
+    const nameLen = bytes.readUInt16LE(at + 26);
+    const name = bytes.subarray(at + 30, at + 30 + nameLen).toString();
+    const data = bytes.subarray(at + 30 + nameLen, at + 30 + nameLen + size);
+    names.push(name);
+    if (name === 'word/document.xml') doc = data.toString();
+    at += 30 + nameLen + size;
+  }
+  assert.deepEqual(names, ['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+  assert.match(doc, /I &lt;love&gt; R&amp;D\./);
+  void inflateRawSync;
+});
