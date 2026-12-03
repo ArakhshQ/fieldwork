@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { createApp } from '../server.mjs';
 import { createPro } from '../lib/pro.mjs';
-import { stripeConfig, publicBilling, formEncode, verifyStripeSignature, subscriptionRow, handleEvent, siteOrigin, STRIPE_VERSION } from '../lib/stripe.mjs';
+import { stripeConfig, publicBilling, billingReady, formEncode, verifyStripeSignature, subscriptionRow, handleEvent, siteOrigin, isOurs, STRIPE_VERSION, SMALL_BUSINESS_FOOTER } from '../lib/stripe.mjs';
+import { ensureStripe, ensureWebhook, publicUrl, PLANS } from '../lib/stripe-setup.mjs';
 
 const json = (b, status = 200) => ({ ok: status < 400, status, json: async () => b, text: async () => JSON.stringify(b) });
 const USER = '11111111-1111-1111-1111-111111111111';
@@ -12,6 +13,8 @@ const ENV = {
   STRIPE_PRICE_MONTHLY: 'price_month1',
   STRIPE_PRICE_SEASON: 'price_season1',
   STRIPE_WEBHOOK_SECRET: 'whsec_test',
+  STRIPE_AUTO_SETUP: 'off',
+  STRIPE_TEST_EMAILS: 'Sam@uni.edu',
   SUPABASE_URL: 'https://p.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'pk',
   SUPABASE_SECRET_KEY: 'sb_secret',
@@ -26,15 +29,26 @@ const SUB = {
   items: { data: [{ price: { id: 'price_season1' }, current_period_end: 1800000000 }] },
 };
 
-test('billing config needs a real key and a monthly price', () => {
+test('billing config needs only a real secret key; prices may come later', () => {
   assert.equal(stripeConfig({}), null);
-  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: 'pk_test_1', STRIPE_PRICE_MONTHLY: 'price_1' }), null);
-  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: 'sk_test_1', STRIPE_PRICE_MONTHLY: 'prod_1' }), null);
+  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: 'pk_test_1' }), null);
+  const bare = stripeConfig({ STRIPE_SECRET_KEY: 'sk_test_1', STRIPE_PRICE_MONTHLY: 'prod_1' });
+  assert.deepEqual(bare.prices, {}, 'not a price id');
+  assert.equal(billingReady(bare), false);
+  assert.equal(publicBilling(bare), null, 'checkout stays shut until setup finds the prices');
+  assert.equal(bare.auto, true);
+  assert.equal(bare.tax, null, 'ask Stripe');
   const cfg = stripeConfig(ENV);
   assert.equal(cfg.mode, 'test');
   assert.deepEqual(cfg.prices, { monthly: 'price_month1', season: 'price_season1' });
   assert.deepEqual(publicBilling(cfg), { mode: 'test', plans: ['monthly', 'season'] });
-  assert.equal(stripeConfig({ ...ENV, STRIPE_SECRET_KEY: 'rk_live_x9' }).mode, 'live');
+  assert.deepEqual(cfg.testers, ['sam@uni.edu']);
+  const live = stripeConfig({ ...ENV, STRIPE_SECRET_KEY: 'rk_live_x9', STRIPE_SMALL_BUSINESS: 'on', STRIPE_AUTOMATIC_TAX: 'off' });
+  assert.equal(live.mode, 'live');
+  assert.deepEqual(live.testers, [], 'no tester list in live mode');
+  assert.equal(live.footer, SMALL_BUSINESS_FOOTER);
+  assert.equal(live.tax, false);
+  assert.deepEqual(stripeConfig({ STRIPE_SECRET_KEY: 'sk_test_1', ADMIN_EMAILS: 'me@x.com' }).testers, ['me@x.com'], 'admins can test');
   assert.equal(publicBilling(null), null);
 });
 
@@ -84,13 +98,30 @@ test('events re-read the subscription from Stripe with a pinned version, then sa
   assert.equal(await handleEvent({ type: 'invoice.paid', data: { object: { subscription: '../x' } } }, { cfg, env: ENV, fetchImpl }), 'ignored');
 });
 
+test('another site on the same Stripe account: its subscriptions are left alone', async () => {
+  const cfg = stripeConfig(ENV);
+  const other = { ...SUB, id: 'sub_456', metadata: { user_id: USER }, items: { data: [{ price: { id: 'price_readily' } }] } };
+  assert.equal(isOurs(SUB, cfg), true);
+  assert.equal(isOurs(other, cfg), false);
+  assert.equal(isOurs({ ...other, metadata: { app: 'fieldwork' } }, cfg), true);
+  const saves = [];
+  const fetchImpl = async (url, init = {}) => {
+    if (String(url).includes('/v1/subscriptions/sub_456')) return json(other);
+    if (String(url).includes('/rest/v1/subscriptions')) saves.push(url);
+    return json(null, 201);
+  };
+  assert.equal(await handleEvent({ type: 'invoice.paid', data: { object: { object: 'invoice', subscription: 'sub_456' } } }, { cfg, env: ENV, fetchImpl }), 'not_ours');
+  assert.equal(await handleEvent({ type: 'checkout.session.completed', data: { object: { object: 'checkout.session', metadata: { app: 'readily' }, subscription: 'sub_456' } } }, { cfg, env: ENV, fetchImpl }), 'not_ours');
+  assert.equal(saves.length, 0);
+});
+
 test('return links use SITE_URL or the request’s own host', () => {
   assert.equal(siteOrigin({ SITE_URL: 'https://fieldwork.app/' }, { headers: {} }), 'https://fieldwork.app');
   assert.equal(siteOrigin({}, { headers: { host: 'x.onrender.com', 'x-forwarded-proto': 'https' } }), 'https://x.onrender.com');
   assert.equal(siteOrigin({}, { headers: { host: 'evil.com/<script>' } }), '');
 });
 
-async function billingServer(t, { rows = [], stripeReply } = {}) {
+async function billingServer(t, { rows = [], stripeReply, env = ENV } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
@@ -98,12 +129,15 @@ async function billingServer(t, { rows = [], stripeReply } = {}) {
     if (u.endsWith('/auth/v1/user')) return init.headers.Authorization === 'Bearer good' ? json({ id: USER, email: 'sam@uni.edu' }) : json({}, 401);
     if (u.includes('/rest/v1/subscriptions')) return init.method === 'POST' ? json(null, 201) : json(rows);
     if (u.includes('/rest/v1/rpc/join_my_school')) return json({});
+    if (u === 'https://api.stripe.com/v1/customers') return json({ id: 'cus_new' });
+    if (u.startsWith('https://api.stripe.com/v1/customers/cus_gone')) return json({ error: { message: 'No such customer' } }, 404);
+    if (u.startsWith('https://api.stripe.com/v1/customers/')) return json({ id: u.split('/').pop(), invoice_settings: {} });
     if (u.startsWith('https://api.stripe.com/v1/checkout/sessions')) return json(stripeReply || { url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
     if (u.startsWith('https://api.stripe.com/v1/billing_portal/sessions')) return json({ url: 'https://billing.stripe.com/p/session/test_1' });
     if (u.startsWith('https://api.stripe.com/v1/subscriptions/')) return json(SUB);
     throw new Error(u);
   };
-  const app = createApp({ env: ENV, fetchImpl, pro: createPro({ env: ENV, fetchImpl }) });
+  const app = createApp({ env, fetchImpl, pro: createPro({ env, fetchImpl }) });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   t.after(() => new Promise((r) => app.close(r)));
   return { base: `http://127.0.0.1:${app.address().port}`, calls };
@@ -122,9 +156,23 @@ test('checkout: signed-in students only, one Pro at a time, returns Stripe’s p
   const body = decodeURIComponent(sent.init.body);
   assert.match(body, /line_items\[0\]\[price\]=price_season1/);
   assert.match(body, new RegExp(`subscription_data\\[metadata\\]\\[user_id\\]=${USER}`));
-  assert.match(body, /customer_email=sam@uni.edu/);
+  assert.match(body, /customer=cus_new/);
+  assert.match(body, /subscription_data\[metadata\]\[app\]=fieldwork/);
+  const made = calls.find((c) => c.url === 'https://api.stripe.com/v1/customers');
+  assert.match(decodeURIComponent(made.init.body), /metadata\[app\]=fieldwork/);
   assert.match(body, /success_url=http:\/\/127\.0\.0\.1:\d+\/#plans\/thanks/);
   assert.match(sent.init.headers['Idempotency-Key'], /^checkout-/);
+});
+
+test('test mode: only tester accounts can check out; a gone customer is replaced', async (t) => {
+  const shut = await billingServer(t, { env: { ...ENV, STRIPE_TEST_EMAILS: 'someone@else.com' } });
+  const r = await post(shut.base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' });
+  assert.equal(r.status, 403);
+  assert.equal((await r.json()).code, 'test_mode');
+  const moved = await billingServer(t, { rows: [{ status: 'canceled', customer_id: 'cus_gone' }], env: { ...ENV, STRIPE_SMALL_BUSINESS: 'on' } });
+  assert.equal((await post(moved.base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' })).status, 200);
+  const made = moved.calls.find((c) => c.url === 'https://api.stripe.com/v1/customers');
+  assert.match(decodeURIComponent(made.init.body), /invoice_settings\[footer\]=Gemäß § 19 UStG/);
 });
 
 test('checkout refuses a second Pro and a non-Stripe redirect; portal needs a past customer', async (t) => {

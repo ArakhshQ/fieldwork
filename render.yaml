@@ -25,13 +25,9 @@ services:
         sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
-      - key: STRIPE_PRICE_MONTHLY
+      - key: STRIPE_TEST_EMAILS
         sync: false
-      - key: STRIPE_PRICE_SEASON
-        sync: false
-      - key: STRIPE_WEBHOOK_SECRET
-        sync: false
-      - key: STRIPE_AUTOMATIC_TAX
+      - key: STRIPE_SMALL_BUSINESS
         sync: false
       - key: SITE_URL
         sync: false
