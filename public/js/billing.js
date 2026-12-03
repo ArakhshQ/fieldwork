@@ -1,0 +1,192 @@
+// Buying and managing Pro. Checkout and billing changes happen on Stripe's own pages:
+// the server makes a session and we send the browser there. Nothing about cards touches us.
+//   #plans/monthly, #plans/season  start checkout (after sign-in if needed)
+//   #plans/thanks                  back from Stripe: wait for Pro to switch on
+import { $, el, toast, celebrate, shortDate } from './ui.js';
+import { accessToken, getState } from './store.js';
+import { refreshStatus, isPro, proStatus } from './pro.js';
+import { signInDialog } from './profile.js';
+import { mountCreditCalc } from './credit-calc.js';
+
+const PENDING = 'fieldwork-pending-checkout';
+let config = null;
+let cycle = 'monthly';
+let info = null;
+
+export function initBilling(checkout) {
+  config = checkout || null;
+  for (const b of document.querySelectorAll('#cycle-toggle button')) b.addEventListener('click', () => setCycle(b.dataset.cycle));
+  $('pro-cta')?.addEventListener('click', () => startCheckout(cycle));
+  $('manage-billing')?.addEventListener('click', openBilling);
+  // Back from Google or an email link with a checkout waiting: carry on.
+  window.addEventListener('fieldwork:account', resumePending);
+  window.addEventListener('fieldwork:plan', paint);
+  setCycle('monthly');
+  resumePending();
+}
+
+function setCycle(c) {
+  cycle = config?.plans?.includes(c) || !config ? c : 'monthly';
+  $('view-plans')?.setAttribute('data-cycle', cycle);
+  for (const b of document.querySelectorAll('#cycle-toggle button')) b.setAttribute('aria-pressed', String(b.dataset.cycle === cycle));
+  const season = document.querySelector('#cycle-toggle [data-cycle="season"]');
+  if (season) season.hidden = !!config && !config.plans.includes('season');
+}
+
+async function authHeaders() {
+  const token = await accessToken();
+  return token ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } : null;
+}
+
+/** Start Stripe Checkout for a plan, signing in first if needed. */
+export async function startCheckout(plan) {
+  if (!config) return toast('Pro checkout opens soon. Everything else is free to use now.');
+  if (status() === 'pro') return toast('You already have Pro.');
+  const headers = await authHeaders();
+  if (!headers) {
+    try {
+      localStorage.setItem(PENDING, JSON.stringify({ plan, at: Date.now() }));
+    } catch {
+      /* storage blocked: they'll press Get Pro again after signing in */
+    }
+    signInDialog({
+      title: 'Sign in to get Pro',
+      why: 'Pro is attached to your account, so it works on every device. After you sign in, you’ll go straight to Stripe’s secure checkout.',
+    });
+    return;
+  }
+  const btn = $('pro-cta');
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+  }
+  try {
+    const res = await fetch('/api/billing/checkout', { method: 'POST', headers, body: JSON.stringify({ plan }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.url) {
+      location.assign(data.url);
+      return;
+    }
+    if (data.code === 'already_pro') {
+      await refreshStatus();
+      paint();
+    }
+    toast(data.error || 'Checkout didn’t open. Try again in a minute.');
+  } catch {
+    toast('Couldn’t reach Fieldwork. Check your connection and try again.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('is-busy');
+    }
+  }
+}
+
+/** Open Stripe's Customer Portal: plan, card, invoices, cancelling. */
+export async function openBilling() {
+  const headers = await authHeaders();
+  if (!headers) return signInDialog({ title: 'Sign in to manage billing' });
+  const btn = $('manage-billing');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/billing/portal', { method: 'POST', headers, body: '{}' });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.url) return location.assign(data.url);
+    toast(data.error || 'Billing didn’t open. Try again in a minute.');
+  } catch {
+    toast('Couldn’t reach Fieldwork. Check your connection and try again.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function resumePending() {
+  let pending = null;
+  try {
+    pending = JSON.parse(localStorage.getItem(PENDING) || 'null');
+  } catch {
+    pending = null;
+  }
+  if (!pending || Date.now() - pending.at > 30 * 60000 || !getState().user) return;
+  localStorage.removeItem(PENDING);
+  location.hash = '#plans';
+  startCheckout(pending.plan === 'season' ? 'season' : 'monthly');
+}
+
+const status = () => (proStatus().plan === 'pro' ? 'pro' : proStatus().plan === 'preview' ? 'preview' : 'free');
+
+async function loadInfo() {
+  const headers = config ? await authHeaders() : null;
+  if (!headers) return (info = null);
+  try {
+    const res = await fetch('/api/billing/me', { headers });
+    info = res.ok ? await res.json() : null;
+  } catch {
+    info = null;
+  }
+  return info;
+}
+
+function banner(nodes, tone = '') {
+  const b = $('billing-banner');
+  if (!b) return;
+  b.className = `billing-banner ${tone}`;
+  b.replaceChildren(...nodes);
+  b.hidden = !nodes.length;
+}
+
+/** Paint the Plans page for who you are: buy, manage, or the preview. */
+export async function paint() {
+  const cta = $('pro-cta');
+  if (!cta) return;
+  mountCreditCalc($('credit-calc'));
+  const s = status();
+  const manage = $('manage-billing');
+  cta.hidden = s === 'pro';
+  cta.textContent = config ? `Get Pro: ${cycle === 'season' ? '$59 for 4 months' : '$19 a month'}` : 'Pro opens soon';
+  cta.disabled = !config;
+  $('cycle-toggle').hidden = s === 'pro';
+  if (s === 'pro' || (config && getState().user)) await loadInfo();
+  manage.hidden = !info?.canManage;
+  if (s === 'pro' && info?.active) {
+    const when = info.periodEnd ? shortDate(info.periodEnd) : '';
+    const line = el('p');
+    line.append(
+      el('strong', `You have Pro, ${info.plan === 'season' ? 'season plan' : 'monthly plan'}.`),
+      document.createTextNode(
+        when ? (info.cancelAtPeriodEnd ? ` It ends on ${when} and won’t renew.` : ` It renews on ${when}.`) : '',
+      ),
+    );
+    banner([line], 'ok');
+  } else if (location.hash !== '#plans/thanks') banner([]);
+}
+
+/** Called by the router for #plans and #plans/<sub>. */
+export function showPlans(sub) {
+  paint();
+  if (sub === 'monthly' || sub === 'season') {
+    setCycle(sub);
+    history.replaceState(null, '', '#plans');
+    // Config may still be loading on a fresh page; wait for it once.
+    if (config) startCheckout(sub);
+    else window.addEventListener('fieldwork:config', () => startCheckout(sub), { once: true });
+  } else if (sub === 'thanks') waitForPro();
+}
+
+/** Back from Stripe: the webhook usually lands within seconds. */
+async function waitForPro() {
+  banner([el('p', 'Payment received. Switching on Pro…')], 'wait');
+  for (let i = 0; i < 20; i++) {
+    await refreshStatus();
+    if (isPro() && proStatus().plan === 'pro') {
+      banner([el('p', 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
+      celebrate();
+      history.replaceState(null, '', '#plans');
+      paint();
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  const p = el('p', 'Your payment went through, but Pro hasn’t switched on yet. Refresh in a minute; if it’s still off, reply to your receipt email and we’ll fix it.');
+  banner([p], 'warn');
+}

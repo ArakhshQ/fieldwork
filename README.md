@@ -148,11 +148,28 @@ Search results carry a match grade: Platinum when every search word is in the ti
 
 The application builder only shows a deadline when its quote appears word for word on the page, and drops quotes it can't find. Lab emails are only shown when the address appears verbatim on an academic page. Fieldwork never sends email; drafts open in the student's own Gmail or Outlook.
 
-Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once accounts are on, an active Paddle subscription unlocks Pro. Pro is **1,000 AI credits a month** (500 for preview codes). Each tool spends credits in line with what it costs (about one cent of AI per credit): Scout 90, application 25, review 20, briefing 15, email 10, interview 5, letter 5, coach message 2, import 1. So the most any Pro student can cost is about $10 of AI a month. Subscribers spend credits through `consume_ai_credits()` in the database (`supabase/004_credits.sql`); failed runs are refunded by the server with `refund_ai_credits()`. Inputs are validated before credits are spent. `AI_DAILY_BUDGET_USD` (default 25) pauses all AI calls for the rest of the UTC day once reached. Each call's cost is logged to the server log.
+Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once accounts are on, an active Stripe subscription unlocks Pro. Pro is **1,000 AI credits a month** (500 for preview codes). Each tool spends credits in line with what it costs (about one cent of AI per credit): Scout 90, application 25, review 20, briefing 15, email 10, interview 5, letter 5, coach message 2, import 1. So the most any Pro student can cost is about $10 of AI a month. Subscribers spend credits through `consume_ai_credits()` in the database (`supabase/004_credits.sql`); failed runs are refunded by the server with `refund_ai_credits()`. Inputs are validated before credits are spent. `AI_DAILY_BUDGET_USD` (default 25) pauses all AI calls for the rest of the UTC day once reached. Each call's cost is logged to the server log.
 
 Free search costs nothing per student: it reads our own internship and research catalogs. The one paid thing free visitors get is Scout Lite, capped at a few dollars a day in total. The live web search (Tavily) is Pro-only unless `FREE_WEB_SEARCH=on`. Undergraduates don't see PhD, master's or MBA-only internships.
 
-Billing (`lib/paddle.mjs`, `/upgrade`): Paddle.js loads only on the checkout page, which has its own CSP. `POST /api/paddle/webhook` verifies the `Paddle-Signature` HMAC on the raw body and upserts the subscription into Supabase with the server-only `SUPABASE_SECRET_KEY`. Run `supabase/001_accounts.sql`, `002_billing.sql`, `003_tools.sql`, `004_credits.sql`, `005_free_scout.sql`, `006_schools.sql`, `007_custom_plans.sql`, `008_admin_contracts.sql` and `009_roadmaps_nudges.sql` in order.
+Billing (`lib/stripe.mjs`, `/pricing`, `#plans`): Stripe Checkout and the Customer Portal, with no Stripe script on our pages: the server creates the session and the browser goes to Stripe's page.
+
+- `POST /api/billing/checkout` (`{plan: "monthly" | "season"}`) needs a signed-in student, refuses a second active Pro (409 `already_pro`), reuses their Stripe customer if they paid before, and puts their user id on the subscription's metadata. Return links go to `#plans/thanks` (or `#plans` if they leave).
+- `POST /api/billing/portal` opens the Customer Portal (change plan, card, invoices, cancel). `GET /api/billing/me` says whether Pro is on, the plan, the period end and whether it's set to cancel.
+- `POST /api/stripe/webhook` verifies `Stripe-Signature` (HMAC-SHA256 of `t.body`, 5-minute window), then re-reads the subscription from Stripe with a pinned API version (`2025-03-31.basil`, where the billing period lives on the subscription item) and upserts it into `public.subscriptions` with `SUPABASE_SECRET_KEY`. Events: `checkout.session.completed`, `customer.subscription.created/updated/deleted/paused/resumed`, `invoice.paid`, `invoice.payment_failed`.
+- `/upgrade` redirects to `/pricing`.
+
+Run `supabase/001_accounts.sql` through `010_stripe.sql` in order (or `fieldwork-all-in-one.sql`). `010` renames the Paddle columns to `subscription_id` and `customer_id`.
+
+### Stripe setup
+
+1. **Products**: in the Stripe dashboard, create a product *Fieldwork Pro* with two recurring prices: **$19 per month**, and **$59 every 4 months** (Recurring → Custom interval → every 4 months). Copy both price IDs (`price_…`) into `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_SEASON`.
+2. **Key**: Developers → API keys → copy the secret key into `STRIPE_SECRET_KEY` in Render. A restricted key works too, with write access to Checkout Sessions, Customer portal and Customers, and read access to Subscriptions.
+3. **Webhook**: Developers → Webhooks → Add endpoint `https://<your site>/api/stripe/webhook` with the events above. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+4. **Customer portal**: Settings → Billing → Customer portal: turn on cancelling, updating payment methods and switching between the two prices. Add your terms and privacy links.
+5. **Tax** (optional): turn on Stripe Tax, then set `STRIPE_AUTOMATIC_TAX=on`.
+6. Set `SITE_URL` to your public address once you move to your own domain.
+7. Test with test-mode keys and card `4242 4242 4242 4242` first, then switch every Stripe value to the live ones.
 
 ## Search flow
 

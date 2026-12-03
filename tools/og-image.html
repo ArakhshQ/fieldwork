@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Share image (public/og.png, 1200×630). Re-render after a name or copy change:
+     open in Chrome at 1200×630 and screenshot, or run tools/render-images.py. -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: Geist; src: url('../public/fonts/geist-latin-variable.woff2'); font-weight: 100 900; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body { position: relative; background: #0b1230; color: #fff; font-family: Geist, sans-serif; }
+.glow { position: absolute; inset: -20%; background: radial-gradient(35% 45% at 22% 28%, rgba(47,75,214,.55), transparent 70%), radial-gradient(30% 40% at 82% 75%, rgba(95,120,255,.32), transparent 70%); filter: blur(10px); }
+.grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(70% 90% at 75% 40%, #000 20%, transparent 75%); }
+.wrap { position: absolute; left: 88px; top: 84px; right: 88px; }
+.brand { display: flex; align-items: center; gap: 18px; font-weight: 660; font-size: 40px; letter-spacing: -.02em; }
+.brand svg { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 14px 30px -12px rgba(0,0,0,.7); }
+h1 { margin: 64px 0 0; font-size: 76px; line-height: 1.02; font-weight: 680; letter-spacing: -.04em; max-width: 760px; }
+p { margin: 26px 0 0; font-size: 30px; color: #b9c2de; letter-spacing: -.01em; max-width: 700px; line-height: 1.35; }
+.door { position: absolute; right: 60px; bottom: -30px; width: 250px; height: 330px; opacity: .92; }
+</style></head><body>
+<div class="glow"></div><div class="grid"></div>
+<svg class="door" viewBox="0 0 32 40"><defs><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9db0ff" stop-opacity=".9"/></linearGradient></defs><path d="M4 40V14a12 12 0 0 1 24 0v26z" fill="url(#l)" opacity=".95"/><path d="M4 13.6 15 18v26L4 40z" fill="#2f4bd6"/></svg>
+<div class="wrap">
+  <div class="brand"><svg viewBox="0 0 32 32"><defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9db0ff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="#0f1730"/><path d="M9.5 26V14.5a6.5 6.5 0 0 1 13 0V26z" fill="url(#m)"/><path d="M9.5 14.2 15.5 16.6V28.4L9.5 26z" fill="#2f4bd6"/></svg>Fieldwork</div>
+  <h1>Land your first internship.</h1>
+  <p>Finds open internships and research near you, then helps you apply, step by step.</p>
+</div>
+</body></html>

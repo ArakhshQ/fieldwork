@@ -68,7 +68,6 @@ export async function ensurePro(title = 'This is a Pro tool') {
 function paintPlans() {
   const tag = $('pro-tag');
   if (!tag) return;
-  $('upgrade-link').hidden = !config.checkout || isPro();
   if (isPro()) {
     tag.textContent = status.plan === 'preview' ? 'Preview active' : 'Active';
     const r = status.remaining;
@@ -77,7 +76,8 @@ function paintPlans() {
         ? `${r.credits.toLocaleString()} of ${r.cap.toLocaleString()} credits left this month. They refill on the 1st.`
         : 'Pro is active on this device.';
   } else {
-    tag.textContent = config.checkout ? 'Available' : 'Coming soon';
+    tag.textContent = config.checkout ? (config.checkout.mode === 'test' ? 'Test mode' : 'Available') : 'Coming soon';
+    $('pro-note').textContent = 'Secure checkout by Stripe. Cancel anytime. Refund within 14 days of your first payment if it isn’t for you.';
   }
   $('preview-code').hidden = !config.preview || status.plan === 'pro';
 }
@@ -130,8 +130,12 @@ function upsell(title) {
   const actions = el('div', null, 'form-actions');
   if (config.checkout) {
     const a = el('a', 'Get Pro for $19 a month', 'button');
-    a.href = '/upgrade';
-    actions.append(a);
+    a.href = '#plans/monthly';
+    a.addEventListener('click', () => closeDialog());
+    const see = el('a', 'See plans', 'button ghost');
+    see.href = '#plans';
+    see.addEventListener('click', () => closeDialog());
+    actions.append(a, see);
   } else {
     body.append(el('p', 'Pro opens soon.', 'fine'));
   }

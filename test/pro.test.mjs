@@ -7,7 +7,6 @@ import path from 'node:path';
 import { costOf, parseJsonObject, createAi } from '../lib/ai.mjs';
 import { findEmails, abstractFromIndex, gatherLab, writeBriefing, writeEmail } from '../lib/outreach.mjs';
 import { createPro, CREDITS, CREDIT_COST } from '../lib/pro.mjs';
-import { verifyPaddleSignature, subscriptionRow, saveSubscription, paddleConfig } from '../lib/paddle.mjs';
 import { createApp } from '../server.mjs';
 import { createResearchCatalog } from '../lib/research.mjs';
 
@@ -184,64 +183,6 @@ test('subscribers are checked with their own Supabase session', async () => {
   assert.equal((await lapsed.identify({ headers: { authorization: 'Bearer t' } })).plan, 'free');
 });
 
-test('Paddle signatures are verified against the raw body and time', () => {
-  const secret = 'pdl_ntfset_secret';
-  const body = '{"event_type":"subscription.created"}';
-  const ts = 1795000000;
-  const h1 = createHmac('sha256', secret).update(`${ts}:${body}`).digest('hex');
-  const header = `ts=${ts};h1=${h1}`;
-  assert.equal(verifyPaddleSignature(body, header, secret, { now: ts * 1000 }), true);
-  assert.equal(verifyPaddleSignature(body + ' ', header, secret, { now: ts * 1000 }), false, 'tampered body');
-  assert.equal(verifyPaddleSignature(body, header, 'other', { now: ts * 1000 }), false, 'wrong secret');
-  assert.equal(verifyPaddleSignature(body, header, secret, { now: (ts + 3600) * 1000 }), false, 'replayed later');
-  assert.equal(verifyPaddleSignature(body, 'garbage', secret, { now: ts * 1000 }), false);
-  assert.equal(verifyPaddleSignature(body, header, '', { now: ts * 1000 }), false, 'no secret configured');
-});
-
-const EVENT = {
-  event_type: 'subscription.updated',
-  occurred_at: '2026-11-18T12:00:00Z',
-  data: {
-    id: 'sub_01',
-    status: 'active',
-    customer_id: 'ctm_01',
-    custom_data: { user_id: '11111111-1111-1111-1111-111111111111' },
-    items: [{ price: { id: 'pri_season' } }],
-    current_billing_period: { ends_at: '2027-03-18T12:00:00Z' },
-  },
-};
-
-test('subscription events become rows; stale events are ignored', async () => {
-  const row = subscriptionRow(EVENT, { PADDLE_PRICE_SEASON: 'pri_season' });
-  assert.equal(row.plan, 'season');
-  assert.equal(row.user_id, '11111111-1111-1111-1111-111111111111');
-  assert.equal(subscriptionRow({ ...EVENT, event_type: 'transaction.completed' }, {}), null);
-  assert.equal(subscriptionRow({ ...EVENT, data: { ...EVENT.data, custom_data: { user_id: 'not-a-uuid' } } }, {}), null);
-
-  const writes = [];
-  const fetchImpl = async (url, init = {}) => {
-    if (!init.method) return json([{ event_time: '2026-11-19T00:00:00Z' }]);
-    writes.push(init);
-    return json(null, 201);
-  };
-  const env = { SUPABASE_URL: 'https://p.supabase.co', SUPABASE_SECRET_KEY: 'sk' };
-  assert.equal(await saveSubscription(row, env, fetchImpl), 'stale');
-  assert.equal(writes.length, 0);
-  const fresh = async (url, init = {}) => (init.method ? (writes.push(init), json(null, 201)) : json([]));
-  assert.equal(await saveSubscription(row, env, fresh), 'saved');
-  assert.match(writes[0].headers.Prefer, /merge-duplicates/);
-});
-
-test('checkout config only appears with a valid client token and price', () => {
-  assert.equal(paddleConfig({}), null);
-  assert.equal(paddleConfig({ PADDLE_CLIENT_TOKEN: 'bad', PADDLE_PRICE_MONTHLY: 'pri_1' }), null);
-  assert.deepEqual(paddleConfig({ PADDLE_CLIENT_TOKEN: 'test_abc', PADDLE_PRICE_MONTHLY: 'pri_m1', PADDLE_PRICE_SEASON: 'pri_s1' }), {
-    environment: 'sandbox',
-    token: 'test_abc',
-    prices: { monthly: 'pri_m1', season: 'pri_s1' },
-  });
-});
-
 async function proServer(t, { env = {}, anthropic } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'fw-pro-'));
   const file = path.join(dir, 'research.json');
@@ -307,27 +248,3 @@ test('Pro endpoints: off without a key, 402 without Pro, work with a preview cod
   assert.deepEqual(status.remaining, { credits: CREDITS.preview - CREDIT_COST.briefing - CREDIT_COST.email, cap: CREDITS.preview });
 });
 
-test('Paddle webhook rejects bad signatures and saves good ones', async (t) => {
-  const secret = 'pdl_secret';
-  const saved = [];
-  const env = { PADDLE_WEBHOOK_SECRET: secret, SUPABASE_URL: 'https://p.supabase.co', SUPABASE_SECRET_KEY: 'sk' };
-  const fetchImpl = async (url, init = {}) => {
-    if (String(url).includes('supabase.co')) {
-      if (init.method === 'POST') saved.push(JSON.parse(init.body));
-      return json(init.method ? null : [], init.method ? 201 : 200);
-    }
-    throw new Error(url);
-  };
-  const app = createApp({ env, fetchImpl });
-  await new Promise((r) => app.listen(0, '127.0.0.1', r));
-  t.after(() => new Promise((r) => app.close(r)));
-  const base = `http://127.0.0.1:${app.address().port}`;
-  const body = JSON.stringify(EVENT);
-  const bad = await fetch(base + '/api/paddle/webhook', { method: 'POST', body, headers: { 'Paddle-Signature': 'ts=1;h1=00' } });
-  assert.equal(bad.status, 401);
-  const ts = Math.floor(Date.now() / 1000);
-  const h1 = createHmac('sha256', secret).update(`${ts}:${body}`).digest('hex');
-  const good = await fetch(base + '/api/paddle/webhook', { method: 'POST', body, headers: { 'Paddle-Signature': `ts=${ts};h1=${h1}` } });
-  assert.equal(good.status, 200);
-  assert.equal(saved[0].paddle_subscription_id, 'sub_01');
-});

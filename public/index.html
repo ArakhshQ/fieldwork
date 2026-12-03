@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#f5f6f9" />
+    <meta property="og:title" content="Fieldwork: land your first internship" />
+    <meta property="og:description" content="Finds open internships and research near you, then helps you apply, step by step. Free to search." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="description"
       content="Find research positions and internships, then get AI help with résumés, essays, applications, interviews and emails to professors."
@@ -273,64 +278,63 @@
       <section id="view-plans" class="view page" data-view="plans" hidden>
         <div class="page-head">
           <p class="eyebrow-line">Plans</p>
-          <h1>Free to search. Pro when you’re applying.</h1>
-          <p>Everything you use today is free. Paid features are being built and are not for sale yet.</p>
+          <h1>Search free. Go Pro when you’re applying.</h1>
+          <p>Pro does the applying work with you: it reads each listing, fills out the form, tailors your résumé and writes your emails. Cancel anytime.</p>
         </div>
-        <div class="plans">
-          <article class="plan plan-silver">
+        <div id="billing-banner" class="billing-banner" role="status" hidden></div>
+        <div class="cycle-toggle" id="cycle-toggle" role="group" aria-label="Billing period">
+          <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
+          <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Save 22%</span></button>
+        </div>
+        <div class="plans price-plans two">
+          <article class="plan plan-free spot">
             <h3>Free</h3>
-            <p class="plan-price">$0, for good</p>
+            <p class="price"><strong>$0</strong><span>for good</span></p>
+            <p class="plan-lead">Find opportunities and keep track of them.</p>
             <ul>
-              <li>Search research and internships, including local internships by city and state</li>
-              <li>One free Local Scout search a day with a free account: AI checks employers’ own sites near you</li>
-              <li>Source evidence for every result</li>
-              <li>Save, compare and track applications</li>
-              <li>Sign in with Google or email to sync across devices</li>
+              <li>Search research programs, labs and internships, with sources for every result</li>
+              <li>One Local Scout search a day with a free account</li>
+              <li>A step-by-step guide for every application</li>
+              <li>Save, compare and track applications, with reminders</li>
+              <li>Your 12-month roadmap</li>
             </ul>
-            <a class="button" href="#discover">Start searching</a>
+            <a class="button ghost" href="#discover">Start searching</a>
           </article>
-          <article class="plan plan-pro plan-gold">
-            <h3>Pro <span class="tag" id="pro-tag">Coming soon</span></h3>
-            <p class="plan-price">$19 a month, or $59 for a 4-month season</p>
+          <article class="plan plan-pro">
+            <h3>Pro <span class="tag" id="pro-tag">Available</span></h3>
+            <p class="price when-monthly"><strong>$19</strong><span>a month</span></p>
+            <p class="price when-season"><strong>$59</strong><span>every 4 months, about $14.75 a month</span></p>
+            <p class="plan-lead">AI that does the applying work with you. 1,000 credits every month.</p>
             <ul>
-              <li>Full Local Scout: wider searches, every posting ranked by fit, as often as your credits allow</li>
-              <li>Intro emails to local employers that don’t post internships</li>
-              <li>Coach chat that knows your profile, list and deadlines</li>
-              <li>Résumé and essay reviews with line-by-line fixes</li>
-              <li>Application builder: eligibility, deadline, checklist and drafted answers</li>
-              <li>Interview practice with feedback on every answer</li>
-              <li>Lab briefings and personal emails to professors, plus follow-ups</li>
-              <li>Recommendation letter requests and brag sheets</li>
+              <li>Local Scout: open internships on employers’ own sites near you, as often as your credits allow</li>
+              <li>Reads every listing: whether you qualify, the deadline, what they want, how to apply</li>
+              <li>Fills out application forms field by field, and writes the cover letter</li>
+              <li>Tailors your résumé to each listing, line by line</li>
+              <li>Writes your application emails and follow-ups</li>
+              <li>Coach, interview practice, lab briefings and professor emails</li>
             </ul>
-            <p class="fine" id="pro-note">1,000 AI credits a month. That’s about 11 Local Scout searches, or 40 application builds, or 500 coach messages — mix them however you like. Emails go out from your own Gmail or Outlook, only when you press Send.</p>
             <div class="form-actions">
-              <a class="button" href="/upgrade" id="upgrade-link" hidden>Get Pro</a>
-              <button type="button" class="link-button" id="preview-code">I have a Pro preview code</button>
+              <button type="button" class="button" id="pro-cta">Get Pro</button>
+              <button type="button" class="button ghost" id="manage-billing" hidden>Manage billing</button>
             </div>
+            <p class="fine" id="pro-note">Secure checkout by Stripe. Cancel anytime. Refund within 14 days of your first payment if it isn’t for you.</p>
+            <button type="button" class="link-button" id="preview-code">I have a Pro preview code</button>
           </article>
         </div>
-        <section class="why-pro" aria-labelledby="why-pro-title">
-          <h2 id="why-pro-title">Why students choose Pro</h2>
-          <div class="why-grid">
-            <article>
-              <h3>Every internship in your city</h3>
-              <p>Many local internships never reach the big job sites. Local Scout searches hospitals, labs, local companies, nonprofits and city offices around you, opens every posting to confirm it’s open, and ranks what fits you.</p>
-            </article>
-            <article>
-              <h3>One plan instead of four</h3>
-              <p>Résumé scanners, interview coaches and premium networking tools often cost $25 to $50 a month each, some far more. Pro covers reviews, applications, interview practice and outreach for $19, or $59 for a whole season.</p>
-            </article>
-            <article>
-              <h3>Checked against the source</h3>
-              <p>A deadline or eligibility rule is shown only when the listing says it word for word, and a professor’s email only when it appears on a public page.</p>
-            </article>
-            <article>
-              <h3>Progress you can see</h3>
-              <p>Track who you emailed and who replied, see your reply rate, and put every deadline and follow-up in your own calendar with a reminder the day before.</p>
-            </article>
+        <section class="pricing-section" aria-labelledby="credits-title-app">
+          <div class="section-copy">
+            <h2 id="credits-title-app">What 1,000 credits a month gets you</h2>
+            <p>Every Pro tool spends credits, in line with what it costs to run. Slide to plan your month.</p>
           </div>
-          <p class="fine">Not sure yet? Ask for a refund within 14 days of your first payment.</p>
-          <p class="fine">Buying for a school or department? See <a href="/schools">Fieldwork for Schools</a>: Pro for every student, with yearly plans.</p>
+          <div id="credit-calc" class="credit-calc"></div>
+        </section>
+        <section class="pricing-section faq" aria-labelledby="faq-title-app">
+          <h2 id="faq-title-app">Questions</h2>
+          <details><summary>Can I cancel anytime?</summary><p>Yes. Press Manage billing on this page. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
+          <details><summary>Can I get a refund?</summary><p>Yes, within 14 days of your first payment. See <a href="/subscriptions">billing and refunds</a>.</p></details>
+          <details><summary>Is my payment safe?</summary><p>Payments go through Stripe’s own checkout page. Fieldwork never sees or stores your card number.</p></details>
+          <details><summary>What if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month.</p></details>
+          <details><summary>Does my school pay for it?</summary><p>If your school has a Fieldwork plan, you get Pro free with your school email. Career offices can see <a href="/schools">school plans</a>.</p></details>
         </section>
       </section>
 

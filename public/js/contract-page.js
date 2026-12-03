@@ -1,3 +1,4 @@
+import { mountBrandMarks } from './brand.js';
 // A school's agreement: the order form, the terms, and online acceptance.
 const root = document.getElementById('ct');
 const token = location.pathname.split('/').pop();
@@ -193,3 +194,4 @@ function render(c) {
 }
 
 load();
+mountBrandMarks();
