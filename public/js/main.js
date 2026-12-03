@@ -14,6 +14,7 @@ import { mountBrandMarks } from './brand.js';
 import { mountNavMarker, mountSpotlight, mountTilt } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
+import { initBilling, showPlans } from './billing.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -39,6 +40,7 @@ function show() {
   if (view === 'campus') showCampus(sub);
   if (view === 'roadmap') showRoadmap();
   if (view === 'applications') showApplications(sub);
+  if (view === 'plans') showPlans(sub);
   if ((view === 'plans' || view === 'ai') && proReady) refreshStatus();
 }
 
@@ -123,6 +125,7 @@ async function start() {
   const wasSignedIn = /access_token=/.test(location.hash);
   proReady = !!config.pro?.ai;
   initGmail(config.gmail);
+  initBilling(config.pro?.checkout);
   window.dispatchEvent(new Event('fieldwork:config'));
   await initPro(config.pro);
   await initAccounts(config.accounts, {

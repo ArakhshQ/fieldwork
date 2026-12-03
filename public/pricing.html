@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pricing · Fieldwork</title>
+    <meta name="description" content="Search internships and research free. Pro is $19 a month or $59 for a 4-month season: AI that reads listings, fills out application forms, tailors your résumé and writes your emails. Cancel anytime." />
+    <meta property="og:title" content="Fieldwork pricing: free to search, Pro when you’re applying" />
+    <meta property="og:description" content="$19 a month or $59 for a 4-month season. Cancel anytime." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f5f6f9" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/geist-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/js/site.js"></script>
+  </head>
+  <body class="site-page" data-cycle="monthly">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Fieldwork</span></a>
+      <nav aria-label="Site"><a href="/pricing" aria-current="page">Pricing</a><a href="/schools">For schools</a></nav>
+      <div class="account"><a class="button small" href="/">Open Fieldwork</a></div>
+    </header>
+
+    <main id="main" class="page pricing">
+      <div class="pricing-head">
+        <h1>Search free. Go Pro when you’re applying.</h1>
+        <p>Finding internships and research is free for everyone. Pro does the applying work with you: it reads each listing, fills out the form, tailors your résumé and writes your emails.</p>
+        <div class="cycle-toggle" data-cycle-toggle role="group" aria-label="Billing period">
+          <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
+          <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Save 22%</span></button>
+        </div>
+      </div>
+
+      <div class="plans price-plans">
+        <article class="plan plan-free spot">
+          <h3>Free</h3>
+          <p class="price"><strong>$0</strong><span>for good</span></p>
+          <p class="plan-lead">Everything you need to find opportunities and keep track of them.</p>
+          <ul>
+            <li>Search research programs, labs and internships, with sources for every result</li>
+            <li>One Local Scout search a day with a free account</li>
+            <li>A step-by-step guide for every application</li>
+            <li>Save, compare and track applications, with reminders</li>
+            <li>Your 12-month roadmap</li>
+          </ul>
+          <a class="button ghost" href="/">Start searching</a>
+        </article>
+
+        <article class="plan plan-pro">
+          <h3>Pro</h3>
+          <p class="price when-monthly"><strong>$19</strong><span>a month</span></p>
+          <p class="price when-season"><strong>$59</strong><span>every 4 months, about $14.75 a month</span></p>
+          <p class="plan-lead">AI that does the applying work with you. 1,000 credits every month.</p>
+          <ul>
+            <li>Local Scout: open internships on employers’ own sites near you, as often as your credits allow</li>
+            <li>Reads every listing: whether you qualify, the deadline, what they want, how to apply</li>
+            <li>Fills out application forms field by field, and writes the cover letter</li>
+            <li>Tailors your résumé to each listing, line by line</li>
+            <li>Writes your application emails and follow-ups</li>
+            <li>Coach, interview practice, lab briefings and professor emails</li>
+          </ul>
+          <a class="button" id="pro-cta" href="/#plans/monthly">Get Pro</a>
+          <p class="fine">Secure checkout by Stripe. Cancel anytime. Refund within 14 days of your first payment if it isn’t for you.</p>
+        </article>
+
+        <article class="plan plan-school spot">
+          <h3>Schools</h3>
+          <p class="price"><strong>Yearly</strong><span>plans from a free pilot</span></p>
+          <p class="plan-lead">Pro for every student, and anonymous numbers for your career office.</p>
+          <ul>
+            <li>Students join with their school email and a code</li>
+            <li>Live outcome numbers, with no names</li>
+            <li>A campus board and a local employer map</li>
+            <li>Messages to groups of students</li>
+          </ul>
+          <a class="button ghost" href="/schools">See school plans</a>
+        </article>
+      </div>
+
+      <section class="pricing-section" aria-labelledby="credits-title">
+        <div class="section-copy">
+          <h2 id="credits-title">What 1,000 credits a month gets you</h2>
+          <p>Every Pro tool spends credits, in line with what it costs to run. Slide to plan your month.</p>
+        </div>
+        <div id="credit-calc" class="credit-calc"></div>
+      </section>
+
+      <section class="pricing-section" aria-labelledby="compare-title">
+        <h2 id="compare-title">Free and Pro, side by side</h2>
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead><tr><th scope="col">What you get</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Search research and internships</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Local Scout</th><td>1 a day</td><td>As credits allow</td></tr>
+              <tr><th scope="row">Application tracker and reminders</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Find the form link and email on a listing</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Step-by-step applying</th><td>Guided</td><td>Done with AI</td></tr>
+              <tr><th scope="row">Eligibility and deadline check</th><td>—</td><td>Yes</td></tr>
+              <tr><th scope="row">Application forms filled in</th><td>—</td><td>Yes</td></tr>
+              <tr><th scope="row">Résumé tailored to each listing</th><td>—</td><td>Yes</td></tr>
+              <tr><th scope="row">Emails, cover letters and follow-ups</th><td>Templates</td><td>Written for you</td></tr>
+              <tr><th scope="row">Coach and interview practice</th><td>—</td><td>Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="pricing-section faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details><summary>Can I cancel anytime?</summary><p>Yes. Go to Plans in Fieldwork and press Manage billing. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
+        <details><summary>What’s the season plan?</summary><p>$59 covers four months, which is about one application season. It renews every four months until you cancel, and it’s 22% less than paying monthly.</p></details>
+        <details><summary>Can I get a refund?</summary><p>Yes, ask within 14 days of your first payment and we refund it in full. See <a href="/subscriptions">billing and refunds</a>.</p></details>
+        <details><summary>Is my payment safe?</summary><p>Payments go through Stripe. Fieldwork never sees or stores your card number.</p></details>
+        <details><summary>What happens if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month. One Local Scout search uses 90 credits; a coach message uses 2.</p></details>
+        <details><summary>Does Fieldwork send applications for me?</summary><p>It fills out everything and writes your emails, but you always press Submit or Send yourself. Employers’ hiring systems only accept applications from the applicant, and it keeps you in control of what goes out.</p></details>
+        <details><summary>Can my school pay for it?</summary><p>If your school has a Fieldwork plan, you get Pro free with your school email. Career offices can <a href="/schools">see school plans</a>.</p></details>
+        <details><summary>Does Fieldwork guarantee an internship?</summary><p>No one can promise that. Fieldwork finds more real openings, helps you apply well, and makes sure you follow up.</p></details>
+      </section>
+
+      <section class="pricing-cta">
+        <h2>Start free today.</h2>
+        <p>Search as much as you like. Upgrade when you’re ready to apply.</p>
+        <div class="row-actions"><a class="button" href="/">Open Fieldwork</a><a class="button ghost" href="/#plans/monthly">Get Pro</a></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Fieldwork</span>
+      <a href="/">Open Fieldwork</a><a href="/pricing">Pricing</a><a href="/schools">For schools</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Billing and refunds</a>
+    </footer>
+  </body>
+</html>

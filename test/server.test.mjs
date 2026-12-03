@@ -89,7 +89,7 @@ test('app, assets and policy routes are served with security headers', async (t)
   assert.match(font.headers.get('cache-control'), /immutable/);
   const html = await fetch(base + '/').then((r) => r.text());
   assert(!html.includes('TAVILY_API_KEY'));
-  assert(html.includes('Emails go out from your own Gmail or Outlook, only when you press Send.'));
+  assert(html.includes('Secure checkout by Stripe. Cancel anytime.'));
 });
 test('path traversal, dotfiles and source files are never served', async (t) => {
   const base = await serve(t, { env: {} });

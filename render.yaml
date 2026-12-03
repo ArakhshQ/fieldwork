@@ -23,13 +23,17 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         sync: false
-      - key: PADDLE_CLIENT_TOKEN
+      - key: STRIPE_SECRET_KEY
         sync: false
-      - key: PADDLE_PRICE_MONTHLY
+      - key: STRIPE_PRICE_MONTHLY
         sync: false
-      - key: PADDLE_PRICE_SEASON
+      - key: STRIPE_PRICE_SEASON
         sync: false
-      - key: PADDLE_WEBHOOK_SECRET
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_AUTOMATIC_TAX
+        sync: false
+      - key: SITE_URL
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false

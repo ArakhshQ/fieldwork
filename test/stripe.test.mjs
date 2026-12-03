@@ -1,0 +1,176 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { createApp } from '../server.mjs';
+import { createPro } from '../lib/pro.mjs';
+import { stripeConfig, publicBilling, formEncode, verifyStripeSignature, subscriptionRow, handleEvent, siteOrigin, STRIPE_VERSION } from '../lib/stripe.mjs';
+
+const json = (b, status = 200) => ({ ok: status < 400, status, json: async () => b, text: async () => JSON.stringify(b) });
+const USER = '11111111-1111-1111-1111-111111111111';
+const ENV = {
+  STRIPE_SECRET_KEY: 'sk_test_abc123',
+  STRIPE_PRICE_MONTHLY: 'price_month1',
+  STRIPE_PRICE_SEASON: 'price_season1',
+  STRIPE_WEBHOOK_SECRET: 'whsec_test',
+  SUPABASE_URL: 'https://p.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'pk',
+  SUPABASE_SECRET_KEY: 'sb_secret',
+};
+const SUB = {
+  id: 'sub_123',
+  object: 'subscription',
+  customer: 'cus_9',
+  status: 'active',
+  cancel_at_period_end: false,
+  metadata: { user_id: USER, plan: 'season' },
+  items: { data: [{ price: { id: 'price_season1' }, current_period_end: 1800000000 }] },
+};
+
+test('billing config needs a real key and a monthly price', () => {
+  assert.equal(stripeConfig({}), null);
+  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: 'pk_test_1', STRIPE_PRICE_MONTHLY: 'price_1' }), null);
+  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: 'sk_test_1', STRIPE_PRICE_MONTHLY: 'prod_1' }), null);
+  const cfg = stripeConfig(ENV);
+  assert.equal(cfg.mode, 'test');
+  assert.deepEqual(cfg.prices, { monthly: 'price_month1', season: 'price_season1' });
+  assert.deepEqual(publicBilling(cfg), { mode: 'test', plans: ['monthly', 'season'] });
+  assert.equal(stripeConfig({ ...ENV, STRIPE_SECRET_KEY: 'rk_live_x9' }).mode, 'live');
+  assert.equal(publicBilling(null), null);
+});
+
+test('form encoding matches Stripe’s nested style', () => {
+  const body = formEncode({ mode: 'subscription', line_items: [{ price: 'price_1', quantity: 1 }], subscription_data: { metadata: { user_id: 'u' } }, skip: undefined });
+  assert.equal(decodeURIComponent(body), 'mode=subscription&line_items[0][price]=price_1&line_items[0][quantity]=1&subscription_data[metadata][user_id]=u');
+});
+
+test('webhook signatures are checked against the raw body and time', () => {
+  const body = '{"id":"evt_1"}';
+  const t = 1795000000;
+  const v1 = createHmac('sha256', 'whsec_test').update(`${t}.${body}`).digest('hex');
+  const header = `t=${t},v1=${v1},v0=abc`;
+  assert.equal(verifyStripeSignature(body, header, 'whsec_test', { now: t * 1000 }), true);
+  assert.equal(verifyStripeSignature(body + ' ', header, 'whsec_test', { now: t * 1000 }), false, 'tampered');
+  assert.equal(verifyStripeSignature(body, header, 'whsec_other', { now: t * 1000 }), false, 'wrong secret');
+  assert.equal(verifyStripeSignature(body, header, 'whsec_test', { now: (t + 301) * 1000 }), false, 'too old');
+  assert.equal(verifyStripeSignature(body, `t=${t},v1=00`, 'whsec_test', { now: t * 1000 }), false);
+  assert.equal(verifyStripeSignature(body, header, '', { now: t * 1000 }), false);
+  assert.equal(verifyStripeSignature(body, `t=${t},v1=bad,v1=${v1}`, 'whsec_test', { now: t * 1000 }), true, 'any v1 may match');
+});
+
+test('subscriptions become rows from the item’s billing period', () => {
+  const row = subscriptionRow(SUB, stripeConfig(ENV));
+  assert.equal(row.subscription_id, 'sub_123');
+  assert.equal(row.plan, 'season');
+  assert.equal(row.customer_id, 'cus_9');
+  assert.equal(row.current_period_end, new Date(1800000000 * 1000).toISOString());
+  assert.equal(subscriptionRow({ ...SUB, metadata: {} }, stripeConfig(ENV)), null, 'no student');
+  assert.equal(subscriptionRow({ ...SUB, metadata: {} }, stripeConfig(ENV), USER).user_id, USER, 'from checkout');
+});
+
+test('events re-read the subscription from Stripe with a pinned version, then save it', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).startsWith('https://api.stripe.com/v1/subscriptions/sub_123')) return json({ ...SUB, status: 'past_due' });
+    if (String(url).includes('/rest/v1/subscriptions')) return json(null, 201);
+    throw new Error(url);
+  };
+  const cfg = stripeConfig(ENV);
+  assert.equal(await handleEvent({ type: 'customer.subscription.updated', data: { object: { object: 'subscription', id: 'sub_123', status: 'active' } } }, { cfg, env: ENV, fetchImpl }), 'saved');
+  assert.equal(calls[0].init.headers['Stripe-Version'], STRIPE_VERSION);
+  assert.equal(JSON.parse(calls[1].init.body).status, 'past_due', 'fresh state, not the event’s');
+  assert.equal(await handleEvent({ type: 'invoice.paid', data: { object: { object: 'invoice', parent: { subscription_details: { subscription: 'sub_123' } } } } }, { cfg, env: ENV, fetchImpl }), 'saved');
+  assert.equal(await handleEvent({ type: 'charge.refunded', data: { object: {} } }, { cfg, env: ENV, fetchImpl }), 'ignored');
+  assert.equal(await handleEvent({ type: 'invoice.paid', data: { object: { subscription: '../x' } } }, { cfg, env: ENV, fetchImpl }), 'ignored');
+});
+
+test('return links use SITE_URL or the request’s own host', () => {
+  assert.equal(siteOrigin({ SITE_URL: 'https://fieldwork.app/' }, { headers: {} }), 'https://fieldwork.app');
+  assert.equal(siteOrigin({}, { headers: { host: 'x.onrender.com', 'x-forwarded-proto': 'https' } }), 'https://x.onrender.com');
+  assert.equal(siteOrigin({}, { headers: { host: 'evil.com/<script>' } }), '');
+});
+
+async function billingServer(t, { rows = [], stripeReply } = {}) {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    const u = String(url);
+    calls.push({ url: u, init });
+    if (u.endsWith('/auth/v1/user')) return init.headers.Authorization === 'Bearer good' ? json({ id: USER, email: 'sam@uni.edu' }) : json({}, 401);
+    if (u.includes('/rest/v1/subscriptions')) return init.method === 'POST' ? json(null, 201) : json(rows);
+    if (u.includes('/rest/v1/rpc/join_my_school')) return json({});
+    if (u.startsWith('https://api.stripe.com/v1/checkout/sessions')) return json(stripeReply || { url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
+    if (u.startsWith('https://api.stripe.com/v1/billing_portal/sessions')) return json({ url: 'https://billing.stripe.com/p/session/test_1' });
+    if (u.startsWith('https://api.stripe.com/v1/subscriptions/')) return json(SUB);
+    throw new Error(u);
+  };
+  const app = createApp({ env: ENV, fetchImpl, pro: createPro({ env: ENV, fetchImpl }) });
+  await new Promise((r) => app.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => app.close(r)));
+  return { base: `http://127.0.0.1:${app.address().port}`, calls };
+}
+const post = (base, p, body, headers = {}) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+
+test('checkout: signed-in students only, one Pro at a time, returns Stripe’s page', async (t) => {
+  const { base, calls } = await billingServer(t);
+  assert.equal((await post(base, '/api/billing/checkout', { plan: 'monthly' })).status, 401);
+  assert.equal((await post(base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good', Origin: 'https://evil.com' })).status, 403);
+  assert.equal((await post(base, '/api/billing/checkout', { plan: 'yearly' }, { Authorization: 'Bearer good' })).status, 400);
+  const ok = await post(base, '/api/billing/checkout', { plan: 'season' }, { Authorization: 'Bearer good' });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).url, 'https://checkout.stripe.com/c/pay/cs_test_1');
+  const sent = calls.find((c) => c.url.includes('/checkout/sessions'));
+  const body = decodeURIComponent(sent.init.body);
+  assert.match(body, /line_items\[0\]\[price\]=price_season1/);
+  assert.match(body, new RegExp(`subscription_data\\[metadata\\]\\[user_id\\]=${USER}`));
+  assert.match(body, /customer_email=sam@uni.edu/);
+  assert.match(body, /success_url=http:\/\/127\.0\.0\.1:\d+\/#plans\/thanks/);
+  assert.match(sent.init.headers['Idempotency-Key'], /^checkout-/);
+});
+
+test('checkout refuses a second Pro and a non-Stripe redirect; portal needs a past customer', async (t) => {
+  const active = await billingServer(t, { rows: [{ status: 'active', customer_id: 'cus_9', current_period_end: '2099-01-01T00:00:00Z' }] });
+  const dup = await post(active.base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' });
+  assert.equal(dup.status, 409);
+  assert.equal((await dup.json()).code, 'already_pro');
+  const portal = await post(active.base, '/api/billing/portal', {}, { Authorization: 'Bearer good' });
+  assert.equal((await portal.json()).url, 'https://billing.stripe.com/p/session/test_1');
+  const me = await fetch(active.base + '/api/billing/me', { headers: { Authorization: 'Bearer good' } }).then((r) => r.json());
+  assert.equal(me.active, true);
+  assert.equal(me.canManage, true);
+
+  const fresh = await billingServer(t, { stripeReply: { url: 'https://evil.example/pay' } });
+  assert.equal((await post(fresh.base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' })).status, 502);
+  assert.equal((await post(fresh.base, '/api/billing/portal', {}, { Authorization: 'Bearer good' })).status, 404);
+});
+
+test('webhook route: bad signatures rejected, good ones saved', async (t) => {
+  const { base, calls } = await billingServer(t);
+  const body = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed', data: { object: { object: 'checkout.session', subscription: 'sub_123', client_reference_id: USER } } });
+  assert.equal((await fetch(base + '/api/stripe/webhook', { method: 'POST', body, headers: { 'Stripe-Signature': 't=1,v1=00' } })).status, 400);
+  const t0 = Math.floor(Date.now() / 1000);
+  const v1 = createHmac('sha256', 'whsec_test').update(`${t0}.${body}`).digest('hex');
+  const ok = await fetch(base + '/api/stripe/webhook', { method: 'POST', body, headers: { 'Stripe-Signature': `t=${t0},v1=${v1}` } });
+  assert.equal(ok.status, 200);
+  const saved = calls.find((c) => c.url.includes('/rest/v1/subscriptions?on_conflict=subscription_id'));
+  assert.equal(JSON.parse(saved.init.body).subscription_id, 'sub_123');
+});
+
+test('old checkout address moves to /pricing; unknown pages get a 404 page', async (t) => {
+  const { base } = await billingServer(t);
+  const r = await fetch(base + '/upgrade', { redirect: 'manual' });
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get('location'), '/pricing');
+  const nf = await fetch(base + '/no-such-page');
+  assert.equal(nf.status, 404);
+  assert.match(nf.headers.get('content-type'), /text\/html/);
+  assert.equal((await fetch(base + '/api/nope')).status, 404);
+});
+
+test('robots.txt and sitemap.xml list the public pages on this site', async (t) => {
+  const { base } = await billingServer(t);
+  const robots = await fetch(base + '/robots.txt').then((r) => r.text());
+  assert.match(robots, /Disallow: \/api\//);
+  assert.match(robots, /Sitemap: http:\/\/127\.0\.0\.1:\d+\/sitemap\.xml/);
+  const map = await fetch(base + '/sitemap.xml').then((r) => r.text());
+  assert.match(map, /<loc>http:\/\/127\.0\.0\.1:\d+\/pricing<\/loc>/);
+});

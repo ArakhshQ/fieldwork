@@ -13,7 +13,7 @@ import { createPro, CREDIT_COST } from './lib/pro.mjs';
 import { handlePro } from './lib/pro-routes.mjs';
 import { createScoutLite } from './lib/scout-lite.mjs';
 import { createAdmin } from './lib/admin.mjs';
-import { paddleConfig, verifyPaddleSignature, subscriptionRow, saveSubscription } from './lib/paddle.mjs';
+import { stripeConfig, publicBilling, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -25,14 +25,18 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
+// Old addresses that moved.
+const REDIRECTS = { '/upgrade': '/pricing', '/upgrade.html': '/pricing' };
 // Friendly URLs for the policy pages.
 const ALIASES = {
   '/': '/index.html',
   '/terms': '/terms.html',
   '/privacy': '/privacy.html',
   '/subscriptions': '/subscriptions.html',
-  '/upgrade': '/upgrade.html',
+  '/pricing': '/pricing.html',
   '/schools': '/schools.html',
   '/admin': '/admin.html',
 };
@@ -51,28 +55,6 @@ export function supabaseOrigin(value) {
   } catch {
     return null;
   }
-}
-
-/** The checkout page alone may load Paddle's script and checkout frame. */
-export function upgradeHeaders(env) {
-  const base = securityHeaders(env);
-  const supabase = supabaseOrigin(env.SUPABASE_URL);
-  return {
-    ...base,
-    'Content-Security-Policy': [
-      "default-src 'self'",
-      "script-src 'self' https://cdn.paddle.com",
-      "style-src 'self' 'unsafe-inline' https://cdn.paddle.com",
-      "font-src 'self' https://cdn.paddle.com",
-      "img-src 'self' data: https://*.paddle.com",
-      "frame-src https://buy.paddle.com https://sandbox-buy.paddle.com",
-      `connect-src 'self' https://*.paddle.com ${supabase || ''}`.trim(),
-      "object-src 'none'",
-      "base-uri 'none'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-    ].join('; '),
-  };
 }
 
 /** A Google OAuth web client ID, when sending from Gmail is switched on. */
@@ -146,8 +128,7 @@ export function createApp({
   const maxDaily = Number(env.MAX_SEARCHES_PER_DAY) || 100,
     maxConcurrent = Number(env.MAX_CONCURRENT_SEARCHES) || 3;
   const headers = securityHeaders(env);
-  const checkoutHeaders = upgradeHeaders(env);
-  const paddle = paddleConfig(env);
+  const stripe = stripeConfig(env);
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
   const scoutLite = createScoutLite({ env, clock });
   const admin = createAdmin({ env, fetchImpl, clock });
@@ -286,29 +267,67 @@ export function createApp({
       }
     }
 
-    if (req.method === 'POST' && url.pathname === '/api/paddle/webhook') {
+    // ---- Billing (Stripe) ----------------------------------------------------------------
+    if (req.method === 'POST' && url.pathname === '/api/stripe/webhook') {
+      if (!stripe) return send(404, { error: 'Billing is not set up.' });
       let raw;
       try {
-        raw = await readBody(req, 256 * 1024);
+        raw = await readBody(req, 512 * 1024);
       } catch {
         return send(413, { error: 'Too large.' });
       }
-      if (!verifyPaddleSignature(raw, req.headers['paddle-signature'], env.PADDLE_WEBHOOK_SECRET, { now: clock() }))
-        return send(401, { error: 'Bad signature.' });
+      if (!verifyStripeSignature(raw, req.headers['stripe-signature'], env.STRIPE_WEBHOOK_SECRET, { now: clock() }))
+        return send(400, { error: 'Bad signature.' });
       let event;
       try {
         event = JSON.parse(raw);
       } catch {
         return send(400, { error: 'Invalid JSON.' });
       }
-      const row = subscriptionRow(event, env);
-      if (!row) return send(200, { ok: true, ignored: true });
       try {
-        await saveSubscription(row, env, fetchImpl);
-        return send(200, { ok: true });
+        return send(200, { ok: true, result: await handleEvent(event, { cfg: stripe, env, fetchImpl }) });
       } catch (e) {
-        console.error('Paddle webhook save failed:', e.message);
-        return send(500, { error: 'Could not save.' }); // Paddle retries
+        console.error('Stripe webhook failed:', e.message);
+        return send(500, { error: 'Could not save.' }); // Stripe retries for three days
+      }
+    }
+
+    if (url.pathname.startsWith('/api/billing/')) {
+      if (req.headers.origin && (() => { try { return new URL(req.headers.origin).host !== req.headers.host; } catch { return true; } })())
+        return send(403, { error: 'Cross-origin requests are not allowed.' });
+      if (!stripe) return send(503, { error: 'Pro checkout isn’t open yet.', code: 'billing_off' });
+      const user = await pro.user(req);
+      if (!user) return send(401, { error: 'Sign in first, so Pro is attached to your account.', code: 'signin_required' });
+      const origin = siteOrigin(env, req);
+      try {
+        if (req.method === 'GET' && url.pathname === '/api/billing/me') {
+          const rows = await subscriptionsFor(user.id, env, fetchImpl);
+          const cur = rows.find((r) => isActive(r, clock())) || null;
+          return send(200, {
+            active: !!cur,
+            plan: cur?.plan || null,
+            status: cur?.status || null,
+            periodEnd: cur?.current_period_end || null,
+            cancelAtPeriodEnd: !!cur?.cancel_at_period_end,
+            canManage: rows.some((r) => r.customer_id),
+          });
+        }
+        if (req.method === 'POST' && url.pathname === '/api/billing/checkout') {
+          let plan = '';
+          try {
+            plan = String(JSON.parse(await readBody(req, 1024)).plan || '');
+          } catch {
+            return send(400, { error: 'Invalid JSON.' });
+          }
+          return send(200, await startCheckout({ cfg: stripe, env, user, plan, origin, fetchImpl, now: clock() }));
+        }
+        if (req.method === 'POST' && url.pathname === '/api/billing/portal')
+          return send(200, await openPortal({ cfg: stripe, env, user, origin, fetchImpl }));
+        return send(404, { error: 'Not found.' });
+      } catch (e) {
+        if (e.status && e.status < 500) return send(e.status, { error: e.message, ...(e.code ? { code: e.code } : {}) });
+        console.error('Billing error:', e.message);
+        return send(502, { error: 'Stripe didn’t answer. Try again in a minute.' });
       }
     }
 
@@ -364,7 +383,7 @@ export function createApp({
           supabaseUrl && supabaseKey ? { url: supabaseUrl, key: supabaseKey, google: (await signInMethods()).google } : null,
         internships: await catalog.info().catch(() => ({ size: 0, generatedAt: null })),
         research: await research.info().catch(() => ({ programs: 0, labs: 0, generatedAt: null })),
-        pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: paddle },
+        pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: publicBilling(stripe) },
         freeWebSearch: env.FREE_WEB_SEARCH === 'on',
         schools: { email: schoolsEmail },
         scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
@@ -459,16 +478,39 @@ export function createApp({
     if (req.method !== 'GET' && req.method !== 'HEAD')
       return send(405, { error: 'Method not allowed.' });
 
+    // Search engines: what to crawl, and the public pages.
+    if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') {
+      const origin = siteOrigin(env, req);
+      const body =
+        url.pathname === '/robots.txt'
+          ? `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /contract/\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ''}`
+          : `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/pricing', '/schools', '/terms', '/privacy', '/subscriptions']
+              .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
+              .join('\n')}\n</urlset>\n`;
+      res.writeHead(200, { ...headers, 'Content-Type': url.pathname.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(req.method === 'HEAD' ? undefined : body);
+    }
+    if (REDIRECTS[url.pathname]) {
+      res.writeHead(301, { ...headers, Location: REDIRECTS[url.pathname] });
+      return res.end();
+    }
+    const notFound = async () => {
+      if (url.pathname.startsWith('/api/')) return send(404, { error: 'Not found.' });
+      const page = await readFile(path.join(root, '404.html')).catch(() => null);
+      if (!page) return send(404, { error: 'Not found.' });
+      res.writeHead(404, { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(req.method === 'HEAD' ? undefined : page);
+    };
     const target = resolveStatic(url.pathname);
-    if (!target) return send(404, { error: 'Not found.' });
+    if (!target) return notFound();
     let bytes;
     try {
       bytes = await readFile(target.file);
     } catch {
-      return send(404, { error: 'Not found.' });
+      return notFound();
     }
     res.writeHead(200, {
-      ...(url.pathname === '/upgrade' || url.pathname === '/upgrade.html' ? checkoutHeaders : headers),
+      ...headers,
       'Content-Type': target.mime,
       'Cache-Control': target.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     });

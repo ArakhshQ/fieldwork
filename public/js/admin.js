@@ -1,5 +1,6 @@
 // The owner's admin page: school requests, contracts and active schools.
 // Everything goes through /api/admin, which checks that you're the owner.
+import { mountBrandMarks } from './brand.js';
 import { $, el, toast, openDialog, closeDialog, closeOnBackdrop } from './ui.js';
 import { contractQuote, money } from './school-pricing.js';
 
@@ -611,3 +612,4 @@ function schoolEditor(s) {
 
 // Module scripts run after the deferred Supabase script, so the page is ready here.
 start();
+mountBrandMarks();
