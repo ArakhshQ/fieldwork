@@ -13,7 +13,8 @@ import { createPro, CREDIT_COST } from './lib/pro.mjs';
 import { handlePro } from './lib/pro-routes.mjs';
 import { createScoutLite } from './lib/scout-lite.mjs';
 import { createAdmin } from './lib/admin.mjs';
-import { stripeConfig, publicBilling, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
+import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
+import { startStripeSetup } from './lib/stripe-setup.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -129,6 +130,9 @@ export function createApp({
     maxConcurrent = Number(env.MAX_CONCURRENT_SEARCHES) || 3;
   const headers = securityHeaders(env);
   const stripe = stripeConfig(env);
+  // With only STRIPE_SECRET_KEY set, this creates (or finds) the product, prices, webhook and portal.
+  const stripeSetup = stripe?.auto ? startStripeSetup(stripe, { env, fetchImpl }) : null;
+  if (stripe && !stripe.auto) stripe.status = 'ready';
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
   const scoutLite = createScoutLite({ env, clock });
   const admin = createAdmin({ env, fetchImpl, clock });
@@ -224,7 +228,7 @@ export function createApp({
     return providers;
   }
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, {
         ...headers,
@@ -276,7 +280,8 @@ export function createApp({
       } catch {
         return send(413, { error: 'Too large.' });
       }
-      if (!verifyStripeSignature(raw, req.headers['stripe-signature'], env.STRIPE_WEBHOOK_SECRET, { now: clock() }))
+      if (!stripe.webhookSecret) return send(503, { error: 'Billing is starting up.' }); // Stripe retries
+      if (!verifyStripeSignature(raw, req.headers['stripe-signature'], stripe.webhookSecret, { now: clock() }))
         return send(400, { error: 'Bad signature.' });
       let event;
       try {
@@ -295,7 +300,7 @@ export function createApp({
     if (url.pathname.startsWith('/api/billing/')) {
       if (req.headers.origin && (() => { try { return new URL(req.headers.origin).host !== req.headers.host; } catch { return true; } })())
         return send(403, { error: 'Cross-origin requests are not allowed.' });
-      if (!stripe) return send(503, { error: 'Pro checkout isn’t open yet.', code: 'billing_off' });
+      if (!billingReady(stripe)) return send(503, { error: 'Pro checkout isn’t open yet.', code: 'billing_off' });
       const user = await pro.user(req);
       if (!user) return send(401, { error: 'Sign in first, so Pro is attached to your account.', code: 'signin_required' });
       const origin = siteOrigin(env, req);
@@ -516,6 +521,9 @@ export function createApp({
     });
     res.end(req.method === 'HEAD' ? undefined : bytes);
   });
+  server.on('close', () => stripeSetup?.stop());
+  server.stripeReady = stripeSetup?.done || Promise.resolve();
+  return server;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
