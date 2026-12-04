@@ -16,6 +16,7 @@ import { mountNavMarker, mountSpotlight, mountTilt } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 import { initBilling, showPlans } from './billing.js';
+import { inApp } from './platform.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -25,6 +26,7 @@ let lastView = null;
 /** "#ai/resume" -> { view: 'ai', sub: 'resume' } */
 function route() {
   const [view, sub = ''] = location.hash.replace('#', '').split('/');
+  if (view === 'plans' && inApp()) return { view: 'profile', sub: '' }; // the app sells nothing
   return VIEWS.includes(view) ? { view, sub } : { view: 'home', sub: '' };
 }
 

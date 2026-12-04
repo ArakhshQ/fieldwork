@@ -3,6 +3,7 @@
 // Access is a Pro preview code (saved on this device) today, and a signed-in
 // subscription once billing is live. Drafts open in the student's own Gmail or
 // Outlook; Fieldwork never sends email itself.
+import { inApp } from './platform.js';
 import { $, el, toast, openDialog, closeDialog, externalLink, shortDate } from './ui.js';
 import { mailEditor } from './mail-editor.js';
 import { getState, getResume, getOutreach, setOutreach, track, updateApplication, accessToken } from './store.js';
@@ -124,6 +125,11 @@ export function previewCodeDialog() {
 }
 
 function upsell(title) {
+  if (inApp()) {
+    // Store rules: no prices or buy buttons in the app. Pro from the website works here.
+    openDialog(title, ['This is a Pro tool. If you have Fieldwork Pro, sign in with the same account and it’s on here too.']);
+    return;
+  }
   const body = openDialog(title, [
     'Pro searches every employer’s site in your city with Local Scout, checks each posting is open, and gives you an application team: a coach, résumé and essay reviews, an application builder, interview practice, letter requests, and emails to professors and local employers.',
   ]);

@@ -376,20 +376,49 @@ export async function initAccounts(config, { onMoved } = {}) {
     // Supabase recommends not awaiting inside this callback.
     setTimeout(() => handle(session), 0);
   });
+  // In the phone app, sign-in finishes in the phone's browser and comes back through the app's
+  // own address with the session in the link (mobile/shell/app-shell.js).
+  if (window.FieldworkApp) {
+    window.addEventListener('fieldwork:auth-url', (e) => finishAppSignIn(e.detail));
+    if (window.FieldworkApp.pendingAuthUrl) finishAppSignIn(window.FieldworkApp.pendingAuthUrl);
+  }
   return db;
 }
+
+async function finishAppSignIn(url) {
+  if (!db || !url) return;
+  window.FieldworkApp.pendingAuthUrl = '';
+  const params = new URLSearchParams(String(url).split('#')[1] || String(url).split('?')[1] || '');
+  const problem = params.get('error_description') || params.get('error');
+  if (problem) return onError(`Sign-in didn’t finish: ${problem.replace(/\+/g, ' ')}`);
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token');
+  if (!access_token || !refresh_token) return;
+  const { error } = await db.auth.setSession({ access_token, refresh_token });
+  if (error) onError('Sign-in didn’t finish. Try again.');
+}
+
+/** Where sign-in comes back to: this page on the web, the app's own address in the app. */
+const returnTo = () => window.FieldworkApp?.authRedirect || location.origin + '/';
 
 /** Sign in with a Google account. The page goes to Google and comes back signed in. */
 export async function signInWithGoogle() {
   if (!db) throw new Error('Accounts are not available yet.');
-  const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
+  if (window.FieldworkApp) {
+    // Google doesn't allow its sign-in page inside apps, so it opens in the phone's browser.
+    const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo(), skipBrowserRedirect: true } });
+    if (error) throw error;
+    await window.FieldworkApp.openAuth(data.url);
+    return;
+  }
+  const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo() } });
   if (error) throw error;
 }
 export async function sendSignInLink(email) {
   if (!db) throw new Error('Accounts are not available yet.');
   const { error } = await db.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: location.origin + '/' },
+    options: { emailRedirectTo: returnTo() },
   });
   if (error) throw error;
 }

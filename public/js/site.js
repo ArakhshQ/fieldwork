@@ -21,3 +21,11 @@ if (toggle) {
   for (const b of toggle.querySelectorAll('button')) b.addEventListener('click', () => set(b.dataset.cycle));
   set('monthly');
 }
+
+// Opened from the phone app (…?app=1): show just the page, with no way on to pricing or checkout,
+// because the app stores don't allow apps to point to purchases outside them.
+if (new URLSearchParams(location.search).has('app')) {
+  document.documentElement.classList.add('from-app');
+  for (const a of document.querySelectorAll('a[href^="/pricing"], a[href^="/subscriptions"], a[href^="/#plans"]')) a.replaceWith(...a.childNodes);
+  for (const a of document.querySelectorAll('a[href="/"]')) a.removeAttribute('href');
+}

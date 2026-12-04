@@ -194,6 +194,29 @@ What you do:
 
 A restricted key (`rk_…`) works too, with write access to Products, Prices, Customers, Checkout Sessions, Customer portal and Webhook endpoints, and read access to Subscriptions and Tax settings. To manage things by hand instead, set `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_SEASON`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PORTAL_CONFIG`; values set by hand always win, and `STRIPE_AUTO_SETUP=off` turns the setup off.
 
+## Phone app (`mobile/`)
+
+The Android app (iPhone next) is the same Fieldwork pages in a [Capacitor](https://capacitorjs.com) shell. App ID `com.arakhshq.internships` is neutral, so the brand name can change later; the app's display name is in `mobile/capacitor.config.json` and `android/app/src/main/res/values/strings.xml`.
+
+- **Building.** `mobile/scripts/build-web.mjs` copies `public/` into `mobile/www` and adds three things:
+  - `app-config.js`: the server address and the sign-in return address
+  - `app-shell.js` and `app.css`
+  - a strict CSP
+- **What `app-shell.js` changes inside the app:**
+  - API calls go to `FIELDWORK_SITE`.
+  - The app sells nothing, as the app stores require. Checkout, prices, preview codes and the Plans page are off. Pro bought on the website works after signing in.
+  - Google sign-in opens in the phone's browser (Google blocks it inside apps) and returns to `com.arakhshq.internships://auth`, where the session is set.
+  - Website pages (terms, privacy) and outside links open in the browser. Policy pages opened with `?app=1` hide their links to pricing.
+  - Downloads (Word, calendar, export, résumé) go to the share sheet.
+  - Gmail sending is off; drafts open in the phone's mail app.
+- **Server.** It allows CORS for exactly `https://localhost` (Android) and `capacitor://localhost` (iPhone) on `/api/`, and treats those calls as same-site. Sign-in is a bearer token, never a cookie.
+- **Builds.** The **Android app** GitHub Action builds a debug APK on every change; download it from the run's Artifacts. Once the upload key secrets exist, it also builds a signed `.aab` for Google Play. The secrets are `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The version code is the run number.
+- **Supabase.** Under Authentication → URL Configuration, add `com.arakhshq.internships://auth` to the redirect URLs, or Google sign-in in the app can't return.
+- **Working on it locally** (needs Node 24, plus Android Studio for running it):
+  1. `cd mobile && npm ci && npm run sync`
+  2. `npx cap open android`
+  3. Icons and splash come from `mobile/resources` (`npm run assets`).
+
 ## Search flow
 
 1. Validate a short query and preferences for type, geography, remote work, funding, and optional public social discovery.

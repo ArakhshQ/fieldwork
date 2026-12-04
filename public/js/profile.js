@@ -66,6 +66,19 @@ export function signInDialog({ title = 'Sign in to Fieldwork', why = '' } = {}) 
       g.lastChild.textContent = 'Opening Google…';
       try {
         await signInWithGoogle();
+        if (window.FieldworkApp) {
+          // The app: Google opened in the phone's browser; the dialog closes once they're back.
+          g.lastChild.textContent = 'Finish signing in with Google…';
+          const done = () => {
+            if (getState().user && $('dialog').open && body.contains(g)) closeDialog();
+            if (getState().user) toast('Signed in.');
+          };
+          window.addEventListener('fieldwork:account', done, { once: true });
+          setTimeout(() => {
+            g.disabled = false;
+            g.lastChild.textContent = 'Continue with Google';
+          }, 8000);
+        }
       } catch (err) {
         g.disabled = false;
         g.lastChild.textContent = 'Continue with Google';

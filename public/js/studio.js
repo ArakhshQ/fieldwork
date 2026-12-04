@@ -1,6 +1,7 @@
 // AI Studio: Local Scout, coach chat, résumé and essay review, application
 // builder, interview practice and recommendation letters. Every result is rendered as
 // text (never HTML), and each tool keeps its state while you move around.
+import { inApp } from './platform.js';
 import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication, schoolTrack, schoolEmployer, logActivity } from './store.js';
 import { signInDialog } from './profile.js';
@@ -35,6 +36,7 @@ function paintPlanBar() {
     return;
   }
   bar.append(el('span', 'You’re on Free', 'plan-chip'));
+  if (inApp()) return; // the app sells nothing; Pro bought on the website works after signing in
   const get = el('a', 'See Pro', 'button small');
   get.href = '#plans';
   const code = el('button', 'I have a preview code', 'link-button');
@@ -1494,7 +1496,7 @@ function renderScout(result, wishes, at, rerun) {
       ),
     );
   }
-  if (result.lite) {
+  if (result.lite && !inApp()) {
     const up = el('div', null, 'lite-upsell card-surface');
     up.append(
       el('h3', 'Want the full search?'),

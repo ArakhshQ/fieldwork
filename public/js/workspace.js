@@ -2,6 +2,7 @@
 // With Pro, Fieldwork does each step (reads the listing, tailors the résumé, writes the
 // answers and the email, sends it from Gmail and drafts the follow-up). On Free, the same
 // steps are a guide the student works through by hand. Nothing is sent without a click.
+import { inApp } from './platform.js';
 import { $, el, toast, daysUntil, shortDate, safeLink, externalLink, celebrate, copyText } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication, STAGES, getOutreach, markReplied } from './store.js';
 import { resumeFileCard } from './resume-file.js';
@@ -250,7 +251,7 @@ function render() {
     el('strong', n === 5 ? 'All five steps done.' : `Step ${openStep + 1} of 5`),
     document.createTextNode(n === 5 ? '' : ` · ${n} done`),
   );
-  if (!isPro() && aiAvailable()) {
+  if (!isPro() && aiAvailable() && !inApp()) {
     const see = el('a', 'Pro does these for you', 'ws-pro-link');
     see.href = '#plans';
     status.append(see);
