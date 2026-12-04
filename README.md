@@ -154,22 +154,36 @@ Free search costs nothing per student: it reads our own internship and research 
 
 Billing (`lib/stripe.mjs`, `/pricing`, `#plans`): Stripe Checkout and the Customer Portal, with no Stripe script on our pages: the server creates the session and the browser goes to Stripe's page.
 
-- `POST /api/billing/checkout` (`{plan: "monthly" | "season"}`) needs a signed-in student, refuses a second active Pro (409 `already_pro`), reuses their Stripe customer if they paid before, and puts their user id on the subscription's metadata. Return links go to `#plans/thanks` (or `#plans` if they leave).
+- `POST /api/billing/checkout` (`{plan: "monthly" | "season"}`) needs a signed-in student, refuses a second active Pro (409 `already_pro`), reuses their Stripe customer if it still exists (or makes one, tagged `app=fieldwork`), and puts `app`, `plan` and their user id on the subscription's metadata. In test mode only tester accounts may check out (403 `test_mode`). Return links go to `#plans/thanks` (or `#plans` if they leave).
 - `POST /api/billing/portal` opens the Customer Portal (change plan, card, invoices, cancel). `GET /api/billing/me` says whether Pro is on, the plan, the period end and whether it's set to cancel.
 - `POST /api/stripe/webhook` verifies `Stripe-Signature` (HMAC-SHA256 of `t.body`, 5-minute window), then re-reads the subscription from Stripe with a pinned API version (`2025-03-31.basil`, where the billing period lives on the subscription item) and upserts it into `public.subscriptions` with `SUPABASE_SECRET_KEY`. Events: `checkout.session.completed`, `customer.subscription.created/updated/deleted/paused/resumed`, `invoice.paid`, `invoice.payment_failed`.
 - `/upgrade` redirects to `/pricing`.
 
-Run `supabase/001_accounts.sql` through `010_stripe.sql` in order (or `fieldwork-all-in-one.sql`). `010` renames the Paddle columns to `subscription_id` and `customer_id`.
+Run `supabase/001_accounts.sql` through `011_stripe_setup.sql` in order (or `fieldwork-all-in-one.sql`). `010` renames the Paddle columns to `subscription_id` and `customer_id`; `011` adds the table that keeps the webhook's signing secret.
 
-### Stripe setup
+### Stripe setup (automatic)
 
-1. **Products**: in the Stripe dashboard, create a product *Fieldwork Pro* with two recurring prices: **$19 per month**, and **$59 every 4 months** (Recurring → Custom interval → every 4 months). Copy both price IDs (`price_…`) into `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_SEASON`.
-2. **Key**: Developers → API keys → copy the secret key into `STRIPE_SECRET_KEY` in Render. A restricted key works too, with write access to Checkout Sessions, Customer portal and Customers, and read access to Subscriptions.
-3. **Webhook**: Developers → Webhooks → Add endpoint `https://<your site>/api/stripe/webhook` with the events above. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
-4. **Customer portal**: Settings → Billing → Customer portal: turn on cancelling, updating payment methods and switching between the two prices. Add your terms and privacy links.
-5. **Tax** (optional): turn on Stripe Tax, then set `STRIPE_AUTOMATIC_TAX=on`.
-6. Set `SITE_URL` to your public address once you move to your own domain.
-7. Test with test-mode keys and card `4242 4242 4242 4242` first, then switch every Stripe value to the live ones.
+You don't create anything in Stripe by hand. On every start the server (`lib/stripe-setup.mjs`) makes sure the Stripe account has everything Fieldwork needs, and creates what's missing:
+
+- the product **Fieldwork Pro** (found again by its metadata `fieldwork_plan=pro`)
+- two prices, found by lookup key: `fieldwork_pro_month_1900` (**$19 every month**) and `fieldwork_pro_season_5900` (**$59 every 4 months**). If you change an amount in `PLANS`, a new price is made and takes over the lookup key.
+- a webhook endpoint at `<SITE_URL or Render's address>/api/stripe/webhook`. Stripe shows its signing secret only once, so the server keeps it in `public.stripe_webhooks` (only the server's secret key can read it).
+- Fieldwork's own Customer Portal settings (cancel at period end, switch between the two prices, card, invoices). Portal sessions use these by id; the account's **default** portal settings are never changed.
+- Stripe Tax: used at checkout if it's switched on in Stripe (Settings → Tax).
+
+The Render log says what it found, e.g. `Stripe ready (test mode): monthly and season prices, portal bpc_…, tax off, webhook https://…/api/stripe/webhook (new)`.
+
+**Sharing one Stripe account with another site (Readily).** Everything above is found by Fieldwork's own metadata and lookup keys, so the two sites never touch each other's products, prices, webhook or portal. Every webhook endpoint gets every event in the account, so Fieldwork saves only subscriptions on its own prices (or tagged `app=fieldwork`), and answers 200 to the rest. Readily does the same with Fieldwork's. Checkout pages and receipts show the account's public business name; if you want them to say Fieldwork, add a second account under the same login (Stripe dashboard → account menu → New account) and use its key here.
+
+What you do:
+
+1. In Supabase, run `supabase/011_stripe_setup.sql` (after `010_stripe.sql`).
+2. In Render → Environment, add `STRIPE_SECRET_KEY` (the test key `sk_test_…` first) and check `SUPABASE_SECRET_KEY` is there. Save; Render restarts and the log shows `Stripe ready`.
+3. Test mode: only accounts in `STRIPE_TEST_EMAILS` (or, if that's empty, `ADMIN_EMAILS`) can check out, so nobody gets Pro with a test card. Sign in as yourself, check out with card `4242 4242 4242 4242`, and watch Pro turn on.
+4. Going live: swap `STRIPE_SECRET_KEY` for the live key (`sk_live_…`) and save. Live mode is a separate world in Stripe, so the server creates the live product, prices, webhook and portal on that start.
+5. Optional: `STRIPE_SMALL_BUSINESS=on` prints the § 19 UStG small-business line on every invoice (or set your own `STRIPE_INVOICE_FOOTER`). Set `SITE_URL` once you move to your own domain; on the next start the webhook moves with it.
+
+A restricted key (`rk_…`) works too, with write access to Products, Prices, Customers, Checkout Sessions, Customer portal and Webhook endpoints, and read access to Subscriptions and Tax settings. To manage things by hand instead, set `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_SEASON`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PORTAL_CONFIG`; values set by hand always win, and `STRIPE_AUTO_SETUP=off` turns the setup off.
 
 ## Search flow
 
