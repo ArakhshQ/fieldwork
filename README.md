@@ -43,6 +43,15 @@ Students can browse, search the catalogs and save without an account. The free d
 
 The browser talks to Supabase directly with the publishable key. The CSP's `connect-src` is widened only to the configured Supabase origin, and only when it is a valid https URL. Supabase's built-in email sender only delivers to members of the Supabase project's team (about 2 an hour); everyone else gets "Email address not authorized", which the sign-in dialog explains in plain words. Connect a custom SMTP provider (Authentication → Emails → SMTP Settings) before relying on email sign-in.
 
+**Profile and account page** (`#profile`):
+- **Top bar.** Signed out, it shows the profile button and Sign in. Signed in, only the profile button (photo or initial, plus name).
+- **Signed in as.** The profile page shows which email is signed in, with Sign out.
+- **Profile photo (optional).** It's cropped to a 256 × 256 JPEG in the browser (`public/js/photo.js`) and saved on the profile row as a data URL of at most 90 KB (`supabase/012_profile_photo.sql`). Until 012 is run, the rest of the profile still saves.
+- **Delete account** (`POST /api/account/delete`, typed DELETE to confirm):
+  1. It stops any live Stripe subscription. If Stripe can't, nothing is deleted.
+  2. Then it deletes the Supabase user with `SUPABASE_SECRET_KEY`. Every table cascades from `auth.users`.
+  3. Stripe keeps its invoices for tax records.
+
 ## Fieldwork for Schools
 
 `/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $6,000 a year for up to 500 students), a **Build your own plan** calculator (100 to 50,000 students, one- or two-year agreements with 10% off for two years, AI credit bundles of 10,000 credits a month for $2,000 a year or 50,000 for $9,500, and launch support for $750), how a pilot runs, and a request form. Prices live in `public/js/school-pricing.js`; a custom plan always costs more than the fixed plan of the same size, and the tests check every size keeps at least a 40% margin even if every credit is used. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
@@ -159,7 +168,7 @@ Billing (`lib/stripe.mjs`, `/pricing`, `#plans`): Stripe Checkout and the Custom
 - `POST /api/stripe/webhook` verifies `Stripe-Signature` (HMAC-SHA256 of `t.body`, 5-minute window), then re-reads the subscription from Stripe with a pinned API version (`2025-03-31.basil`, where the billing period lives on the subscription item) and upserts it into `public.subscriptions` with `SUPABASE_SECRET_KEY`. Events: `checkout.session.completed`, `customer.subscription.created/updated/deleted/paused/resumed`, `invoice.paid`, `invoice.payment_failed`.
 - `/upgrade` redirects to `/pricing`.
 
-Run `supabase/001_accounts.sql` through `011_stripe_setup.sql` in order (or `fieldwork-all-in-one.sql`). `010` renames the Paddle columns to `subscription_id` and `customer_id`; `011` adds the table that keeps the webhook's signing secret.
+Run `supabase/001_accounts.sql` through `012_profile_photo.sql` in order (or `fieldwork-all-in-one.sql`). `010` renames the Paddle columns to `subscription_id` and `customer_id`; `011` adds the table that keeps the webhook's signing secret.
 
 ### Stripe setup (automatic)
 

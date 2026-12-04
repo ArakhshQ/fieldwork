@@ -1,7 +1,11 @@
 // Profile form and account sign-in.
 import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js';
 import { resumeFileCard, clearResumeFile } from './resume-file.js';
-import { getState, saveProfile, deleteWorkspace, sendSignInLink, signInWithGoogle, signOut, getResume, setResume } from './store.js';
+import { getState, saveProfile, deleteWorkspace, deleteAccount, sendSignInLink, signInWithGoogle, signOut, getResume, setResume } from './store.js';
+import { squarePhoto, paintAvatar } from './photo.js';
+
+const initialOf = (profile, user) =>
+  ((profile.name || (user?.email ? user.email.split('@')[0] : '') || '?').trim().charAt(0) || '?').toUpperCase();
 
 export function renderProfile() {
   const { profile, user, accounts } = getState();
@@ -12,27 +16,32 @@ export function renderProfile() {
   }
   if (document.activeElement !== $('resume')) $('resume').value = getResume();
   $('profile-where').textContent = user
-    ? `Synced to ${user.email}.`
+    ? 'Your profile syncs to every device where you sign in.'
     : accounts
       ? 'Saved on this device. Sign in to keep it in sync everywhere.'
       : 'Saved on this device.';
   $('clear-data').textContent = user ? 'Delete my saved data' : 'Delete my workspace';
+
+  const initial = initialOf(profile, user);
+  paintAvatar($('photo-preview'), { photo: profile.photo, initial });
+  $('photo-pick').textContent = profile.photo ? 'Change photo' : 'Add photo';
+  $('photo-remove').hidden = !profile.photo;
+
+  // Who's signed in, shown here rather than in a second button in the top bar.
+  $('account-card').hidden = !accounts;
+  paintAvatar($('account-avatar'), { photo: user ? profile.photo : '', initial: user ? initial : '?' });
+  $('account-title').textContent = user ? `Signed in as ${user.email}` : 'You’re not signed in';
+  $('account-detail').textContent = user
+    ? 'Your profile, saved items and applications sync to every device where you sign in.'
+    : 'Sign in to keep your profile, saved items and applications on every device.';
+  $('account-action').textContent = user ? 'Sign out' : 'Sign in';
+  $('danger-zone').hidden = !user;
 }
 
+/** Signed out: a Sign in button next to the profile button. Signed in: just the profile button. */
 export function renderAccountButton() {
   const { user, accounts } = getState();
-  const b = $('account-button');
-  b.hidden = !accounts;
-  b.classList.toggle('signed-in', !!user);
-  if (user) {
-    b.textContent = 'Account';
-    b.setAttribute('aria-label', `Account: ${user.email}`);
-    b.title = user.email;
-  } else {
-    b.textContent = 'Sign in';
-    b.removeAttribute('aria-label');
-    b.title = '';
-  }
+  $('account-button').hidden = !accounts || !!user;
 }
 
 /**
@@ -132,27 +141,58 @@ function googleMark() {
   return svg;
 }
 
-function accountDialog() {
+function deleteAccountDialog() {
   const { user } = getState();
-  const body = openDialog('Your account', [`Signed in as ${user.email}.`, 'Your profile, saved items and applications sync to every device where you sign in.']);
-  const out = el('button', 'Sign out', 'button ghost');
-  out.addEventListener('click', async () => {
-    out.disabled = true;
-    await signOut();
-    closeDialog();
-    toast('Signed out. Your data is safe in your account.');
+  const body = openDialog('Delete your account?', [
+    `This deletes ${user.email} and everything in it: profile, photo, saved items, applications and roadmap.`,
+    'If you have Pro, it stops right away and you won’t be charged again. This can’t be undone.',
+  ]);
+  const form = el('form', null, 'confirm-delete');
+  const label = el('label', 'Type DELETE to confirm');
+  const input = el('input');
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  label.append(input);
+  const go = el('button', 'Delete my account', 'button danger');
+  go.disabled = true;
+  input.addEventListener('input', () => (go.disabled = input.value.trim().toUpperCase() !== 'DELETE'));
+  form.append(label, go);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (go.disabled) return;
+    go.disabled = true;
+    go.textContent = 'Deleting…';
+    form.querySelector('.form-error')?.remove();
+    try {
+      await deleteAccount();
+      await clearResumeFile();
+      try {
+        localStorage.removeItem('fieldwork-assist');
+      } catch {
+        /* storage blocked */
+      }
+      closeDialog();
+      location.hash = '#home';
+      toast('Your account was deleted.');
+    } catch (err) {
+      go.disabled = false;
+      go.textContent = 'Delete my account';
+      form.append(el('p', err.message, 'form-error'));
+    }
   });
-  body.append(out);
+  body.append(form);
+  input.focus();
 }
 
 export function initProfile() {
   $('profile-resume-file').append(resumeFileCard());
   fillStateSelect($('profile-form').querySelector('[data-states]'), 'Choose a state');
+  const formValues = () => ({ ...Object.fromEntries(new FormData($('profile-form'))), photo: getState().profile.photo });
   $('profile-form').addEventListener('submit', (e) => {
     e.preventDefault();
     // Save the résumé first: saving the profile re-renders the form.
     setResume($('resume').value);
-    saveProfile(Object.fromEntries(new FormData(e.target)));
+    saveProfile(formValues());
     $('profile-status').textContent = 'Profile saved.';
     toast('Profile saved.');
   });
@@ -176,5 +216,37 @@ export function initProfile() {
       toast('Could not delete everything. Check your connection and try again.');
     }
   });
-  $('account-button').addEventListener('click', () => (getState().user ? accountDialog() : signInDialog()));
+  $('account-button').addEventListener('click', () => signInDialog());
+  $('account-action').addEventListener('click', async () => {
+    if (!getState().user) return signInDialog();
+    $('account-action').disabled = true;
+    await signOut();
+    $('account-action').disabled = false;
+    toast('Signed out. Your data is safe in your account.');
+  });
+  $('delete-account').addEventListener('click', () => deleteAccountDialog());
+
+  // The photo saves as soon as it's chosen, along with whatever is in the form.
+  $('photo-pick').addEventListener('click', () => $('photo-input').click());
+  $('photo-input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const field = $('photo-preview').closest('.photo-field');
+    field.classList.add('busy');
+    try {
+      setResume($('resume').value);
+      saveProfile({ ...formValues(), photo: await squarePhoto(file) });
+      $('profile-status').textContent = 'Photo saved.';
+    } catch (err) {
+      toast(err.message || 'That photo couldn’t be used. Try another.');
+    } finally {
+      field.classList.remove('busy');
+    }
+  });
+  $('photo-remove').addEventListener('click', () => {
+    setResume($('resume').value);
+    saveProfile({ ...formValues(), photo: '' });
+    $('profile-status').textContent = 'Photo removed.';
+  });
 }
