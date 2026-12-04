@@ -1,0 +1,29 @@
+{
+  "name": "fieldwork-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fieldwork for Android and iPhone: the web app in a Capacitor shell.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "sync": "node scripts/build-web.mjs && cap sync",
+    "assets": "capacitor-assets generate --android --iconBackgroundColor '#0f1730' --splashBackgroundColor '#f4f3fa' --splashBackgroundColorDark '#0f1730'",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  }
+}

@@ -50,6 +50,9 @@ const equal = (a, b) => {
 };
 
 /** The Supabase project origin, only if it is a well-formed https URL. */
+/** Where the phone app's pages run: Android (Capacitor, https scheme) and iPhone. */
+export const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost']);
+
 export function supabaseOrigin(value) {
   try {
     const u = new URL(value);
@@ -239,6 +242,23 @@ export function createApp({
       res.end(JSON.stringify(data));
     };
     const url = new URL(req.url, 'http://localhost');
+
+    // The phone app's pages are bundled inside the app, so its API calls come from the app's own
+    // origin. Allow exactly those origins (CORS), and from then on treat the call like one from
+    // this site, so the same-site checks below apply unchanged. Sign-in is a bearer token, never a
+    // cookie, so this lets nothing else through.
+    if (url.pathname.startsWith('/api/') && APP_ORIGINS.has(req.headers.origin)) {
+      res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Pro-Code, X-Search-Access-Code');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Max-Age', '600');
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, headers);
+        return res.end();
+      }
+      req.headers.origin = `https://${req.headers.host}`;
+    }
 
     if (req.method === 'GET' && url.pathname === '/health')
       return send(200, { status: 'ok', searchConfigured: !!env.TAVILY_API_KEY });

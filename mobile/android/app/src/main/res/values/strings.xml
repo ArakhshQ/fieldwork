@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fieldwork</string>
+    <string name="title_activity_main">Fieldwork</string>
+    <string name="package_name">com.arakhshq.internships</string>
+    <string name="custom_url_scheme">com.arakhshq.internships</string>
+</resources>

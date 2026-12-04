@@ -1,0 +1,22 @@
+{
+  "appId": "com.arakhshq.internships",
+  "appName": "Fieldwork",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#f4f3fa",
+      "showSpinner": false
+    }
+  }
+}

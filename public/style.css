@@ -2183,3 +2183,5 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 .confirm-delete { margin-top: 6px; }
 .confirm-delete .button.danger { background: var(--ruby); color: #fff; box-shadow: none; }
 .confirm-delete .button.danger:disabled { background: var(--ruby-50); color: var(--ruby-ink); opacity: 1; cursor: not-allowed; }
+/* Policy pages opened from the phone app: just the page. */
+.from-app .site-header nav, .from-app .site-header .account, .from-app .site-footer { display: none; }

@@ -1,0 +1,18 @@
+/* Fieldwork app shell: only in the Android/iPhone build (added by scripts/build-web.mjs). */
+:root {
+  --app-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --app-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+/* The app sells nothing, so there's no Plans page or price in it. */
+.in-app [data-view='plans'], .in-app .side-nav a[href='#plans'], .in-app .legal-links a[href='/subscriptions'] { display: none !important; }
+@media (max-width: 900px) {
+  .in-app .topbar { padding-top: calc(12px + var(--app-top)); }
+  .in-app .app-body { padding-bottom: calc(90px + var(--app-bottom)); }
+  .in-app .tabbar { bottom: calc(10px + var(--app-bottom)); }
+  .in-app .toast { bottom: calc(100px + var(--app-bottom)); }
+}
+@media (min-width: 901px) {
+  .in-app .sidebar { height: calc(64px + var(--app-top)); padding-top: var(--app-top); }
+}
+/* No text selection flashes or tap highlights on controls, as in a native app. */
+.in-app a, .in-app button { -webkit-tap-highlight-color: transparent; }
