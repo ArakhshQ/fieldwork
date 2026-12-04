@@ -345,7 +345,27 @@
           <h1>About you</h1>
           <p id="profile-where">Saved on this device. Sign in to keep it in sync everywhere.</p>
         </div>
+        <section class="account-card" id="account-card" aria-labelledby="account-title" hidden>
+          <span class="avatar" id="account-avatar" aria-hidden="true">?</span>
+          <div class="account-text">
+            <strong id="account-title">You’re not signed in</strong>
+            <small id="account-detail">Sign in to keep your profile, saved items and applications on every device.</small>
+          </div>
+          <button type="button" class="button ghost" id="account-action">Sign in</button>
+        </section>
         <form id="profile-form" class="profile-form">
+          <div class="full photo-field">
+            <span class="avatar" id="photo-preview" aria-hidden="true">?</span>
+            <div class="photo-text">
+              <span class="field-title">Profile photo <span class="optional">optional</span></span>
+              <span class="fine">Shows on your profile button at the top of every page.</span>
+              <div class="photo-buttons">
+                <button type="button" class="button ghost small" id="photo-pick">Add photo</button>
+                <button type="button" class="button ghost small" id="photo-remove" hidden>Remove</button>
+              </div>
+              <input type="file" id="photo-input" accept="image/*" hidden />
+            </div>
+          </div>
           <label>Preferred name<input name="name" maxlength="60" /></label>
           <label>School<input name="school" maxlength="100" placeholder="e.g. Dartmouth College" /></label>
           <label>Major or field<input name="major" maxlength="100" placeholder="e.g. Biomedical engineering" /></label>
@@ -396,6 +416,11 @@
           </div>
         </form>
         <p id="profile-status" class="status" role="status"></p>
+        <section class="danger-zone" id="danger-zone" aria-labelledby="danger-title" hidden>
+          <h2 id="danger-title">Delete your account</h2>
+          <p>This removes your Fieldwork account and everything in it: profile, photo, saved items, applications and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
+          <button type="button" class="button ghost danger" id="delete-account">Delete account</button>
+        </section>
         <p class="legal-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Subscriptions</a></p>
       </section>
     </main>

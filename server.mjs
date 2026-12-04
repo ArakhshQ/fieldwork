@@ -15,6 +15,7 @@ import { createScoutLite } from './lib/scout-lite.mjs';
 import { createAdmin } from './lib/admin.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 import { startStripeSetup } from './lib/stripe-setup.mjs';
+import { deleteAccount } from './lib/account.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -294,6 +295,30 @@ export function createApp({
       } catch (e) {
         console.error('Stripe webhook failed:', e.message);
         return send(500, { error: 'Could not save.' }); // Stripe retries for three days
+      }
+    }
+
+    // ---- Account -------------------------------------------------------------------------
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') {
+      if (!req.headers.origin || (() => { try { return new URL(req.headers.origin).host !== req.headers.host; } catch { return true; } })())
+        return send(403, { error: 'Cross-origin requests are not allowed.' });
+      const user = await pro.user(req);
+      if (!user) return send(401, { error: 'Sign in again, then delete your account.', code: 'signin_required' });
+      let confirm = '';
+      try {
+        confirm = String(JSON.parse(await readBody(req, 1024)).confirm || '');
+      } catch {
+        return send(400, { error: 'Invalid JSON.' });
+      }
+      if (confirm !== 'DELETE') return send(400, { error: 'Type DELETE to confirm.' });
+      try {
+        const result = await deleteAccount({ user, env, stripe, fetchImpl });
+        console.log(`Account deleted (${result.cancelled} subscription(s) stopped)`);
+        return send(200, result);
+      } catch (e) {
+        if (e.status && e.status < 600) return send(e.status, { error: e.message });
+        console.error('Account deletion failed:', e.message);
+        return send(502, { error: 'Your account couldn’t be deleted. Try again in a minute.' });
       }
     }
 

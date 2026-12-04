@@ -1,3 +1,4 @@
+import { paintAvatar } from './photo.js';
 import { $, el, toast, closeOnBackdrop } from './ui.js';
 import { subscribe, getState, initAccounts, onSyncError } from './store.js';
 import { initDiscover, setSearchAvailability, presetType } from './discover.js';
@@ -48,8 +49,7 @@ function renderMe() {
   const { profile, user } = getState();
   const name = profile.name || (user?.email ? user.email.split('@')[0] : '');
   const initial = (name || '?').trim().charAt(0).toUpperCase() || '?';
-  $('me-avatar').textContent = initial;
-  $('top-avatar').textContent = initial;
+  for (const id of ['me-avatar', 'top-avatar']) paintAvatar($(id), { photo: profile.photo, initial });
   $('me-name').textContent = name || 'Your profile';
   $('me-plan').textContent = planLabel();
   // Members get a silver ring on their avatar.

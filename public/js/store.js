@@ -13,6 +13,8 @@ const KEYS = {
 };
 export const STAGES = ['Saved', 'Preparing', 'Applied', 'Interview', 'Offer', 'Closed'];
 export const LIMIT = 200;
+export const PHOTO_MAX = 90000;
+const PHOTO = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/;
 const PROFILE_FIELDS = ['name', 'school', 'major', 'level', 'city', 'state', 'radius', 'interests', 'available', 'work'];
 
 const read = (key, fallback) => {
@@ -39,6 +41,8 @@ function cleanProfile(p) {
   if (typeof p.radius === 'number') out.radius = String(p.radius);
   // The first beta stored one free-text location; keep it as the city.
   if (!out.city && typeof p.location === 'string' && p.location) out.city = p.location.slice(0, 80);
+  // The profile photo is a small square JPEG made on this device (see photo.js).
+  if (typeof p.photo === 'string' && PHOTO.test(p.photo) && p.photo.length <= PHOTO_MAX) out.photo = p.photo;
   return out;
 }
 
@@ -263,7 +267,17 @@ const profileRow = (p, id) => ({
   interests: p.interests || null,
   available: p.available || null,
   work: p.work || null,
+  photo: p.photo || null,
 });
+// Before supabase/012_profile_photo.sql is run there's no photo column; save the rest anyway.
+const upsertProfile = async (p, id) => {
+  const r = await db.from('profiles').upsert(profileRow(p, id));
+  if (r.error && /photo/.test(r.error.message || '')) {
+    const { photo, ...rest } = profileRow(p, id);
+    return db.from('profiles').upsert(rest);
+  }
+  return r;
+};
 const fromProfileRow = (row) =>
   cleanProfile({ ...row, radius: row.radius_miles ? String(row.radius_miles) : '' });
 
@@ -294,7 +308,7 @@ async function loadAccount(user) {
     await db.from('saved_opportunities').upsert(newSaved.slice(0, LIMIT - remoteSaved.length).map(savedRow));
   if (newApps.length)
     await db.from('applications').upsert(newApps.slice(0, LIMIT - remoteApps.length).map(appRow));
-  if (!p.data && Object.keys(profile).length) await db.from('profiles').upsert(profileRow(profile, user.id));
+  if (!p.data && Object.keys(profile).length) await upsertProfile(profile, user.id);
 
   state.saved = [...newSaved, ...remoteSaved].slice(0, LIMIT);
   state.applications = [...newApps, ...remoteApps].slice(0, LIMIT);
@@ -380,8 +394,8 @@ export async function sendSignInLink(email) {
   if (error) throw error;
 }
 
-export async function signOut() {
-  if (db) await db.auth.signOut();
+export async function signOut({ local = false } = {}) {
+  if (db) await db.auth.signOut(local ? { scope: 'local' } : undefined).catch(() => {});
   // The data lives in the account now; don't leave a copy on a shared computer.
   state.user = null;
   state.school = null;
@@ -453,7 +467,7 @@ export function removeApplication(id) {
 export function saveProfile(p) {
   state.profile = cleanProfile(p);
   emit();
-  if (state.user) cloud('profile', () => db.from('profiles').upsert(profileRow(state.profile, state.user.id)));
+  if (state.user) cloud('profile', () => upsertProfile(state.profile, state.user.id));
 }
 
 /** Delete everything: this browser's copy and, when signed in, the account's rows. */
@@ -473,6 +487,21 @@ export async function deleteWorkspace() {
   localStorage.removeItem(RESUME_KEY);
   localStorage.removeItem(OUTREACH_KEY);
   emit();
+}
+
+/** Delete the account for good: the server stops Pro billing and removes the user and their data. */
+export async function deleteAccount() {
+  const token = await accessToken();
+  if (!token) throw new Error('Sign in again, then delete your account.');
+  const res = await fetch('/api/account/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ confirm: 'DELETE' }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Your account couldn’t be deleted. Try again in a minute.');
+  await signOut({ local: true }); // the session is gone on the server already
+  return data;
 }
 
 export function exportData() {
