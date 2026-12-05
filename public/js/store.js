@@ -343,6 +343,8 @@ export async function initAccounts(config, { onMoved } = {}) {
   });
   state.accounts = true;
   state.google = !!config.google;
+  // Email and password accounts are on unless the Supabase project switched the email provider off.
+  state.emailAccounts = config.email !== false;
 
   let first = true;
   const handle = async (session) => {
@@ -372,7 +374,9 @@ export async function initAccounts(config, { onMoved } = {}) {
   };
   const { data } = await db.auth.getSession();
   await handle(data.session);
-  db.auth.onAuthStateChange((_event, session) => {
+  db.auth.onAuthStateChange((event, session) => {
+    // Opened the reset link from the email instead of typing the code: ask for the new password.
+    if (event === 'PASSWORD_RECOVERY') setTimeout(() => window.dispatchEvent(new CustomEvent('fieldwork:password-recovery')), 0);
     // Supabase recommends not awaiting inside this callback.
     setTimeout(() => handle(session), 0);
   });
@@ -414,13 +418,65 @@ export async function signInWithGoogle() {
   const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo() } });
   if (error) throw error;
 }
-export async function sendSignInLink(email) {
+// ---- Email and password accounts --------------------------------------------------------
+// Supabase emails a 6-digit code (and a link) for confirming a new account and for resetting a
+// password. Typing the code works the same on the web and in the phone app, so the app never has
+// to catch a link.
+const needDb = () => {
   if (!db) throw new Error('Accounts are not available yet.');
-  const { error } = await db.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: returnTo() },
-  });
+};
+
+/** Create an account. Resolves { signedIn } (true when this project doesn't ask for confirmation). */
+export async function signUpWithEmail(email, password) {
+  needDb();
+  const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: returnTo() } });
   if (error) throw error;
+  // Supabase hides whether an address is taken: an existing account comes back with no identities.
+  if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length)
+    throw Object.assign(new Error('There’s already an account with this email. Sign in, or reset your password.'), { code: 'user_exists' });
+  return { signedIn: !!data.session };
+}
+
+export async function signInWithEmail(email, password) {
+  needDb();
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+/** Check a 6-digit code: kind is 'signup' (confirm the email) or 'recovery' (reset the password). */
+export async function verifyEmailCode(email, code, kind) {
+  needDb();
+  const { error } = await db.auth.verifyOtp({ email, token: code, type: kind });
+  if (error) throw error;
+}
+
+export async function resendSignupCode(email) {
+  needDb();
+  const { error } = await db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: returnTo() } });
+  if (error) throw error;
+}
+
+export async function sendPasswordReset(email) {
+  needDb();
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: returnTo() });
+  if (error) throw error;
+}
+
+/**
+ * Set a new password for the signed-in account. If the project asks for a fresh code first
+ * ("secure password change"), the first call emails one and rejects with code 'reauth';
+ * call again with that code as the nonce.
+ */
+export async function setPassword(password, nonce) {
+  needDb();
+  const { error } = await db.auth.updateUser(nonce ? { password, nonce } : { password });
+  if (!error) return;
+  if (!nonce && /reauthenticat/i.test(error.message || '')) {
+    const r = await db.auth.reauthenticate();
+    if (r.error) throw r.error;
+    throw Object.assign(new Error('We emailed you a 6-digit code to confirm it’s you.'), { code: 'reauth' });
+  }
+  throw error;
 }
 
 export async function signOut({ local = false } = {}) {

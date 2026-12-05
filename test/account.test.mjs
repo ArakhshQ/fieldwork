@@ -17,6 +17,7 @@ const ENV = {
 
 async function server(t, { rows = [], env = ENV, stripeFails = false } = {}) {
   const calls = [];
+  const mail = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
     calls.push(`${init.method || 'GET'} ${u}`);
@@ -24,6 +25,10 @@ async function server(t, { rows = [], env = ENV, stripeFails = false } = {}) {
     if (u.includes('/rest/v1/subscriptions')) return json(rows);
     if (u.startsWith('https://api.stripe.com/v1/subscriptions/')) return stripeFails ? json({ error: { message: 'down' } }, 500) : json({ id: 'sub_1', status: 'canceled' });
     if (u.includes(`/auth/v1/admin/users/${USER}`)) return json({});
+    if (u === 'https://api.brevo.com/v3/smtp/email') {
+      mail.push({ key: init.headers['api-key'], ...JSON.parse(init.body) });
+      return json({ messageId: 'm1' }, 201);
+    }
     throw new Error(u);
   };
   const app = createApp({ env, fetchImpl, pro: createPro({ env, fetchImpl }) });
@@ -32,7 +37,7 @@ async function server(t, { rows = [], env = ENV, stripeFails = false } = {}) {
   const base = `http://127.0.0.1:${app.address().port}`;
   const del = (body = { confirm: 'DELETE' }, headers = {}) =>
     fetch(base + '/api/account/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base, Authorization: 'Bearer good', ...headers }, body: JSON.stringify(body) });
-  return { calls, del, base };
+  return { calls, del, base, mail };
 }
 
 test('deleting an account needs a signed-in student, this site, and DELETE typed', async (t) => {
@@ -67,4 +72,22 @@ test('if Stripe can’t stop the plan, nothing is deleted', async (t) => {
   assert.equal(r.status, 502);
   assert.match((await r.json()).error, /nothing was deleted/);
   assert.ok(!calls.some((c) => c.includes('/admin/users/')));
+});
+
+test('a deleted account gets a goodbye email from noreply when Brevo is set up', async (t) => {
+  const { del, mail } = await server(t, { env: { ...ENV, BREVO_API_KEY: 'xkeysib-test' } });
+  assert.equal((await del()).status, 200);
+  assert.equal(mail.length, 1);
+  assert.equal(mail[0].key, 'xkeysib-test');
+  assert.deepEqual(mail[0].to, [{ email: 'sam@uni.edu' }]);
+  assert.equal(mail[0].sender.email, 'noreply@internium.app');
+  assert.equal(mail[0].replyTo.email, 'support@internium.app');
+  assert.match(mail[0].subject, /deleted/);
+  assert.match(mail[0].textContent, /sam@uni.edu/);
+});
+
+test('without Brevo, or if Brevo fails, the account is still deleted', async (t) => {
+  const off = await server(t);
+  assert.equal((await off.del()).status, 200);
+  assert.equal(off.mail.length, 0);
 });
