@@ -1,0 +1,99 @@
+# AGENTS.md: working on Fieldwork
+
+Read this before doing anything. It is the handoff from the earlier build sessions (December 2026), so a new agent (Codex, Claude Code or another) can continue without the chat history. `README.md` has setup detail; where the two disagree, this file and the code are newer. The README's "Files" and "Student workspace v2" sections are partly out of date.
+
+## What Fieldwork is
+
+Fieldwork helps students find **internships and research positions** and get applications done.
+- **Live search.** Searches run on the public web when the student submits (Tavily). There's no fixed dataset, and every result shows its source evidence.
+- **Applications workspace.** One step at a time, from "how to apply" to "submit and follow up". Saving an opportunity to applications starts it.
+- **Pro (AI Studio).** The AI drafts the materials and reads the real application form. It fills in answers and files for the student to submit, and drafts and sends emails (Gmail on the web).
+- **Local Scout.** Finds labs and employers near the student.
+- **Schools.** A plan for universities: campus view, contracts and an admin page.
+
+Live at https://fieldwork-iv9b.onrender.com, repo `ArakhshQ/fieldwork`, hosted on Render. A new name and domain are still to be chosen. Don't hard-code "Fieldwork" anywhere new if a variable or config will do.
+
+## The owner and how to work with them
+
+- **Merges.** The owner merges every pull request themselves. Work on a branch, open a PR with a clear description, and never push to `main`. When PRs depend on each other, say the merge order at the top of each one.
+- **No terminal.** Don't ask the owner to run commands. If something must happen in a dashboard (Render, Supabase, Stripe, Google Play, Apple), give click-by-click steps.
+- **Secrets.** Never ask the owner to paste a secret into chat: Supabase secret/service_role keys, Stripe secret keys, SMTP keys, signing keys. Secrets go only into Render → Environment or GitHub → Settings → Secrets. A publishable or anon key is fine to share.
+- **Explaining.** Use plain language and be direct about trade-offs and limits. Don't claim something works until it has been tested. Say exactly what was and wasn't checked.
+- **Design taste.** Classy, modern and serious: not cartoonish, not too colorful, not "all silver". The font must be very readable (Geist is used). Use motion and interactivity with purpose. Silver is reserved for meaningful things (the Pro card, earned or offer cards), not the logo. The logo is the open-door mark in `public/js/brand.js`. Input placeholders on dark hero areas are white.
+
+## Stack and conventions
+
+- **Server.** Node 22+ `server.mjs` (`createApp`) with plain `http`, no framework, and modules in `lib/`. Supabase handles auth (Google sign-in), Postgres with row-level security and security-definer RPCs. AI is the Claude API; search is Tavily.
+- **Front end.** Vanilla ES modules in `public/js/` (no build step, no framework), hash routing in `main.js`, state in `store.js` (local, plus Supabase sync when signed in).
+- **CSP.** The CSP blocks inline `style` attributes and inline scripts. Set styles with `el.style.setProperty(...)` (CSSOM) or classes, never `style="..."`. Fonts and the Supabase client are self-hosted.
+- **Tests.** `npm run check` (syntax) and `npm test` (Node's built-in runner; 123 tests, all passing on `main`). Add tests for every server route and for anything involving money, accounts or security. Mock all outside calls with an injected `fetchImpl`.
+- **Database changes.** New numbered files go in `supabase/` (latest: `012_profile_photo.sql`). They must be safe to re-run (`if not exists`, `do $$ ... $$` guards). The owner runs them in the Supabase SQL Editor, so list them in the PR.
+- **AI credits.** Cost per action is in `CREDIT_COST`: scout 90, form 30, application 25, review 20, briefing 15, email 10, interview 5, letter 5, chat 2, import 1. Pro gets 1,000 a month; preview codes get 500.
+
+## Payments (Stripe)
+
+- **Code.** `lib/stripe.mjs` (no SDK, pinned API version `2025-03-31.basil`) and `lib/stripe-setup.mjs`.
+- **Plans.** Pro costs $19 a month (`fieldwork_pro_month_1900`) or $59 every 4 months (`fieldwork_pro_season_5900`). The pricing page is `/pricing`.
+- **Automatic setup.** Only `STRIPE_SECRET_KEY` is needed. On every start the server finds or creates the product, prices (by lookup key), webhook and its own Customer Portal configuration. The webhook's secret is kept in `public.stripe_webhooks` (011).
+- **Shared account.** The Stripe account is shared with another site of the owner's, **Readily**. So:
+  - match only Fieldwork's own metadata and lookup keys
+  - never change the account's default portal configuration
+  - the webhook saves only subscriptions on Fieldwork's prices or tagged `app=fieldwork`, and answers 200 to all others
+- **Test mode.** Only `STRIPE_TEST_EMAILS` (or `ADMIN_EMAILS`) can check out, so a test card can't unlock real AI credits.
+- **Invoices.** `STRIPE_SMALL_BUSINESS=on` adds the German § 19 UStG line (the Stripe account belongs to a German sole trader).
+- **Deleting an account** (`lib/account.mjs`) stops live Stripe subscriptions first. If that fails, nothing is deleted. Then it deletes the Supabase user, and all tables cascade.
+
+## Phone app (`mobile/`)
+
+The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell/app-shell.js`. Android is done; iPhone is next.
+
+- **App ID** `com.arakhshq.internships`. It's deliberately neutral and can never change once published.
+- **The app sells nothing** (App Store and Google Play rules). No prices, Plans page, "See Pro" buttons or preview codes; check with `inApp()` from `public/js/platform.js`. Pro bought on the website works after signing in. Keep it that way unless the owner decides to add in-app purchase.
+- **Google sign-in** opens in the phone's browser and returns to `com.arakhshq.internships://auth`. That address must be in Supabase's redirect URLs. Gmail sending is off in the app; drafts open in the mail app.
+- **Server CORS** allows exactly `https://localhost` (Android) and `capacitor://localhost` (iPhone) on `/api/` only.
+- **Builds.** The `.github/workflows/android.yml` action builds a debug APK on every change. It also builds a signed `.aab` once these secrets exist: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Building needs Node 24.
+- **Apple's rules.**
+  - Apple may require in-app purchase for Pro (guidelines 3.1.1 and 3.1.3(b)). The plan is to submit with no purchase screens and add Apple in-app purchase only if review rejects it.
+  - Because the app offers Google sign-in, iPhone needs **Sign in with Apple** (guideline 4.8).
+  - Both stores require **in-app account deletion**, which is done.
+
+## Status and what's next (as of 5 December 2026)
+
+**Done and merged:**
+- the redesign
+- the step-by-step applications workspace
+- form reading and filling
+- Gmail sending
+- application links found in step 1
+- the résumé PDF in step 2
+- Stripe with automatic setup
+- the pricing and policy pages
+- one profile button in the top bar and the profile photo
+- account deletion
+- the Android app shell
+
+**Owner's to-do, in dashboards:**
+- Run the SQL files up to 012.
+- Add the app redirect URL in Supabase.
+- Check Render for `Stripe ready (test mode)`.
+- Test checkout with card 4242.
+- Install the debug APK.
+
+**Next, roughly in order:**
+1. **Name and domain.** Pick a new name and a cheap available domain. This unblocks:
+   - email sign-in (Supabase SMTP needs a domain; in the app, switch email links to 6-digit codes)
+   - the Google Play listing
+   - marketing
+2. **Pilot tools.** An in-app feedback button, step-by-step usage tracking on the admin page (no outside analytics), and invite codes.
+3. **January pilot (proposed, not yet confirmed by the owner).** 15–25 students who are applying, Pro free, 3 weeks. Ask the "very disappointed" question and about price. Android pilot students double as the 12 testers × 14 days Google Play requires of new personal accounts.
+4. **Google Play.** A $25 account, then generate the upload key (deliver it so the owner pastes it into GitHub secrets, never into chat), closed test, then production.
+5. **iPhone.** Apple Developer ($99/yr), an iOS build on GitHub's macOS runners with an App Store Connect API key, Sign in with Apple, TestFlight.
+6. **Later.** Deadline reminder notifications (Firebase / APNs) and sharing a job post into Fieldwork from other apps.
+
+## Ground rules from the product brief
+
+See `PRODUCT_BRIEF.md`.
+- **Accuracy.** Never claim to find every opportunity. Never invent openings, dates, pay, match scores, partnerships or testimonials.
+- **Show the evidence.** Show where results come from and which details are unknown.
+- **The student stays in control.** Nothing is submitted for them without their action.
+- **Retrieved web content is untrusted.**
