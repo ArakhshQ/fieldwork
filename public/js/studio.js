@@ -5,7 +5,7 @@ import { inApp } from './platform.js';
 import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication, schoolTrack, schoolEmployer, logActivity } from './store.js';
 import { signInDialog } from './profile.js';
-import { startApplying, workspaceHref } from './workspace.js';
+import { startApplying, workspaceHref, seedAssist } from './workspace.js';
 import { saveResumeFile } from './resume-file.js';
 import { icon } from './icons.js';
 import { voiceButton } from './voice.js';
@@ -570,6 +570,7 @@ const loadChecks = () => {
 
 const APP_HANDOFF = 'fieldwork-app-handoff';
 let appLink = null;
+let showBuilderTab = null;
 /** Open the application builder on a listing from somewhere else in the app. */
 export function openApplicationFor(url) {
   try {
@@ -588,60 +589,119 @@ function applicationHandoff() {
     /* storage blocked */
   }
   if (url && appLink) {
+    showBuilderTab?.('other');
     appLink.value = url;
     appLink.focus();
     toast('Listing added. Press “Build my application” when you’re ready.');
   }
 }
 
+const hostOf = (u) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * The builder. From your list: one tap builds it, and Internium finds the listing's link and
+ * form by itself. Something else: a link, the pasted listing, or just its name.
+ */
 function buildApplication() {
   const wrap = el('div', null, 'tool-body stack-col');
   const form = el('div', null, 'tool-form card-surface app-form');
-  const pick = targetSelect('Pick from your saved list');
+  const out = el('div', null, 'tool-result');
+  out.append(emptyResult('checklist', 'Your application plan shows up here', 'Pick something from your list and Internium finds the listing, checks it against your profile, and drafts every answer.'));
+
+  const run = async ({ url = '', title = '', text = '', id = '' }, trigger) => {
+    if (!(await ensurePro('Build an application'))) return;
+    out.replaceChildren(loadingCard(safeLink(url) || text ? 'Reading the listing and preparing everything. This takes up to a minute.' : `Finding “${title.slice(0, 80)}” on the web and reading it. This takes up to a minute.`));
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    await busy(trigger, 'Building…', async () => {
+      try {
+        const res = await proPost('/api/pro/application', { url: safeLink(url) ? url : '', title, text, profile: profilePayload(), resume: getResume() });
+        const link = res.found || url;
+        // Found the link for something already in Applications: keep it there too.
+        if (res.found && id && getState().applications.some((a) => a.id === id && !a.url)) updateApplication(id, { url: res.found });
+        out.replaceChildren(...renderApplication(res.application, link, { id, title }));
+      } catch (e) {
+        out.replaceChildren(errorBox(e.message));
+      }
+    });
+  };
+
+  const tabs = el('div', null, 'segmented builder-tabs');
+  const listBox = el('div', null, 'builder-list');
+  const otherBox = el('div', null, 'builder-other');
+  const show = (which) => {
+    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === which));
+    listBox.hidden = which !== 'list';
+    otherBox.hidden = which !== 'other';
+  };
+  showBuilderTab = show;
+  for (const [key, label] of [
+    ['list', 'From your list'],
+    ['other', 'Something else'],
+  ]) {
+    const b = el('button', label, 'seg');
+    b.type = 'button';
+    b.dataset.tab = key;
+    b.addEventListener('click', () => show(key));
+    tabs.append(b);
+  }
+
+  // Your list: applications first, then saved items. One tap builds.
+  const items = targets();
+  if (!items.length) {
+    listBox.append(el('p', 'Nothing saved yet. Save opportunities from Discover or Local Scout, or use “Something else” for a listing you found yourself.', 'fine'));
+  } else {
+    const filter = input({ type: 'search', placeholder: 'Filter your list' });
+    filter.setAttribute('aria-label', 'Filter your list');
+    const ul = el('ul', null, 'builder-items');
+    const rows = items.map((t) => {
+      const li = el('li', null, 'builder-item');
+      const text = el('div', null, 'builder-item-text');
+      text.append(el('strong', t.title), el('small', t.url ? hostOf(t.url) : 'No link saved: Internium will look it up'));
+      const go = button('Build', 'sparkle', 'button small');
+      go.addEventListener('click', () => run({ url: t.url, title: t.title, id: t.id }, go));
+      li.append(text, go);
+      li.dataset.q = `${t.title} ${t.url}`.toLowerCase();
+      return li;
+    });
+    ul.append(...rows);
+    filter.addEventListener('input', () => {
+      const q = filter.value.trim().toLowerCase();
+      for (const li of rows) li.hidden = !!q && !li.dataset.q.includes(q);
+    });
+    if (items.length > 6) listBox.append(filter);
+    listBox.append(ul);
+  }
+
+  // Something you found outside Internium.
+  const title = input({ placeholder: 'What is it? e.g. Summer research, Smith Lab at Duke', maxLength: 200 });
   const link = input({ type: 'url', placeholder: 'https://… link to the listing' });
   appLink = link;
   const pasteToggle = el('details', null, 'paste-toggle');
   pasteToggle.append(el('summary', 'Or paste the listing text'));
   const pasted = area({ rows: 6, maxLength: 40000, placeholder: 'Copy everything on the listing page and paste it here.' });
   pasteToggle.append(pasted);
-  pick.addEventListener('change', () => {
-    const t = findTarget(pick.value);
-    if (t?.url) link.value = t.url;
-  });
   const go = button('Build my application', 'sparkle', 'button big');
-  const row = el('div', null, 'inline-fields');
-  row.append(field('From your list', pick), field('Or a link', link));
-  form.append(row, pasteToggle, go);
-  const out = el('div', null, 'tool-result');
-  out.append(emptyResult('checklist', 'Your application plan shows up here', 'We read the listing and check it against your profile, then write a first draft of each answer.'));
-
-  go.addEventListener('click', async () => {
+  go.addEventListener('click', () => {
     const text = pasted.value.trim();
     const url = link.value.trim();
-    if (text.length < 200 && !safeLink(url)) return toast('Add a link to the listing, or paste the listing text.');
-    if (!(await ensurePro('Build an application'))) return;
-    const t = findTarget(pick.value);
-    out.replaceChildren(loadingCard('Reading the listing and preparing everything. This takes up to a minute.'));
-    await busy(go, 'Building…', async () => {
-      try {
-        const { application: a } = await proPost('/api/pro/application', {
-          url,
-          title: t?.title || '',
-          text,
-          profile: profilePayload(),
-          resume: getResume(),
-        });
-        out.replaceChildren(...renderApplication(a, url));
-      } catch (e) {
-        out.replaceChildren(errorBox(e.message));
-      }
-    });
+    if (text.length < 200 && !safeLink(url) && title.value.trim().length < 6) return toast('Add a link, paste the listing, or say what it is so Internium can look it up.');
+    run({ url, title: title.value.trim(), text }, go);
   });
+  otherBox.append(field('Link to the listing', link), field('Or its name', title, 'No link? Internium looks it up on the web.'), pasteToggle, go);
+
+  form.append(tabs, listBox, otherBox);
+  show(items.length ? 'list' : 'other');
   wrap.append(form, out);
   return wrap;
 }
 
-function renderApplication(a, url) {
+function renderApplication(a, url, source = {}) {
   const key = url || a.title;
   const checks = loadChecks();
   const nodes = [];
@@ -655,14 +715,27 @@ function renderApplication(a, url) {
   if (a.deadline.date) badges.append(el('span', `Due ${shortDate(a.deadline.date + 'T12:00:00')}${d !== null && d >= 0 ? ` (${d} days)` : ''}`, `due-chip ${d !== null && d <= 14 ? 'hot' : ''}`));
   else badges.append(el('span', a.deadline.text || 'Deadline not stated', 'due-chip'));
   title.append(badges);
-  const add = button('Add to Applications', 'plus', 'button');
+  const add = button('Add to Applications', 'plus', 'button ghost');
   add.addEventListener('click', () => {
-    const id = `ab:${key}`.slice(0, 190);
+    const id = source.id || `ab:${key}`.slice(0, 190);
     const r = track({ id, title: a.title || 'Application', url: safeLink(url) ? url : '' });
     updateApplication(id, { status: 'Preparing', deadline: a.deadline.date || '', notes: a.eligibility.summary.slice(0, 500) });
     toast(r === 'full' ? 'Applications is full.' : r === 'exists' ? 'Updated in Applications.' : 'Added to Applications.');
   });
-  head.append(title, add);
+  // The whole thing, done for them: this reading carries over, so it isn't paid for twice.
+  const auto = button('Apply with AI', 'sparkle', 'button foil');
+  auto.addEventListener('click', () => {
+    const id = source.id || `ab:${key}`.slice(0, 190);
+    const r = track({ id, title: a.title || source.title || 'Application', url: safeLink(url) ? url : '' });
+    if (r === 'full') return toast('Applications is full. Remove an old one first.');
+    seedAssist(id, { read: a, linksChecked: 'yes', apply: { ...(a.apply || {}), method: a.apply?.method === 'unclear' ? '' : a.apply?.method || '' } });
+    const patch = { status: 'Preparing', ...(a.deadline.date ? { deadline: a.deadline.date } : {}) };
+    updateApplication(id, patch);
+    location.hash = workspaceHref(id);
+  });
+  const actions = el('div', null, 'row-actions');
+  actions.append(auto, add);
+  head.append(title, actions);
   nodes.push(head);
 
   const grid = el('div', null, 'app-grid');

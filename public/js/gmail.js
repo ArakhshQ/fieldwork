@@ -2,12 +2,19 @@
 // Google gives the browser a short-lived token for one scope, gmail.send, which can send
 // mail but cannot read the inbox. The token stays in this tab's memory: it is never sent
 // to Internium's server or saved, and it expires within an hour.
+//
+// Tracking replies is a separate, optional permission (gmail.metadata): it lets Internium see
+// who wrote in the threads of emails it sent, and the dates, but never what any email says.
+// It is asked for only when the student presses "Check Gmail for replies".
 let clientId = '';
 let token = '';
 let expiresAt = 0;
 let gis = null;
 
 const SCOPE = 'https://www.googleapis.com/auth/gmail.send';
+const READ_SCOPE = 'https://www.googleapis.com/auth/gmail.metadata';
+let readToken = '';
+let readExpiresAt = 0;
 const DAILY_CAP = 25;
 const SENT_KEY = 'fieldwork-gmail-sent';
 export const MAX_ATTACHMENT = 5 * 1024 * 1024;
@@ -36,18 +43,21 @@ export function prepareGmail() {
   return gis;
 }
 
-function requestToken() {
+function requestToken(scope = SCOPE) {
+  const reading = scope === READ_SCOPE;
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      scope: SCOPE,
+      scope,
       callback: (r) => {
-        if (r.error || !r.access_token) return reject(new Error('Gmail wasn’t connected. You can still open the email in Gmail and send it there.'));
-        if (!window.google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE))
-          return reject(new Error('Internium needs permission to send email for you. Tick the box on Google’s screen and try again.'));
-        token = r.access_token;
-        expiresAt = Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000;
-        resolve(token);
+        if (r.error || !r.access_token)
+          return reject(new Error(reading ? 'Gmail wasn’t connected, so replies weren’t checked.' : 'Gmail wasn’t connected. You can still open the email in Gmail and send it there.'));
+        if (!window.google.accounts.oauth2.hasGrantedAllScopes(r, scope))
+          return reject(new Error(reading ? 'Internium needs permission to see replies. Tick the box on Google’s screen and try again.' : 'Internium needs permission to send email for you. Tick the box on Google’s screen and try again.'));
+        const until = Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000;
+        if (reading) (readToken = r.access_token), (readExpiresAt = until);
+        else (token = r.access_token), (expiresAt = until);
+        resolve(r.access_token);
       },
       error_callback: (e) =>
         reject(new Error(e?.type === 'popup_closed' ? 'The Google window was closed before Gmail was connected.' : 'Google blocked the popup. Allow popups for this site and press Send again.')),
@@ -64,10 +74,44 @@ export async function connectGmail() {
   return requestToken();
 }
 
+/**
+ * Look for replies in the threads of emails Internium sent. Takes [{id, threadId, sentAt}] and
+ * resolves [{id, repliedAt}] for the ones someone answered. Call from a click (Google may ask).
+ */
+export async function checkReplies(items) {
+  if (!clientId) throw new Error('Gmail isn’t switched on yet.');
+  const list = items.filter((x) => x?.threadId && /^[\w-]{6,40}$/.test(x.threadId)).slice(0, 40);
+  if (!list.length) return [];
+  if (!(readToken && Date.now() < readExpiresAt)) {
+    if (!window.google?.accounts?.oauth2) await prepareGmail();
+    await requestToken(READ_SCOPE);
+  }
+  const out = [];
+  for (const x of list) {
+    const res = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${x.threadId}?format=metadata&metadataHeaders=From`, {
+      headers: { Authorization: `Bearer ${readToken}` },
+    }).catch(() => null);
+    if (res?.status === 401) {
+      readToken = '';
+      throw new Error('Gmail needs you to connect again. Press the button once more.');
+    }
+    if (!res?.ok) continue;
+    const thread = await res.json().catch(() => ({}));
+    const sent = new Date(x.sentAt || 0).valueOf();
+    // A reply is any message in the thread that the student didn't send, after they sent theirs.
+    const reply = (thread.messages || []).find((msg) => !(msg.labelIds || []).includes('SENT') && Number(msg.internalDate) > sent);
+    if (reply) out.push({ id: x.id, repliedAt: new Date(Number(reply.internalDate)).toISOString() });
+  }
+  return out;
+}
+
 export function disconnectGmail() {
   if (token && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(token, () => {});
   token = '';
   expiresAt = 0;
+  if (readToken && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(readToken, () => {});
+  readToken = '';
+  readExpiresAt = 0;
 }
 
 // ---- Daily limit (kept in this browser) -------------------------------------------------
