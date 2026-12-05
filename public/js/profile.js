@@ -1,7 +1,10 @@
 // Profile form and account sign-in.
 import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js';
 import { resumeFileCard, clearResumeFile } from './resume-file.js';
-import { getState, saveProfile, deleteWorkspace, deleteAccount, sendSignInLink, signInWithGoogle, signOut, getResume, setResume } from './store.js';
+import {
+  getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signOut, getResume, setResume,
+  signUpWithEmail, signInWithEmail, verifyEmailCode, resendSignupCode, sendPasswordReset, setPassword,
+} from './store.js';
 import { squarePhoto, paintAvatar } from './photo.js';
 
 const initialOf = (profile, user) =>
@@ -35,6 +38,7 @@ export function renderProfile() {
     ? 'Your profile, saved items and applications sync to every device where you sign in.'
     : 'Sign in to keep your profile, saved items and applications on every device.';
   $('account-action').textContent = user ? 'Sign out' : 'Sign in';
+  $('account-password').hidden = !user || !getState().emailAccounts;
   $('danger-zone').hidden = !user;
 }
 
@@ -45,18 +49,17 @@ export function renderAccountButton() {
 }
 
 /**
- * The sign-in dialog. Google first when it's switched on (no email needed),
- * then an emailed link. `why` says what signing in is for, e.g. Local Scout.
+ * The sign-in dialog. Google first when it's switched on, then email and password:
+ * sign in, create an account (confirmed with a 6-digit code), or reset a forgotten password.
+ * `why` says what signing in is for, e.g. Local Scout. `mode` opens it on 'signup'.
  */
-export function signInDialog({ title = 'Sign in to Internium', why = '' } = {}) {
-  const { google, accounts } = getState();
+export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 'signin' } = {}) {
+  const { google, accounts, emailAccounts } = getState();
   if (!accounts) {
     openDialog('Accounts are coming soon', ['Sign-in isn’t switched on yet. Your work is saved on this device in the meantime.']);
     return;
   }
-  const body = openDialog(title, [
-    why || 'Keep your profile, saved items and applications on every device.',
-  ]);
+  const body = openDialog(title, [why || 'Keep your profile, saved items and applications on every device.']);
   if (google) {
     const g = el('button', null, 'button google-button');
     g.type = 'button';
@@ -86,38 +89,293 @@ export function signInDialog({ title = 'Sign in to Internium', why = '' } = {}) 
         body.append(el('p', err.message || 'Google sign-in didn’t open. Try again.', 'form-error'));
       }
     });
-    body.append(g, el('p', 'or get a sign-in link by email', 'or-rule'));
+    body.append(g);
+    if (emailAccounts) body.append(el('p', 'or use your email', 'or-rule'));
   }
-  const form = el('form', null, 'stack');
-  const label = el('label', 'Email address');
-  const email = el('input');
-  email.type = 'email';
-  email.required = true;
-  email.autocomplete = 'email';
-  email.placeholder = 'you@school.edu';
-  label.append(email);
-  const send = el('button', 'Email me a sign-in link', google ? 'button ghost' : 'button');
-  form.append(label, send);
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    send.disabled = true;
-    send.textContent = 'Sending…';
+  if (emailAccounts) {
+    const panel = el('div', null, 'auth-panel');
+    body.append(panel);
+    emailPanel(panel, mode, { google });
+  }
+  (body.querySelector('.google-button') || body.querySelector('input'))?.focus();
+}
+
+// ---- Email and password ----------------------------------------------------------------
+
+// Set while a reset is finished by code here, so Supabase's recovery event doesn't ask twice.
+let resetByCode = false;
+
+const TITLES = { signin: 'Sign in to Internium', signup: 'Create your Internium account', code: 'Confirm your email', forgot: 'Reset your password', reset: 'Choose a new password' };
+
+function input(type, label, attrs = {}) {
+  const wrap = el('label', null, 'auth-field');
+  wrap.append(el('span', label));
+  const box = el('span', null, type === 'password' ? 'password-box' : '');
+  const i = el('input');
+  Object.assign(i, { type, required: true, ...attrs });
+  box.append(i);
+  if (type === 'password') {
+    const eye = el('button', 'Show', 'link-button show-password');
+    eye.type = 'button';
+    eye.setAttribute('aria-label', 'Show password');
+    eye.addEventListener('click', () => {
+      const show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      eye.textContent = show ? 'Hide' : 'Show';
+      eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+    box.append(eye);
+  }
+  wrap.append(box);
+  return { wrap, i };
+}
+
+function codeInput() {
+  return input('text', '6-digit code', {
+    inputMode: 'numeric',
+    autocomplete: 'one-time-code',
+    pattern: '[0-9]{6}',
+    maxLength: 6,
+    placeholder: '••••••',
+    className: 'code-input',
+  });
+}
+
+const linkButton = (text, onClick) => {
+  const b = el('button', text, 'link-button');
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+};
+
+/** A "Send a new code" button that waits a minute between sends. */
+function resendButton(send) {
+  const b = linkButton('Send a new code', async () => {
+    b.disabled = true;
     try {
-      await sendSignInLink(email.value.trim());
-      body.replaceChildren(
-        Object.assign(el('h2', 'Check your email'), { id: 'dialog-title' }),
-        el('p', `We sent a sign-in link to ${email.value.trim()}. It can take a minute to arrive; check spam if you don’t see it.`),
-        el('p', 'Anything you saved on this device will move into your account when you sign in.', 'fine'),
-      );
+      await send();
+      toast('A new code is on its way.');
+      let left = 60;
+      b.textContent = `Send a new code (${left}s)`;
+      const t = setInterval(() => {
+        left -= 1;
+        b.textContent = left > 0 ? `Send a new code (${left}s)` : 'Send a new code';
+        if (left <= 0) {
+          clearInterval(t);
+          b.disabled = false;
+        }
+      }, 1000);
     } catch (err) {
-      send.disabled = false;
-      send.textContent = 'Email me a sign-in link';
-      form.querySelector('.form-error')?.remove();
-      form.append(el('p', signInError(err.message || '', google), 'form-error'));
+      b.disabled = false;
+      toast(authError(err));
     }
   });
-  body.append(form);
-  (body.querySelector('.google-button') || email).focus();
+  return b;
+}
+
+/** One email step: a form that shows its own errors and keeps the button busy while it works. */
+function step(panel, { mode, lead, fields, submit, run, links = [] }) {
+  const h = $('dialog-title');
+  if (h && TITLES[mode]) h.textContent = TITLES[mode];
+  // The 'why' line under the title only fits signing in and signing up.
+  const why = h?.nextElementSibling;
+  if (why?.tagName === 'P' && TITLES[mode]) why.hidden = !['signin', 'signup'].includes(mode);
+  const form = el('form', null, 'stack auth-form');
+  form.noValidate = false;
+  const button = el('button', submit, 'button');
+  form.append(...(lead ? [el('p', lead, 'auth-lead')] : []), ...fields.map((f) => f.wrap), button);
+  if (links.length) {
+    const row = el('div', null, 'auth-links');
+    row.append(...links);
+    form.append(row);
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    form.querySelector('.form-error')?.remove();
+    button.disabled = true;
+    const label = button.textContent;
+    button.textContent = 'One moment…';
+    try {
+      await run();
+    } catch (err) {
+      if (!form.isConnected) return;
+      form.insertBefore(el('p', authError(err), 'form-error'), button.nextSibling);
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+  panel.replaceChildren(form);
+  fields[0]?.i.focus();
+  return form;
+}
+
+function signedIn() {
+  closeDialog();
+  toast('Signed in.');
+}
+
+function emailPanel(panel, mode, ctx, remembered = '') {
+  const go = (m, email = remembered) => emailPanel(panel, m, ctx, email);
+  const emailField = () => {
+    const f = input('email', 'Email address', { autocomplete: 'email', placeholder: 'you@school.edu', value: remembered });
+    return f;
+  };
+  const strong = (pw) => {
+    if (pw.length < 8) throw new Error('Use at least 8 characters for your password.');
+  };
+
+  if (mode === 'signin') {
+    const email = emailField();
+    const pw = input('password', 'Password', { autocomplete: 'current-password' });
+    step(panel, {
+      mode,
+      fields: [email, pw],
+      submit: 'Sign in',
+      links: [linkButton('Forgot password?', () => go('forgot', email.i.value.trim())), linkButton('New here? Create an account', () => go('signup', email.i.value.trim()))],
+      run: async () => {
+        const address = email.i.value.trim();
+        try {
+          await signInWithEmail(address, pw.i.value);
+        } catch (err) {
+          if (/not confirmed/i.test(err.message || '')) {
+            await resendSignupCode(address).catch(() => {});
+            return go('code', address);
+          }
+          throw err;
+        }
+        signedIn();
+      },
+    });
+    return;
+  }
+
+  if (mode === 'signup') {
+    const email = emailField();
+    const pw = input('password', 'Password', { autocomplete: 'new-password', minLength: 8 });
+    pw.wrap.append(el('small', 'At least 8 characters.', 'fine'));
+    step(panel, {
+      mode,
+      fields: [email, pw],
+      submit: 'Create account',
+      links: [linkButton('Already have an account? Sign in', () => go('signin', email.i.value.trim()))],
+      run: async () => {
+        strong(pw.i.value);
+        const address = email.i.value.trim();
+        const r = await signUpWithEmail(address, pw.i.value);
+        if (r.signedIn) return signedIn();
+        go('code', address);
+      },
+    });
+    return;
+  }
+
+  if (mode === 'code') {
+    const code = codeInput();
+    step(panel, {
+      mode,
+      lead: `We sent a 6-digit code to ${remembered}. It can take a minute to arrive; check spam if you don’t see it.`,
+      fields: [code],
+      submit: 'Confirm email',
+      links: [resendButton(() => resendSignupCode(remembered)), linkButton('Use a different email', () => go('signup'))],
+      run: async () => {
+        await verifyEmailCode(remembered, code.i.value.trim(), 'signup');
+        closeDialog();
+        toast('Email confirmed. You’re signed in.');
+      },
+    });
+    return;
+  }
+
+  if (mode === 'forgot') {
+    const email = emailField();
+    step(panel, {
+      mode,
+      lead: 'We’ll email you a 6-digit code to set a new password.',
+      fields: [email],
+      submit: 'Email me a code',
+      links: [linkButton('Back to sign in', () => go('signin', email.i.value.trim()))],
+      run: async () => {
+        const address = email.i.value.trim();
+        await sendPasswordReset(address);
+        go('reset', address);
+      },
+    });
+    return;
+  }
+
+  if (mode === 'reset') {
+    const code = codeInput();
+    const pw = input('password', 'New password', { autocomplete: 'new-password', minLength: 8 });
+    pw.wrap.append(el('small', 'At least 8 characters.', 'fine'));
+    step(panel, {
+      mode,
+      lead: `If there’s an account for ${remembered}, a 6-digit code is on its way. Enter it with your new password.`,
+      fields: [code, pw],
+      submit: 'Set new password',
+      links: [resendButton(() => sendPasswordReset(remembered)), linkButton('Back to sign in', () => go('signin'))],
+      run: async () => {
+        strong(pw.i.value);
+        resetByCode = true;
+        setTimeout(() => (resetByCode = false), 5000);
+        await verifyEmailCode(remembered, code.i.value.trim(), 'recovery');
+        await setPassword(pw.i.value);
+        closeDialog();
+        toast('Password changed. You’re signed in.');
+      },
+    });
+  }
+}
+
+/** Change (or, for a Google account, add) the password of the signed-in account. */
+export function passwordDialog({ recovery = false } = {}) {
+  const { user } = getState();
+  if (!user) return;
+  const body = openDialog(recovery ? 'Choose a new password' : 'Change your password', [
+    recovery ? `Set a new password for ${user.email}.` : `For ${user.email}. You can still use Continue with Google if you signed up that way.`,
+  ]);
+  const panel = el('div', null, 'auth-panel');
+  body.append(panel);
+  const ask = (needCode) => {
+    const pw = input('password', 'New password', { autocomplete: 'new-password', minLength: 8 });
+    pw.wrap.append(el('small', 'At least 8 characters.', 'fine'));
+    const fields = [pw];
+    const code = needCode ? codeInput() : null;
+    if (code) fields.unshift(code);
+    step(panel, {
+      mode: '',
+      lead: needCode ? `We emailed a 6-digit code to ${user.email} to confirm it’s you.` : '',
+      fields,
+      submit: 'Save password',
+      run: async () => {
+        if (pw.i.value.length < 8) throw new Error('Use at least 8 characters for your password.');
+        try {
+          await setPassword(pw.i.value, code?.i.value.trim());
+        } catch (err) {
+          if (err.code === 'reauth') return ask(true);
+          throw err;
+        }
+        closeDialog();
+        toast('Password saved.');
+      },
+    });
+  };
+  ask(false);
+}
+
+/** Supabase's account errors, in plain words. */
+export function authError(err, google = getState().google) {
+  const message = String(err?.message || '');
+  if (/invalid login credentials/i.test(message)) return 'That email and password don’t match. Check them, or reset your password.';
+  if (/already (been )?registered|already exists|user_exists/i.test(message) || err?.code === 'user_exists')
+    return 'There’s already an account with this email. Sign in, or reset your password.';
+  if (/password.*(at least|characters|weak|pwned|leaked|known)/i.test(message))
+    return 'Choose a stronger password: at least 8 characters, and not one you use elsewhere.';
+  if (/same.*password|different from the old/i.test(message)) return 'Choose a password that’s different from your old one.';
+  if (/token|otp|code/i.test(message) && /expired|invalid|not found/i.test(message)) return 'That code is wrong or has expired. Check it, or send a new one.';
+  if (/signups? not allowed|signup.*disabled/i.test(message)) return 'New accounts are closed right now. Try again soon.';
+  if (/unable to validate email|invalid.*email|email.*invalid/i.test(message)) return 'Check the email address.';
+  return signInError(message, google);
 }
 
 /** Supabase's email errors, in plain words. */
@@ -126,11 +384,11 @@ export function signInError(message, google) {
     return google
       ? 'Email sign-in isn’t open to every address yet. Use Continue with Google above.'
       : 'Email sign-in isn’t open to every address yet. Try again in a few days.';
-  if (/rate limit|too many/i.test(message))
+  if (/rate limit|too many|security purposes/i.test(message))
     return google
-      ? 'Too many sign-in emails were sent. Use Continue with Google, or wait a few minutes and try again.'
-      : 'Too many sign-in emails were sent. Wait a few minutes and try again.';
-  return message || 'The email could not be sent. Try again.';
+      ? 'Too many emails were sent. Use Continue with Google, or wait a few minutes and try again.'
+      : 'Too many emails were sent. Wait a few minutes and try again.';
+  return message || 'That didn’t work. Try again.';
 }
 
 function googleMark() {
@@ -238,6 +496,13 @@ export function initProfile() {
     toast('Signed out. Your data is safe in your account.');
   });
   $('delete-account').addEventListener('click', () => deleteAccountDialog());
+  $('account-password').addEventListener('click', () => passwordDialog());
+  // Opened the reset link from the email: set the new password now.
+  window.addEventListener('fieldwork:password-recovery', () => {
+    if (resetByCode) return;
+    if (getState().user) return passwordDialog({ recovery: true });
+    window.addEventListener('fieldwork:account', () => passwordDialog({ recovery: true }), { once: true });
+  });
 
   // The photo saves as soon as it's chosen, along with whatever is in the form.
   $('photo-pick').addEventListener('click', () => $('photo-input').click());
