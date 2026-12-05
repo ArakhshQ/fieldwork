@@ -5,6 +5,8 @@ import { opportunityCard } from './cards.js';
 import { isPro, proHeaders } from './pro.js';
 import { createScout, takeScoutHandoff } from './studio.js';
 import { paintCampusStrip } from './campus.js';
+import { voiceButton } from './voice.js';
+import { signInDialog } from './profile.js';
 
 const TYPES = [
   ['all', 'research or internships'],
@@ -586,6 +588,31 @@ export function initDiscover() {
       runSearch();
     });
   $('use-profile').addEventListener('click', fillFromProfile);
+  // Say the search: set to research or internships by the sentence's first slot.
+  $('submit').before(
+    voiceButton({
+      mode: () => (prefs.type === 'research' ? 'research' : 'internships'),
+      className: 'sentence-voice',
+      onResult: (v, { run }) => {
+        Object.assign(prefs, blank(), {
+          type: TYPES.some(([t]) => t === v.type) ? v.type : prefs.type,
+          city: v.city || '',
+          state: v.state || '',
+          radius: RADII.includes(v.radius) ? v.radius : 0,
+          season: SEASONS.some(([s]) => s === v.season) ? v.season : '',
+          level: v.level || '',
+          remote: !!v.remote,
+          paid: !!v.paid,
+        });
+        $('query').value = String(v.q || '').slice(0, 240);
+        renderSentence();
+        if (run) runSearch();
+        else $('query').focus();
+      },
+      onNeedSignIn: () =>
+        signInDialog({ title: 'Sign in to search by voice', why: 'Try voice search free with an Internium account: say what you want and where. Pro has unlimited voice search.' }),
+    }),
+  );
   // Local Scout lives on Discover too, between the search and the results.
   const scout = createScout({ layout: 'band' });
   $('discover-scout').append(scout.node);

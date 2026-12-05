@@ -8,6 +8,8 @@ import { paintCampusStrip, paintSchoolInvite, paintNudges } from './campus.js';
 import { renderHomeRoadmap } from './roadmap.js';
 import { mountScanner } from './scan.js';
 import { countTo } from './motion.js';
+import { voiceButton } from './voice.js';
+import { signInDialog } from './profile.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -74,6 +76,21 @@ function buildHomeScout() {
   const go = el('button', null, 'button gold');
   go.type = 'submit';
   go.append(icon('target'), el('span', 'Scout'));
+  // The big one: say it. Internium asks where and what, then runs Local Scout.
+  const voice = voiceButton({
+    mode: 'scout',
+    className: 'on-dark big',
+    label: 'Speak your search',
+    onResult: (w, { run }) => openScoutFor(w, { run }),
+    onNeedSignIn: () =>
+      signInDialog({ title: 'Sign in to search by voice', why: 'Try voice search free with an Internium account: say where and what, and Local Scout does the rest. Pro has unlimited voice search.' }),
+  });
+  voice.querySelector('.voice-button-text').textContent = 'Speak your search';
+  const sayRow = el('div', null, 'home-scout-say');
+  sayRow.append(voice, el('span', 'Say where and what. Internium listens and searches for you.', 'home-scout-say-text'));
+  const syncSay = () => (sayRow.hidden = voice.hidden);
+  window.addEventListener('fieldwork:voice-config', syncSay);
+  syncSay();
   form.append(mk('What kind of internship?', what), mk('City', city), mk('State', state), go);
   // The scanner beside the form shows the city as you type it.
   const tellScan = () => window.dispatchEvent(new CustomEvent('fieldwork:scan-city', { detail: city.value }));
@@ -87,7 +104,7 @@ function buildHomeScout() {
     if (!city.value.trim() || !state.value) return toast('Add your city and state.');
     openScoutFor({ field: what.value.trim(), city: city.value.trim(), state: state.value }, { run: true });
   });
-  box.append(head, lead, form);
+  box.append(head, lead, sayRow, form);
   const paint = () => {
     badge.hidden = isPro();
     badge.textContent = getState().user ? 'One free search a day' : 'Free with an account';
