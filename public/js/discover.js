@@ -588,6 +588,13 @@ export function initDiscover() {
       runSearch();
     });
   $('use-profile').addEventListener('click', fillFromProfile);
+  for (const b of document.querySelectorAll('.search-mode'))
+    b.addEventListener('click', () => {
+      if (b.dataset.mode === 'find') {
+        $('search-form').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+        $('query').focus({ preventScroll: true });
+      } else $('discover-scout').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    });
   // Say the search: set to research or internships by the sentence's first slot.
   $('submit').before(
     voiceButton({
@@ -670,6 +677,12 @@ export function initDiscover() {
 
 export function setSearchAvailability(c) {
   config = { ...config, ...c };
+  // Say how big the instant search is, so it reads differently from Local Scout.
+  const jobs = config.internships?.size || 0;
+  const programs = (config.research?.programs || 0) + (config.research?.labs || 0);
+  const text = document.getElementById('find-mode-text');
+  if (text && jobs + programs > 0)
+    text.textContent = `Searches ${jobs ? `${jobs.toLocaleString()} internships` : ''}${jobs && programs ? ' and ' : ''}${programs ? `${programs.toLocaleString()} research programs and funded labs` : ''} across the US in seconds${config.searchConfigured ? ', plus a live web search with Pro' : ''}. Filter by pay, season, year and remote. Best for well-known programs with set deadlines.`;
   $('setup').hidden = !!config.searchConfigured || internshipsReady() || researchReady();
   $('access').hidden = !config.accessCodeRequired;
 }
