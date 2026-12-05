@@ -2,6 +2,7 @@ import { paintAvatar } from './photo.js';
 import { $, el, toast, closeOnBackdrop } from './ui.js';
 import { subscribe, getState, initAccounts, onSyncError } from './store.js';
 import { initDiscover, setSearchAvailability, presetType } from './discover.js';
+import { setVoiceConfig } from './voice.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
 import { initProfile, renderProfile, renderAccountButton, signInDialog } from './profile.js';
@@ -127,6 +128,7 @@ async function start() {
   const wasSignedIn = /access_token=/.test(location.hash);
   proReady = !!config.pro?.ai;
   initGmail(config.gmail);
+  setVoiceConfig({ voice: !!config.voice });
   initBilling(config.pro?.checkout);
   window.dispatchEvent(new Event('fieldwork:config'));
   await initPro(config.pro);
