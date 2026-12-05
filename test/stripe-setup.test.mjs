@@ -35,8 +35,15 @@ function fakeStripe({ readily = true } = {}) {
     const list = (data) => json({ data, has_more: false });
     if (path === '/products' && method === 'GET') return list(db.products);
     if (path === '/products') {
-      const p = { id: id('prod'), active: true, metadata: { app: body['metadata[app]'], fieldwork_plan: body['metadata[fieldwork_plan]'] } };
+      const p = { id: id('prod'), active: true, name: body.name, description: body.description, metadata: { app: body['metadata[app]'], fieldwork_plan: body['metadata[fieldwork_plan]'] } };
       db.products.push(p);
+      return json(p);
+    }
+    if (path.startsWith('/products/')) {
+      const p = db.products.find((x) => x.id === path.split('/').pop());
+      if (body.active) p.active = body.active === 'true';
+      if (body.name) p.name = body.name;
+      if (body.description) p.description = body.description;
       return json(p);
     }
     if (path === '/prices' && method === 'GET') {
@@ -132,7 +139,7 @@ test('setup is safe to run on every start: the second run makes nothing new', as
   assert.deepEqual(s.writes, [`POST /billing_portal/configurations/${first.portal}`], 'only refreshes its own portal settings');
 });
 
-test('a lost secret or a new address replaces Fieldwork’s webhook, never another site’s', async () => {
+test('a lost secret or a new address replaces Internium’s webhook, never another site’s', async () => {
   const s = fakeStripe();
   await ensureStripe(stripeConfig(ENV), { env: ENV, fetchImpl: s.fetchImpl, log: quiet });
   delete s.db.saved.test;
@@ -144,6 +151,20 @@ test('a lost secret or a new address replaces Fieldwork’s webhook, never anoth
   assert.deepEqual(ours.map((h) => h.url), ['https://getfieldwork.com/api/stripe/webhook']);
   assert.equal(cfg.webhookSecret, ours[0].secret);
   assert.ok(s.db.hooks.some((h) => h.id === 'we_readily'));
+});
+
+test('a product made under the old name is renamed in place, not duplicated', async () => {
+  const s = fakeStripe();
+  const first = await ensureStripe(stripeConfig(ENV), { env: ENV, fetchImpl: s.fetchImpl, log: quiet });
+  const mine = s.db.products.find((p) => p.metadata.fieldwork_plan === 'pro');
+  assert.equal(mine.name, 'Internium Pro');
+  mine.name = 'Fieldwork Pro';
+  s.writes.length = 0;
+  const again = await ensureStripe(stripeConfig(ENV), { env: ENV, fetchImpl: s.fetchImpl, log: quiet });
+  assert.equal(s.db.products.filter((p) => p.metadata.fieldwork_plan === 'pro').length, 1);
+  assert.equal(mine.name, 'Internium Pro');
+  assert.ok(s.writes.includes(`POST /products/${mine.id}`));
+  assert.deepEqual(again.prices, first.prices, 'prices stay on the same product');
 });
 
 test('a changed price is replaced and keeps its lookup key; prices set by hand win', async () => {

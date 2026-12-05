@@ -1,4 +1,4 @@
-# Fieldwork operating brief — revised November 12, 2026
+# Internium operating brief — revised November 12, 2026
 
 The core product is **on-demand live public-web discovery**, not a directory populated once. The student enters a few words and preferences. The application issues new web searches, retrieves useful source pages, deduplicates and ranks candidate opportunities, and shows evidence and original application sources.
 

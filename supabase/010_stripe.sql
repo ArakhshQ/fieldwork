@@ -1,4 +1,4 @@
--- Fieldwork: Pro billing moves from Paddle to Stripe.
+-- Internium: Pro billing moves from Paddle to Stripe.
 -- Run after 002_billing.sql: Supabase → SQL Editor → New query → paste → Run. Safe to re-run.
 -- The subscriptions table keeps its shape; columns get provider-neutral names, and every
 -- function that grants Pro (consume_ai_credits, consume_ai_quota) keeps working unchanged,

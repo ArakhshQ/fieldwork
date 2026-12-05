@@ -59,7 +59,7 @@ const state = {
   accounts: false,
   // Google sign-in is switched on in Supabase.
   google: false,
-  // The student's school, when it has a Fieldwork plan: { id, name, role, active, endsOn }.
+  // The student's school, when it has an Internium plan: { id, name, role, active, endsOn }.
   school: null,
   // A school the student can join with its access code: { id, name, wrongCode?, locked?, full? }.
   schoolInvite: null,
@@ -95,7 +95,7 @@ export function setOutreach(id, entry) {
   for (const old of ids.slice(LIMIT)) delete all[old];
   write(OUTREACH_KEY, all);
 }
-/** Every email the student sent through Fieldwork, newest first. */
+/** Every email the student sent through Internium, newest first. */
 export const allOutreach = () => Object.values(read(OUTREACH_KEY, {}));
 /** Record (or undo) a professor's reply without changing when the email was sent. */
 export function markReplied(id, replied = true) {

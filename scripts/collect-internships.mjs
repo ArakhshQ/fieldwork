@@ -138,7 +138,7 @@ export const ADAPTERS = {
 async function fetchJson(url) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'FieldworkInternshipCollector/1.0 (+https://github.com/ArakhshQ/fieldwork)' },
+      headers: { Accept: 'application/json', 'User-Agent': 'InterniumInternshipCollector/1.0 (+https://github.com/ArakhshQ/fieldwork)' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if ((res.status === 429 || res.status >= 500) && attempt === 0) {

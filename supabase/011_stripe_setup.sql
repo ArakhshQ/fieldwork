@@ -1,4 +1,4 @@
--- Fieldwork: where the server keeps the Stripe webhook's signing secret.
+-- Internium: where the server keeps the Stripe webhook's signing secret.
 -- Run after 010_stripe.sql: Supabase → SQL Editor → New query → paste → Run. Safe to re-run.
 -- The server makes its own webhook endpoint in Stripe on first start; Stripe shows the signing
 -- secret only once, so it's saved here (one row for test mode, one for live). Only the server's

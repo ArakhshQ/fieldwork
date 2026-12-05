@@ -114,7 +114,7 @@ function card(a) {
     const cal = el('button', 'Add to calendar', 'button small ghost');
     cal.type = 'button';
     cal.addEventListener('click', () => {
-      downloadCalendar([applicationEvent(a, a.status === 'Applied' && hasOutreach(a.id))], 'fieldwork-date.ics');
+      downloadCalendar([applicationEvent(a, a.status === 'Applied' && hasOutreach(a.id))], 'internium-date.ics');
       toast('Calendar file downloaded. Open it to add the date.');
     });
     actions.prepend(cal);
@@ -190,7 +190,7 @@ export function renderBoard() {
 }
 
 function addApplicationDialog() {
-  const body = openDialog('Add an application', ['For anything you found outside Fieldwork.']);
+  const body = openDialog('Add an application', ['For anything you found outside Internium.']);
   const form = el('form', null, 'stack');
   const titleLabel = el('label', 'Title');
   const title = el('input');
@@ -228,7 +228,7 @@ export function initApplications() {
     const href = URL.createObjectURL(blob);
     const a = el('a');
     a.href = href;
-    a.download = 'fieldwork-export.json';
+    a.download = 'internium-export.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   });

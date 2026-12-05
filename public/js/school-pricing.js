@@ -1,4 +1,4 @@
-// Fieldwork for Schools: yearly prices. Shared by the For Schools page and the tests.
+// Internium for Schools: yearly prices. Shared by the For Schools page and the tests.
 // A custom plan always costs more than the fixed plan of the same size: the fixed
 // plans are the best value, and a custom plan buys flexibility.
 

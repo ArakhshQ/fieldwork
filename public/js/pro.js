@@ -2,7 +2,7 @@
 //
 // Access is a Pro preview code (saved on this device) today, and a signed-in
 // subscription once billing is live. Drafts open in the student's own Gmail or
-// Outlook; Fieldwork never sends email itself.
+// Outlook; Internium never sends email itself.
 import { inApp } from './platform.js';
 import { $, el, toast, openDialog, closeDialog, externalLink, shortDate } from './ui.js';
 import { mailEditor } from './mail-editor.js';
@@ -127,7 +127,7 @@ export function previewCodeDialog() {
 function upsell(title) {
   if (inApp()) {
     // Store rules: no prices or buy buttons in the app. Pro from the website works here.
-    openDialog(title, ['This is a Pro tool. If you have Fieldwork Pro, sign in with the same account and it’s on here too.']);
+    openDialog(title, ['This is a Pro tool. If you have Internium Pro, sign in with the same account and it’s on here too.']);
     return;
   }
   const body = openDialog(title, [
@@ -350,7 +350,7 @@ export async function writeToProfessor(lab) {
   write.addEventListener('click', draft);
 }
 
-/** Follow-up from the Applications board, for labs the student emailed through Fieldwork. */
+/** Follow-up from the Applications board, for labs the student emailed through Internium. */
 export async function draftFollowUp(app) {
   const sent = getOutreach(app.id);
   if (!sent) {

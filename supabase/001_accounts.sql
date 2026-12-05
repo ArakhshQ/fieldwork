@@ -1,4 +1,4 @@
--- Fieldwork phase 1: student accounts and synced workspace.
+-- Internium phase 1: student accounts and synced workspace.
 -- Paste this whole file into Supabase → SQL Editor → New query → Run.
 -- Safe to re-run: it only creates things that don't exist yet.
 --

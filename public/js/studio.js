@@ -1088,7 +1088,7 @@ function signInForScout(wishes) {
   }
   signInDialog({
     title: 'Sign in to run Local Scout',
-    why: 'Local Scout is free with a Fieldwork account: one search a day, checked on employers’ own websites. Sign in and your search starts right away.',
+    why: 'Local Scout is free with an Internium account: one search a day, checked on employers’ own websites. Sign in and your search starts right away.',
   });
 }
 
@@ -1204,7 +1204,7 @@ export function createScout({ layout = 'tool' } = {}) {
     badge.textContent = signedIn() ? 'One free search a day' : 'Free with an account';
     if (!isPro()) {
       note.textContent = !signedIn()
-        ? 'Free with a Fieldwork account: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.'
+        ? 'Free with an Internium account: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.'
         : freeUsedToday()
           ? 'You’ve used today’s free search. You get another tomorrow — or go Pro for full searches with fit ranking and places to email.'
           : 'Free: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.';
@@ -1414,7 +1414,7 @@ function scoutCard(p, i) {
   const id = `scout:${(p.applyUrl || p.url).slice(0, 200)}`;
   const item = { id, title: `${p.title} — ${p.employer}`.slice(0, 200), url: p.applyUrl || p.url };
   const patch = { status: 'Preparing', ...(p.deadline ? { deadline: p.deadline } : {}), notes: [p.pay, p.location].filter(Boolean).join(' · ').slice(0, 300) };
-  const build = button('Apply with Fieldwork', 'sparkle', 'button foil');
+  const build = button('Apply with Internium', 'sparkle', 'button foil');
   build.addEventListener('click', () => startApplying(item, patch));
   const add = button('Add to Applications', 'plus', 'button ghost');
   add.addEventListener('click', () => {

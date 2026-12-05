@@ -37,7 +37,7 @@ function show() {
     if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.title = view === 'home' ? 'Fieldwork · Research and internships for students' : `${TITLES[view]} · Fieldwork`;
+  document.title = view === 'home' ? 'Internium · Research and internships for students' : `${TITLES[view]} · Internium`;
   if (view === 'home') renderHome();
   if (view === 'ai') showStudio(sub);
   if (view === 'campus') showCampus(sub);

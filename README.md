@@ -1,4 +1,4 @@
-# Fieldwork: live opportunity search
+# Internium: live opportunity search
 
 A portable, dependency-free Node.js app for **GitHub → Render**, replacing the earlier fixed-list prototype. Every submitted search invokes public-web search, then reads discovered pages. No prefilled opportunity database, hard-coded company list or app-level search-result cache is used.
 
@@ -52,13 +52,13 @@ The browser talks to Supabase directly with the publishable key. The CSP's `conn
   2. Then it deletes the Supabase user with `SUPABASE_SECRET_KEY`. Every table cascades from `auth.users`.
   3. Stripe keeps its invoices for tax records.
 
-## Fieldwork for Schools
+## Internium for Schools
 
 `/schools` is the page for career centers and research offices: what students and the office get, privacy, yearly plans (Pilot: free for one semester, 100 students; Department: $2,500 a year, 100 students; Campus: $6,000 a year for up to 500 students), a **Build your own plan** calculator (100 to 50,000 students, one- or two-year agreements with 10% off for two years, AI credit bundles of 10,000 credits a month for $2,000 a year or 50,000 for $9,500, and launch support for $750), how a pilot runs, and a request form. Prices live in `public/js/school-pricing.js`; a custom plan always costs more than the fixed plan of the same size, and the tests check every size keeps at least a 40% margin even if every credit is used. Requests go to `POST /api/schools/inquiry`, which saves them to `school_inquiries` with the secret key (or prints `SCHOOL INQUIRY {...}` in the server log without it). Set `SCHOOLS_CONTACT_EMAIL` to show an email address on the page too.
 
 ### The admin page (`/admin`)
 
-Only accounts listed in `ADMIN_EMAILS` get in (checked on the server with the secret key; everyone else sees "owner only"). Sign in to Fieldwork with that account, then open `/admin`:
+Only accounts listed in `ADMIN_EMAILS` get in (checked on the server with the secret key; everyone else sees "owner only"). Sign in to Internium with that account, then open `/admin`:
 
 - **Requests**: every pilot or plan request from `/schools`, with a status, private notes and a reply link. Requests built with the plan calculator open as a matching draft.
 - **Contracts**: draft from a request (prices come from `public/js/school-pricing.js`, or type a negotiated price), then **Send to school**. The school gets a private link (`/contract/<token>`): an order form and terms they can print or save as PDF and sign online (name, title, email, time and IP are kept). Signed on paper instead? Use **Signed on paper**. Changing a sent contract takes it back to draft.
@@ -87,7 +87,7 @@ select public.add_school_credits('State University', 10000);
 
 ## Applying, step by step (`#applications/<id>`)
 
-Every card on the Applications board opens a workspace with five steps: **Read the listing** (eligibility with quotes from the page, the deadline, everything they ask for, and how to apply), **Get your résumé ready** (a score and line fixes for this listing), **Write it** (drafted short answers and the application email or cover note), **Send it** (from Gmail, or the student's own email app, or a copy kit for an online form) and **Follow up** (a date a week out, then a drafted follow-up). On Pro each step is one button and uses credits (`application`, `review`, `email`). On Free the same steps are a guide the student works through by hand, with templates. Progress is kept in the browser (`fieldwork-assist` in localStorage). Search results and Local Scout cards have **Add to Applications** / **Apply with Fieldwork**, which lead here. Lab cards keep the professor flow: learn about the lab, email the professor, follow up.
+Every card on the Applications board opens a workspace with five steps: **Read the listing** (eligibility with quotes from the page, the deadline, everything they ask for, and how to apply), **Get your résumé ready** (a score and line fixes for this listing), **Write it** (drafted short answers and the application email or cover note), **Send it** (from Gmail, or the student's own email app, or a copy kit for an online form) and **Follow up** (a date a week out, then a drafted follow-up). On Pro each step is one button and uses credits (`application`, `review`, `email`). On Free the same steps are a guide the student works through by hand, with templates. Progress is kept in the browser (`fieldwork-assist` in localStorage). Search results and Local Scout cards have **Add to Applications** / **Apply with Internium**, which lead here. Lab cards keep the professor flow: learn about the lab, email the professor, follow up.
 
 **Fill out their form for me** (Pro, 30 credits) in step 4 reads exactly what the application form asks and drafts an answer for every field plus a cover letter (downloadable as a Word file), then lists how to submit. Greenhouse links (`boards.greenhouse.io/<board>/jobs/<id>` and `job-boards.greenhouse.io/...`) use Greenhouse's public Job Board API, so the fields, required marks and dropdown options are exact. Lever, Ashby and other forms are read from the page with Tavily, or from text the student pastes when the form is behind a login. Dropdown answers must match an option exactly. Work authorization, sponsorship, identity and demographic questions, salary, signatures and consent are never answered for the student: they're marked "Only you". Code: `lib/forms.mjs`, `public/js/docx.js`.
 
@@ -95,17 +95,17 @@ Every card on the Applications board opens a workspace with five steps: **Read t
 
 The workspace shows one step at a time: a sticky bar of five numbered dots, each finished step folded into a one-line summary, and a **Next** button at the end of each step.
 
-Fieldwork never submits an employer's online form for the student: Greenhouse, Lever and Ashby all require the employer's own API key to submit, so Fieldwork prepares the answers and opens the form. The "how to apply" email address and form link are only kept when they appear word for word on the listing page.
+Internium never submits an employer's online form for the student: Greenhouse, Lever and Ashby all require the employer's own API key to submit, so Internium prepares the answers and opens the form. The "how to apply" email address and form link are only kept when they appear word for word on the listing page.
 
 ### Send from Gmail (optional)
 
-With `GOOGLE_CLIENT_ID` set, every email editor gets **Connect Gmail and send**. It uses Google's token flow in the browser with the single `gmail.send` scope: Fieldwork can send mail the student wrote and clicked Send on, but cannot read the inbox. The token lives in the tab's memory for up to an hour and never reaches the server. Each browser is capped at 25 sends a day, and the student can attach a résumé PDF.
+With `GOOGLE_CLIENT_ID` set, every email editor gets **Connect Gmail and send**. It uses Google's token flow in the browser with the single `gmail.send` scope: Internium can send mail the student wrote and clicked Send on, but cannot read the inbox. The token lives in the tab's memory for up to an hour and never reaches the server. Each browser is capped at 25 sends a day, and the student can attach a résumé PDF.
 
 Setup in Google Cloud (the same project as Google sign-in is fine):
 
 1. **APIs & Services → Library**: enable the **Gmail API**.
 2. **OAuth consent screen → Data access**: add the scope `https://www.googleapis.com/auth/gmail.send`.
-3. **Credentials**: open the Web client (or create one) and add your site under **Authorized JavaScript origins**, e.g. `https://fieldwork-iv9b.onrender.com` (no path).
+3. **Credentials**: open the Web client (or create one) and add your site under **Authorized JavaScript origins**, e.g. `https://internium.app` (no path).
 4. Put the client ID in Render as `GOOGLE_CLIENT_ID`.
 
 `gmail.send` is a *sensitive* scope (not restricted), so it needs Google's app verification before the public can use it, but no paid security assessment. Until it's verified, keep the consent screen in **Testing** and add up to 100 test users' emails; everyone else still has the Open in Gmail and Outlook buttons.
@@ -155,7 +155,7 @@ Pro students get a team of AI tools (`lib/tools.mjs`, routes in `lib/pro-routes.
 
 Search results carry a match grade: Platinum when every search word is in the title, Gold when every word matches somewhere, Silver for a partial match (`lib/match.mjs`).
 
-The application builder only shows a deadline when its quote appears word for word on the page, and drops quotes it can't find. Lab emails are only shown when the address appears verbatim on an academic page. Fieldwork never sends email; drafts open in the student's own Gmail or Outlook.
+The application builder only shows a deadline when its quote appears word for word on the page, and drops quotes it can't find. Lab emails are only shown when the address appears verbatim on an academic page. Internium never sends email; drafts open in the student's own Gmail or Outlook.
 
 Access (`lib/pro.mjs`): Pro preview codes (`PRO_PREVIEW_CODES`) work now; once accounts are on, an active Stripe subscription unlocks Pro. Pro is **1,000 AI credits a month** (500 for preview codes). Each tool spends credits in line with what it costs (about one cent of AI per credit): Scout 90, application 25, review 20, briefing 15, email 10, interview 5, letter 5, coach message 2, import 1. So the most any Pro student can cost is about $10 of AI a month. Subscribers spend credits through `consume_ai_credits()` in the database (`supabase/004_credits.sql`); failed runs are refunded by the server with `refund_ai_credits()`. Inputs are validated before credits are spent. `AI_DAILY_BUDGET_USD` (default 25) pauses all AI calls for the rest of the UTC day once reached. Each call's cost is logged to the server log.
 
@@ -172,17 +172,17 @@ Run `supabase/001_accounts.sql` through `012_profile_photo.sql` in order (or `fi
 
 ### Stripe setup (automatic)
 
-You don't create anything in Stripe by hand. On every start the server (`lib/stripe-setup.mjs`) makes sure the Stripe account has everything Fieldwork needs, and creates what's missing:
+You don't create anything in Stripe by hand. On every start the server (`lib/stripe-setup.mjs`) makes sure the Stripe account has everything Internium needs, and creates what's missing:
 
-- the product **Fieldwork Pro** (found again by its metadata `fieldwork_plan=pro`)
+- the product **Internium Pro** (found again by its metadata `fieldwork_plan=pro`)
 - two prices, found by lookup key: `fieldwork_pro_month_1900` (**$19 every month**) and `fieldwork_pro_season_5900` (**$59 every 4 months**). If you change an amount in `PLANS`, a new price is made and takes over the lookup key.
 - a webhook endpoint at `<SITE_URL or Render's address>/api/stripe/webhook`. Stripe shows its signing secret only once, so the server keeps it in `public.stripe_webhooks` (only the server's secret key can read it).
-- Fieldwork's own Customer Portal settings (cancel at period end, switch between the two prices, card, invoices). Portal sessions use these by id; the account's **default** portal settings are never changed.
+- Internium's own Customer Portal settings (cancel at period end, switch between the two prices, card, invoices). Portal sessions use these by id; the account's **default** portal settings are never changed.
 - Stripe Tax: used at checkout if it's switched on in Stripe (Settings → Tax).
 
 The Render log says what it found, e.g. `Stripe ready (test mode): monthly and season prices, portal bpc_…, tax off, webhook https://…/api/stripe/webhook (new)`.
 
-**Sharing one Stripe account with another site (Readily).** Everything above is found by Fieldwork's own metadata and lookup keys, so the two sites never touch each other's products, prices, webhook or portal. Every webhook endpoint gets every event in the account, so Fieldwork saves only subscriptions on its own prices (or tagged `app=fieldwork`), and answers 200 to the rest. Readily does the same with Fieldwork's. Checkout pages and receipts show the account's public business name; if you want them to say Fieldwork, add a second account under the same login (Stripe dashboard → account menu → New account) and use its key here.
+**Sharing one Stripe account with another site (Readily).** Everything above is found by Internium's own metadata and lookup keys, so the two sites never touch each other's products, prices, webhook or portal. Every webhook endpoint gets every event in the account, so Internium saves only subscriptions on its own prices (or tagged `app=fieldwork`), and answers 200 to the rest. Readily does the same with Internium's. Checkout pages and receipts show the account's public business name; if you want them to say Internium, add a second account under the same login (Stripe dashboard → account menu → New account) and use its key here.
 
 What you do:
 
@@ -196,7 +196,7 @@ A restricted key (`rk_…`) works too, with write access to Products, Prices, Cu
 
 ## Phone app (`mobile/`)
 
-The Android app (iPhone next) is the same Fieldwork pages in a [Capacitor](https://capacitorjs.com) shell. App ID `com.arakhshq.internships` is neutral, so the brand name can change later; the app's display name is in `mobile/capacitor.config.json` and `android/app/src/main/res/values/strings.xml`.
+The Android app (iPhone next) is the same Internium pages in a [Capacitor](https://capacitorjs.com) shell. App ID `com.arakhshq.internships` is neutral, so the brand name can change later; the app's display name is in `mobile/capacitor.config.json` and `android/app/src/main/res/values/strings.xml`.
 
 - **Building.** `mobile/scripts/build-web.mjs` copies `public/` into `mobile/www` and adds three things:
   - `app-config.js`: the server address and the sign-in return address
@@ -257,7 +257,7 @@ The daily, concurrency and request-rate circuit breakers are **per server instan
 - `public/js/`: ES modules — `main` (routing), `store` (local + synced data), `discover` (sentence search and results), `cards`, `saved` (compare), `applications` (drag-and-drop board), `profile` (profile and sign-in), `ui` (helpers)
 - `public/vendor/`, `public/fonts/`: self-hosted Supabase client (v2.119.0) and fonts (Cormorant Garamond, Jost; SIL Open Font License)
 - `supabase/001_accounts.sql` … `006_schools.sql`: database tables, security rules and functions
-- `public/schools.html`, `public/js/campus.js`: Fieldwork for Schools page and the in-app Campus view
+- `public/schools.html`, `public/js/campus.js`: Internium for Schools page and the in-app Campus view
 - `test/`: behavior and API tests
 - `render.yaml`: Render deployment blueprint
 - `.github/workflows/test.yml`: GitHub CI

@@ -1,4 +1,4 @@
--- Fieldwork: Pro subscriptions (Paddle) and AI usage limits.
+-- Internium: Pro subscriptions (Paddle) and AI usage limits.
 -- Run after 001_accounts.sql: Supabase → SQL Editor → New query → paste → Run.
 -- Safe to re-run.
 

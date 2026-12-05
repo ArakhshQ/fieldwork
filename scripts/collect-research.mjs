@@ -17,7 +17,7 @@ const arg = (name, fallback) => {
 const OUT = arg('--out', fileURLToPath(new URL('../data/research.json', import.meta.url)));
 const REPORT = OUT.replace(/\.json$/, '-report.json');
 const DAYS = Number(arg('--days', 120));
-const UA = 'FieldworkResearchCollector/1.0 (+https://github.com/ArakhshQ/fieldwork)';
+const UA = 'InterniumResearchCollector/1.0 (+https://github.com/ArakhshQ/fieldwork)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- Shared helpers -----------------------------------------------------------

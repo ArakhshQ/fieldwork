@@ -1,5 +1,5 @@
 // The application workspace: everything for one application, in five steps.
-// With Pro, Fieldwork does each step (reads the listing, tailors the résumé, writes the
+// With Pro, Internium does each step (reads the listing, tailors the résumé, writes the
 // answers and the email, sends it from Gmail and drafts the follow-up). On Free, the same
 // steps are a guide the student works through by hand. Nothing is sent without a click.
 import { inApp } from './platform.js';
@@ -376,7 +376,7 @@ function stepRead(a, s) {
   date.addEventListener('change', () => updateApplication(a.id, { deadline: date.value }));
   dl.append(date);
   body.push(dl, howToApply(a, s));
-  if (!isPro() && aiAvailable()) body.push(withPro('Fieldwork opens the listing, checks whether you qualify, finds the deadline and every document they want, and puts it all here in about a minute.'));
+  if (!isPro() && aiAvailable()) body.push(withPro('Internium opens the listing, checks whether you qualify, finds the deadline and every document they want, and puts it all here in about a minute.'));
   return { lead: 'Find out if you qualify, when it’s due, what they want and how to send it.', body };
 }
 
@@ -459,7 +459,7 @@ function howToApply(a, s) {
   facts.append(el('dt', 'Application form'), linkDd, el('dt', 'Email'), mailDd);
   box.append(facts);
   if (ap.quote) box.append(el('blockquote', ap.quote));
-  if (!safeLink(a.url)) box.append(manualInput(a, 'listing', 'Add the listing link so Fieldwork can look', 'https://…'));
+  if (!safeLink(a.url)) box.append(manualInput(a, 'listing', 'Add the listing link so Internium can look', 'https://…'));
   if (s.linksChecked && s.linksChecked !== 'busy' && safeLink(a.url)) {
     const again = btn('Look again', 'refresh', 'link-button');
     again.addEventListener('click', () => lookForLinks(a));
@@ -506,7 +506,7 @@ function stepResume(a, s) {
   t.rows = 12;
   t.maxLength = 6000;
   t.value = resume;
-  t.placeholder = 'Paste the text of your résumé. Fieldwork reads this to tailor it and to write for you.';
+  t.placeholder = 'Paste the text of your résumé. Internium reads this to tailor it and to write for you.';
   const save = btn('Save text', 'check', 'button small');
   save.addEventListener('click', () => {
     setResume(t.value);
@@ -528,7 +528,7 @@ function stepResume(a, s) {
     });
     line.append(edit);
     textBox.append(line);
-  } else textBox.append(el('p', 'Add the text of your résumé too. Fieldwork reads it to tailor your résumé and write in your voice.', 'fine'));
+  } else textBox.append(el('p', 'Add the text of your résumé too. Internium reads it to tailor your résumé and write in your voice.', 'fine'));
   textBox.append(editor);
   body.push(textBox);
 
@@ -585,8 +585,8 @@ function stepResume(a, s) {
     el('h3', isPro() ? 'Or do it yourself' : 'What to do', 'ws-sub'),
     guide(['Move the experience closest to this role to the top.', 'Use a few of the listing’s own words where they’re true for you.', 'Start each line with what you did and a number if you have one.', 'Keep it to one page and save it as a PDF with your name in the file name.']),
   );
-  if (!isPro() && aiAvailable()) body.push(withPro('Fieldwork scores your résumé against this listing and rewrites the lines that matter most. One click puts each change into your résumé.'));
-  return { lead: 'Your résumé file and the text Fieldwork reads, tailored to this listing.', body };
+  if (!isPro() && aiAvailable()) body.push(withPro('Internium scores your résumé against this listing and rewrites the lines that matter most. One click puts each change into your résumé.'));
+  return { lead: 'Your résumé file and the text Internium reads, tailored to this listing.', body };
 }
 
 // ---- Step 3: write --------------------------------------------------------------------------
@@ -659,7 +659,7 @@ function stepWrite(a, s) {
     guide(['Answer each question the listing asks, in your own voice.', 'In the email or cover note: which role, why this place in one specific line, and two things you’ve done that fit.', 'Keep it under 200 words. Say your résumé is attached.']),
     tmpl,
   );
-  if (!isPro() && aiAvailable()) body.push(withPro('Fieldwork drafts every short answer and the email from your real profile and résumé. Nothing made up: gaps are left in [brackets] for you.'));
+  if (!isPro() && aiAvailable()) body.push(withPro('Internium drafts every short answer and the email from your real profile and résumé. Nothing made up: gaps are left in [brackets] for you.'));
   return { lead: 'Answers and the email or cover note that goes with your application.', body };
 }
 
@@ -676,7 +676,7 @@ function markSubmitted(a, sent = {}) {
   celebrate();
   openStep = 4;
   rerender();
-  toast('Applied. Fieldwork will remind you to follow up in a week.');
+  toast('Applied. Internium will remind you to follow up in a week.');
 }
 
 function stepSend(a, s) {
@@ -723,7 +723,7 @@ function stepSend(a, s) {
       const linkInput = Object.assign(el('input'), { type: 'url', value: s.apply?.url || a.url || '', placeholder: 'https://…' });
       formLink.append(linkInput);
       body.push(
-        el('p', 'Fieldwork reads exactly what their form asks, then drafts an answer for every field and a cover letter. You check it, then submit it yourself.', ''),
+        el('p', 'Internium reads exactly what their form asks, then drafts an answer for every field and a cover letter. You check it, then submit it yourself.', ''),
         formLink,
         aiButton('Fill out their form for me', 'form', async () => {
           const text = pasted.value.trim();
@@ -745,7 +745,7 @@ function stepSend(a, s) {
         }),
         pasteBox,
       );
-      if (!isPro()) body.push(withPro('Fieldwork reads every field on their form, drafts each answer and a cover letter you can download, and tells you exactly how to submit.'));
+      if (!isPro()) body.push(withPro('Internium reads every field on their form, drafts each answer and a cover letter you can download, and tells you exactly how to submit.'));
       body.push(el('h3', isPro() ? 'Or do it yourself' : 'What to do', 'ws-sub'));
     }
     if (safeLink(form)) {
@@ -763,7 +763,7 @@ function stepSend(a, s) {
     const done = btn('I submitted it', 'check', 'button foil');
     done.addEventListener('click', () => markSubmitted(a, { via: 'form' }));
     body.push(done);
-    return { lead: 'Fill in their form with what you’ve prepared, then tell Fieldwork it’s in.', body };
+    return { lead: 'Fill in their form with what you’ve prepared, then tell Internium it’s in.', body };
   }
   return { lead: '', body };
 }
@@ -880,7 +880,7 @@ function filledForm(a, s) {
 function stepFollow(a, s) {
   const body = [];
   if (!s.submittedAt && !['Applied', 'Interview', 'Offer'].includes(a.status)) {
-    body.push(el('p', 'After you apply, Fieldwork sets a date a week out and reminds you on Home.', 'fine'));
+    body.push(el('p', 'After you apply, Internium sets a date a week out and reminds you on Home.', 'fine'));
     return { lead: 'A short, polite follow-up after a week often gets the reply.', body };
   }
   if (s.repliedAt) {

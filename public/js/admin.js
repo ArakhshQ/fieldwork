@@ -48,9 +48,9 @@ async function start() {
   token = s?.session?.access_token || '';
   client.auth.onAuthStateChange((_e, session) => (token = session?.access_token || token));
   if (!token) {
-    const a = el('a', 'Open Fieldwork and sign in', 'button');
+    const a = el('a', 'Open Internium and sign in', 'button');
     a.href = '/';
-    return message('Sign in first', 'Sign in to Fieldwork with your owner account, then come back to this page.', a);
+    return message('Sign in first', 'Sign in to Internium with your owner account, then come back to this page.', a);
   }
   try {
     me = await api('me');
@@ -179,7 +179,7 @@ function renderRequests(body) {
     draft.type = 'button';
     draft.addEventListener('click', () => contractEditor(null, fromInquiry(i)));
     const reply = el('a', 'Reply by email', 'button small ghost');
-    reply.href = `mailto:${i.email}?subject=${encodeURIComponent(`Fieldwork for ${i.school}`)}`;
+    reply.href = `mailto:${i.email}?subject=${encodeURIComponent(`Internium for ${i.school}`)}`;
     actions.append(draft, reply);
     card.append(notes, actions);
     cards.append(card);
@@ -433,8 +433,8 @@ function sendDialog(c) {
     toast('Link copied.');
   });
   const mail = el('a', 'Email it', 'button ghost');
-  const text = `Hello ${c.contact_name || ''},\n\nHere is the Fieldwork for Schools agreement for ${c.school_name}. You can read it and sign online at this private link:\n\n${link}\n\nOnce it’s signed, we’ll set up your school and send your access code.\n\nBest,\n${me.provider || 'Fieldwork'}`;
-  mail.href = `mailto:${c.contact_email || ''}?subject=${encodeURIComponent(`Fieldwork agreement for ${c.school_name}`)}&body=${encodeURIComponent(text)}`;
+  const text = `Hello ${c.contact_name || ''},\n\nHere is the Internium for Schools agreement for ${c.school_name}. You can read it and sign online at this private link:\n\n${link}\n\nOnce it’s signed, we’ll set up your school and send your access code.\n\nBest,\n${me.provider || 'Internium'}`;
+  mail.href = `mailto:${c.contact_email || ''}?subject=${encodeURIComponent(`Internium agreement for ${c.school_name}`)}&body=${encodeURIComponent(text)}`;
   actions.append(copy, mail);
   body.append(input, actions);
 }
@@ -488,8 +488,8 @@ function codeDialog(name, code, staffEmail) {
     toast('Code copied.');
   });
   const mail = el('a', 'Email the staff admin', 'button ghost');
-  const text = `Hello,\n\n${name} is now set up on Fieldwork.\n\nFor your students: sign in at ${location.origin} with your school email, then enter this access code when asked: ${code}\n\nFor you: sign in with ${staffEmail} to open Campus office, where you'll find your dashboard, campus board, local employers, and the list of faculty and staff. You can see or change the access code there too.\n\nBest,\n${me.provider || 'Fieldwork'}`;
-  mail.href = `mailto:${staffEmail || ''}?subject=${encodeURIComponent(`Your Fieldwork access code for ${name}`)}&body=${encodeURIComponent(text)}`;
+  const text = `Hello,\n\n${name} is now set up on Internium.\n\nFor your students: sign in at ${location.origin} with your school email, then enter this access code when asked: ${code}\n\nFor you: sign in with ${staffEmail} to open Campus office, where you'll find your dashboard, campus board, local employers, and the list of faculty and staff. You can see or change the access code there too.\n\nBest,\n${me.provider || 'Internium'}`;
+  mail.href = `mailto:${staffEmail || ''}?subject=${encodeURIComponent(`Your Internium access code for ${name}`)}&body=${encodeURIComponent(text)}`;
   actions.append(copy, mail);
   body.append(box, actions);
 }

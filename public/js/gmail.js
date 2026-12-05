@@ -1,7 +1,7 @@
 // Send email from the student's own Gmail, only when they press Send.
 // Google gives the browser a short-lived token for one scope, gmail.send, which can send
 // mail but cannot read the inbox. The token stays in this tab's memory: it is never sent
-// to Fieldwork's server or saved, and it expires within an hour.
+// to Internium's server or saved, and it expires within an hour.
 let clientId = '';
 let token = '';
 let expiresAt = 0;
@@ -44,7 +44,7 @@ function requestToken() {
       callback: (r) => {
         if (r.error || !r.access_token) return reject(new Error('Gmail wasn’t connected. You can still open the email in Gmail and send it there.'));
         if (!window.google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE))
-          return reject(new Error('Fieldwork needs permission to send email for you. Tick the box on Google’s screen and try again.'));
+          return reject(new Error('Internium needs permission to send email for you. Tick the box on Google’s screen and try again.'));
         token = r.access_token;
         expiresAt = Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000;
         resolve(token);
@@ -146,7 +146,7 @@ export function buildMessage({ to, subject, body, attachment }) {
 
 /** Send one email. Asks Google for permission first if needed. */
 export async function sendGmail(message) {
-  if (sendsLeftToday() <= 0) throw new Error(`You’ve sent ${DAILY_CAP} emails from Fieldwork today. That’s the daily limit, to keep your Gmail account safe. Send more tomorrow, or open the email in Gmail.`);
+  if (sendsLeftToday() <= 0) throw new Error(`You’ve sent ${DAILY_CAP} emails from Internium today. That’s the daily limit, to keep your Gmail account safe. Send more tomorrow, or open the email in Gmail.`);
   const raw = buildMessage(message);
   for (let attempt = 0; attempt < 2; attempt++) {
     await connectGmail();

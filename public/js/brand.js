@@ -1,4 +1,4 @@
-// The Fieldwork mark: an open door with light coming through, for the opportunities a
+// The Internium mark: an open door with light coming through, for the opportunities a
 // student opens. The door swings a little wider when you change page and when something
 // good happens (a reply, an offer). Static markup only; still for reduced-motion users.
 import { reducedMotion } from './ui.js';

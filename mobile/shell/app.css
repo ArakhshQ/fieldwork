@@ -1,4 +1,4 @@
-/* Fieldwork app shell: only in the Android/iPhone build (added by scripts/build-web.mjs). */
+/* Internium app shell: only in the Android/iPhone build (added by scripts/build-web.mjs). */
 :root {
   --app-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --app-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));

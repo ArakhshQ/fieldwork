@@ -1,4 +1,4 @@
--- Fieldwork: Pro becomes a monthly allowance of AI credits.
+-- Internium: Pro becomes a monthly allowance of AI credits.
 -- Run after 003_tools.sql (SQL Editor → New query → paste → Run). Safe to re-run.
 -- Credit costs and the allowance match CREDIT_COST and CREDITS.pro in lib/pro.mjs.
 -- Credits spent are stored in public.ai_usage as the row with action = 'credits'.
