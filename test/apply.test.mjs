@@ -134,7 +134,7 @@ test('drafted answers: options must match, sensitive questions and files are lef
   let seen;
   const ai = createAi({ apiKey: 'k', fetchImpl: async (u, init) => ((seen = JSON.parse(init.body)), json({ content: [{ type: 'text', text: JSON.stringify(reply) }], usage: { input_tokens: 3000, output_tokens: 900 } })) });
   const r = await fillForm(ai, { fields, listing: { title: 'Research Intern' }, profile: { name: 'Sam' }, resume: 'Imaging', today: '2026-11-30' });
-  assert.equal(seen.model, 'claude-sonnet-5-5');
+  assert.equal(seen.model, 'claude-opus-5-5');
   const by = Object.fromEntries(r.fields.map((f) => [f.label, f]));
   assert.equal(by['First Name'].answer, 'Sam');
   assert.equal(by['Resume/CV'].answer, '');
