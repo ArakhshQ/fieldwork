@@ -123,7 +123,7 @@ test('accounts config exposes only publishable values when configured', async (t
   });
   const res = await fetch(base + '/api/config');
   const text = await res.text();
-  assert.deepEqual(JSON.parse(text).accounts, { url: 'https://abcd.supabase.co', key: 'sb_publishable_test', google: true });
+  assert.deepEqual(JSON.parse(text).accounts, { url: 'https://abcd.supabase.co', key: 'sb_publishable_test', google: true, email: true });
   assert(!text.includes('sb_secret_never'));
   assert.match(res.headers.get('content-security-policy'), /connect-src 'self' https:\/\/abcd\.supabase\.co;/);
 });

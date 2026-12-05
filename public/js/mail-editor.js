@@ -86,9 +86,10 @@ export function mailEditor({ to = '', subject, body, toPlaceholder = 'Their emai
       go.disabled = true;
       go.classList.add('is-busy');
       try {
-        await sendGmail({ ...m, attachment: attached || undefined });
+        const sent = await sendGmail({ ...m, attachment: attached || undefined });
         toast(`Sent to ${m.to}.`);
-        onSent({ ...m, via: 'gmail' });
+        // The thread lets Internium spot a reply later (only if the student turns that on).
+        onSent({ ...m, via: 'gmail', threadId: sent?.threadId || '' });
       } catch (e) {
         toast(e.message);
       } finally {

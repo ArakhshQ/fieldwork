@@ -147,6 +147,19 @@
           Search is unavailable right now. Your saved items and applications still work.
         </div>
 
+        <div class="search-modes" aria-label="Two ways to search">
+          <button type="button" class="search-mode" data-mode="find">
+            <span class="search-mode-tag">Instant · nationwide</span>
+            <strong>Find internships and research</strong>
+            <span id="find-mode-text">Searches Internium’s collection of internships, research programs and funded labs across the US in seconds. Filter by pay, season, year and remote. Best for well-known programs with set deadlines.</span>
+          </button>
+          <button type="button" class="search-mode scout" data-mode="scout">
+            <span class="search-mode-tag">Live · near you · 1–2 minutes</span>
+            <strong>Local Scout</strong>
+            <span>Internium’s AI searches the websites of hospitals, labs, companies and city offices around your city right now, opens every posting to check it’s still open, and finds places worth emailing. Best for local jobs that never reach the big lists.</span>
+          </button>
+        </div>
+
         <div id="discover-scout"></div>
 
         <section class="results" aria-labelledby="result-title">
@@ -235,6 +248,7 @@
             <p>Open any card to work through it step by step: read the listing, get your résumé ready, write it, send it, follow up.</p>
             <div class="page-actions">
               <button type="button" class="button" id="add-application">Add an application</button>
+              <button type="button" class="button ghost" id="check-replies" hidden>Check Gmail for replies</button>
               <button type="button" class="button ghost" id="export-data">Export my data</button>
             </div>
           </div>
@@ -351,6 +365,7 @@
             <strong id="account-title">You’re not signed in</strong>
             <small id="account-detail">Sign in to keep your profile, saved items and applications on every device.</small>
           </div>
+          <button type="button" class="button ghost" id="account-password" hidden>Change password</button>
           <button type="button" class="button ghost" id="account-action">Sign in</button>
         </section>
         <form id="profile-form" class="profile-form">
@@ -421,7 +436,7 @@
           <p>This removes your Internium account and everything in it: profile, photo, saved items, applications and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
           <button type="button" class="button ghost danger" id="delete-account">Delete account</button>
         </section>
-        <p class="legal-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Subscriptions</a></p>
+        <p class="legal-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Subscriptions</a><a href="mailto:support@internium.app">Contact support</a></p>
       </section>
     </main>
 

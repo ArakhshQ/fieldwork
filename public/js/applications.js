@@ -2,7 +2,9 @@
 import { $, el, externalLink, toast, daysUntil, openDialog, closeDialog, safeLink, shortDate, celebrate, downloadCalendar, applicationEvent } from './ui.js';
 import { getState, STAGES, updateApplication, removeApplication, track, exportData, getOutreach, markReplied } from './store.js';
 import { draftFollowUp, hasOutreach } from './pro.js';
-import { nextStepLabel, workspaceHref } from './workspace.js';
+import { nextStepLabel, workspaceHref, getAssist, seedAssist } from './workspace.js';
+import { isPro } from './pro.js';
+import { gmailAvailable, checkReplies } from './gmail.js';
 import { icon } from './icons.js';
 
 let dragId = null;
@@ -189,40 +191,164 @@ export function renderBoard() {
   }
 }
 
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Add an application: pick from what you saved (one tap each), or add something you found
+ * elsewhere (a title is enough; with Pro, Apply with AI looks the listing up by itself).
+ */
 function addApplicationDialog() {
-  const body = openDialog('Add an application', ['For anything you found outside Internium.']);
-  const form = el('form', null, 'stack');
-  const titleLabel = el('label', 'Title');
-  const title = el('input');
-  title.required = true;
-  title.maxLength = 200;
-  title.placeholder = 'e.g. Summer research, Smith Lab';
-  titleLabel.append(title);
-  const urlLabel = el('label', 'Link (optional)');
-  const url = el('input');
-  url.type = 'url';
-  url.placeholder = 'https://';
-  urlLabel.append(url);
-  const submit = el('button', 'Add to Applications', 'button');
-  form.append(titleLabel, urlLabel, submit);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (url.value && !safeLink(url.value)) {
-      url.setCustomValidity('Use a link that starts with http:// or https://');
-      url.reportValidity();
-      return;
+  const body = openDialog('Add an application', []);
+  const tabs = el('div', null, 'segmented add-tabs');
+  tabs.setAttribute('role', 'tablist');
+  const panel = el('div', null, 'add-panel');
+  const show = (which) => {
+    for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === which));
+    panel.replaceChildren(which === 'saved' ? savedPanel() : otherPanel());
+    panel.querySelector('input')?.focus();
+  };
+  const fresh = () => {
+    const tracked = new Set(getState().applications.map((a) => a.id));
+    return getState().saved.filter((s) => !tracked.has(s.id));
+  };
+  for (const [key, label] of [
+    ['saved', `From your saved list (${fresh().length})`],
+    ['other', 'Something else'],
+  ]) {
+    const b = el('button', label, 'seg');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.dataset.tab = key;
+    b.addEventListener('click', () => show(key));
+    tabs.append(b);
+  }
+
+  function savedPanel() {
+    const box = el('div', null, 'add-saved');
+    const items = fresh();
+    if (!items.length) {
+      box.append(el('p', getState().saved.length ? 'Everything you saved is already in Applications.' : 'You haven’t saved anything yet. Save opportunities from Discover or Local Scout, and they show up here.', 'fine'));
+      const other = el('button', 'Add something you found elsewhere', 'button small ghost');
+      other.type = 'button';
+      other.addEventListener('click', () => show('other'));
+      box.append(other);
+      return box;
     }
-    const result = track({ id: crypto.randomUUID(), title: title.value.trim(), url: url.value });
-    closeDialog();
-    toast(result === 'full' ? 'Applications is full. Remove an old one first.' : 'Added to Applications.');
-  });
-  url.addEventListener('input', () => url.setCustomValidity(''));
-  body.append(form);
-  title.focus();
+    const filter = Object.assign(el('input'), { type: 'search', placeholder: 'Filter your saved list', autocomplete: 'off' });
+    filter.setAttribute('aria-label', 'Filter your saved list');
+    if (items.length > 6) box.append(filter);
+    const list = el('ul', null, 'add-list');
+    const rows = items.map((s) => {
+      const li = el('li', null, 'add-row');
+      const text = el('div', null, 'add-row-text');
+      text.append(el('strong', s.title), el('small', [s.organization || s.org || '', hostOf(s.url)].filter(Boolean).join(' · ')));
+      const add = el('button', null, 'button small');
+      add.type = 'button';
+      add.append(icon('plus'), el('span', 'Add'));
+      add.addEventListener('click', () => {
+        const r = track({ id: s.id, title: s.title, url: s.url });
+        if (r === 'full') return toast('Applications is full. Remove an old one first.');
+        const open = el('a', 'Open', 'button small ghost');
+        open.href = workspaceHref(s.id);
+        open.addEventListener('click', () => closeDialog());
+        add.replaceWith(el('span', 'Added', 'added-tag'), open);
+        li.classList.add('added');
+      });
+      li.append(text, add);
+      li.dataset.q = `${s.title} ${s.organization || ''} ${s.url}`.toLowerCase();
+      return li;
+    });
+    list.append(...rows);
+    filter.addEventListener('input', () => {
+      const q = filter.value.trim().toLowerCase();
+      for (const li of rows) li.hidden = !!q && !li.dataset.q.includes(q);
+    });
+    box.append(list);
+    return box;
+  }
+
+  function otherPanel() {
+    const form = el('form', null, 'stack');
+    const titleLabel = el('label', 'What is it?');
+    const title = el('input');
+    title.required = true;
+    title.maxLength = 200;
+    title.placeholder = 'e.g. Summer research, Smith Lab at Duke';
+    titleLabel.append(title);
+    const urlLabel = el('label', 'Link to the listing (optional)');
+    const url = el('input');
+    url.type = 'url';
+    url.placeholder = 'https://';
+    urlLabel.append(url);
+    const note = el('p', isPro() ? 'No link? Apply with AI looks the listing up from its name.' : 'Add the link if you have it, so Internium can read the listing.', 'fine');
+    const submit = el('button', 'Add and open it', 'button');
+    form.append(titleLabel, urlLabel, note, submit);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (url.value && !safeLink(url.value)) {
+        url.setCustomValidity('Use a link that starts with http:// or https://');
+        url.reportValidity();
+        return;
+      }
+      const id = crypto.randomUUID();
+      const result = track({ id, title: title.value.trim(), url: url.value });
+      closeDialog();
+      if (result === 'full') return toast('Applications is full. Remove an old one first.');
+      location.hash = workspaceHref(id);
+    });
+    url.addEventListener('input', () => url.setCustomValidity(''));
+    return form;
+  }
+
+  body.append(tabs, panel);
+  show(fresh().length ? 'saved' : 'other');
+}
+
+/** Applications sent from Gmail through Internium that haven't had a reply yet. */
+function waitingOnReply() {
+  return getState()
+    .applications.filter((a) => ['Applied', 'Preparing'].includes(a.status))
+    .map((a) => ({ a, s: getAssist(a.id) }))
+    .filter(({ s }) => s.threadId && !s.repliedAt)
+    .map(({ a, s }) => ({ id: a.id, threadId: s.threadId, sentAt: s.submittedAt }));
+}
+
+async function checkGmailReplies(button) {
+  const items = waitingOnReply();
+  if (!items.length) return toast('Nothing to check yet. Replies are checked for emails sent from Internium.');
+  button.disabled = true;
+  try {
+    const found = await checkReplies(items);
+    for (const r of found) {
+      seedAssist(r.id, { repliedAt: r.repliedAt });
+      const a = getState().applications.find((x) => x.id === r.id);
+      if (a) updateApplication(a.id, { notes: `${a.notes ? a.notes + ' ' : ''}Replied ${shortDate(r.repliedAt)}.`.slice(0, 1000) });
+    }
+    if (found.length) {
+      celebrate();
+      toast(`${found.length} repl${found.length === 1 ? 'y' : 'ies'}! Open ${found.length === 1 ? 'it' : 'them'} in Gmail and answer within a day or two.`);
+    } else toast(`No replies yet on ${items.length} application${items.length === 1 ? '' : 's'}. Follow-ups are on your Home page when it’s time.`);
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 export function initApplications() {
   $('add-application').addEventListener('click', addApplicationDialog);
+  const replies = $('check-replies');
+  replies.addEventListener('click', () => checkGmailReplies(replies));
+  const paintReplies = () => (replies.hidden = !gmailAvailable() || !waitingOnReply().length);
+  window.addEventListener('fieldwork:config', paintReplies);
+  window.addEventListener('hashchange', paintReplies);
+  paintReplies();
   $('export-data').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: 'application/json' });
     const href = URL.createObjectURL(blob);
