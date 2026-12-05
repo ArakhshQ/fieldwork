@@ -25,12 +25,12 @@ The product was called **Fieldwork** until 5 December 2026, when it was renamed 
 
 ## Stack and conventions
 
-- **Server.** Node 22+ `server.mjs` (`createApp`) with plain `http`, no framework, and modules in `lib/`. Supabase handles auth (Google sign-in), Postgres with row-level security and security-definer RPCs. AI is the Claude API; search is Tavily.
+- **Server.** Node 22+ `server.mjs` (`createApp`) with plain `http`, no framework, and modules in `lib/`. Supabase handles auth (Google sign-in, and email + password with 6-digit codes for confirming and resetting), Postgres with row-level security and security-definer RPCs. AI is the Claude API; search is Tavily.
 - **Front end.** Vanilla ES modules in `public/js/` (no build step, no framework), hash routing in `main.js`, state in `store.js` (local, plus Supabase sync when signed in).
 - **CSP.** The CSP blocks inline `style` attributes and inline scripts. Set styles with `el.style.setProperty(...)` (CSSOM) or classes, never `style="..."`. Fonts and the Supabase client are self-hosted.
-- **Tests.** `npm run check` (syntax) and `npm test` (Node's built-in runner; 123 tests, all passing on `main`). Add tests for every server route and for anything involving money, accounts or security. Mock all outside calls with an injected `fetchImpl`.
-- **Database changes.** New numbered files go in `supabase/` (latest: `012_profile_photo.sql`). They must be safe to re-run (`if not exists`, `do $$ ... $$` guards). The owner runs them in the Supabase SQL Editor, so list them in the PR.
-- **AI credits.** Cost per action is in `CREDIT_COST`: scout 90, form 30, application 25, review 20, briefing 15, email 10, interview 5, letter 5, chat 2, import 1. Pro gets 1,000 a month; preview codes get 500.
+- **Tests.** `npm run check` (syntax) and `npm test` (Node's built-in runner; 142 tests after PRs #24–#29). Add tests for every server route and for anything involving money, accounts or security. Mock all outside calls with an injected `fetchImpl`.
+- **Database changes.** New numbered files go in `supabase/` (latest: `013_voice_and_cities.sql`). They must be safe to re-run (`if not exists`, `do $$ ... $$` guards). The owner runs them in the Supabase SQL Editor, so list them in the PR.
+- **AI credits.** Cost per action is in `CREDIT_COST`: scout 90, scout_city 45 (each extra city), form 30, application 25, review 20, briefing 15, email 10, interview 5, letter 5, chat 2, import 1, voice 1. Keep `public.ai_credit_cost` (latest in 013) in step: an action missing there costs 0 and is refused. Pro gets 1,000 a month; preview codes get 500.
 
 ## Payments (Stripe)
 
@@ -74,8 +74,10 @@ The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell
 - account deletion
 - the Android app shell
 
+**Open PRs from 5 December 2026 (merge in this order):** #24 rename to Internium, #25 support@ contact links, #26 email accounts (password sign-up, 6-digit codes, reset, goodbye email via Brevo API), #27 voice search + Pro multi-city Local Scout (+ `013`), #28 Apply with AI (one Start runs the whole application; builder from your list; Add from saved; Gmail reply checks), #29 Discover's two search modes + Opus for Pro form answers, ranking and intro emails.
+
 **Owner's to-do, in dashboards:**
-- Run the SQL files up to 012.
+- Run the SQL files up to 013.
 - Add the app redirect URL in Supabase.
 - Check Render for `Stripe ready (test mode)`.
 - Test checkout with card 4242.
@@ -83,7 +85,7 @@ The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell
 
 **Next, roughly in order:**
 1. **Domain and email (in progress).** Internium / `internium.app` is bought. The owner is following a step-by-step guide: Render custom domain, `SITE_URL`, Cloudflare Email Routing for `info@`, and SMTP for Supabase (Cloudflare Email Sending needs Workers Paid; Brevo is the free alternative). After that:
-   - email sign-in (Supabase SMTP needs a domain; in the app, switch email links to 6-digit codes)
+   - email accounts are built (#26): Supabase templates must contain `{{ .Token }}`; Brevo SMTP for Supabase and `BREVO_API_KEY` in Render
    - the Google Play listing
    - marketing
 2. **Pilot tools.** An in-app feedback button, step-by-step usage tracking on the admin page (no outside analytics), and invite codes.
