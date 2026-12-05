@@ -1,4 +1,4 @@
--- Fieldwork: the free daily Local Scout search, counted in the database.
+-- Internium: the free daily Local Scout search, counted in the database.
 -- Run after 004_credits.sql (SQL Editor → New query → paste → Run). Safe to re-run.
 --
 -- Free students get one Local Scout search a day, and all free searches together

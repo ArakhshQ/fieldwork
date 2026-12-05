@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from '../server.mjs';
+import { createApp, canonicalRedirect } from '../server.mjs';
 async function serve(t, options) {
   const app = createApp(options);
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
@@ -136,4 +136,19 @@ test('a malformed Supabase URL disables accounts instead of loosening the CSP', 
   assert.match(res.headers.get('content-security-policy'), /connect-src 'self';/);
   assert.match(res.headers.get('permissions-policy'), /microphone=\(self\)/);
   assert.match(res.headers.get('permissions-policy'), /camera=\(\)/);
+});
+
+test('pages on www or the old Render address move to SITE_URL; API calls and other hosts stay', () => {
+  const site = 'https://internium.app';
+  const req = (host, url = '/', method = 'GET') => ({ method, url, headers: { host } });
+  assert.equal(canonicalRedirect(site, req('www.internium.app', '/pricing?x=1')), 'https://internium.app/pricing?x=1');
+  assert.equal(canonicalRedirect(site, req('fieldwork-iv9b.onrender.com', '/#plans')), 'https://internium.app/#plans');
+  assert.equal(canonicalRedirect(site, req('fieldwork-iv9b.onrender.com', '/privacy', 'HEAD')), 'https://internium.app/privacy');
+  assert.equal(canonicalRedirect(site, req('internium.app')), '', 'already there');
+  assert.equal(canonicalRedirect(site, req('fieldwork-iv9b.onrender.com', '/api/stripe/webhook', 'POST')), '', 'webhooks are never redirected');
+  assert.equal(canonicalRedirect(site, req('fieldwork-iv9b.onrender.com', '/api/config')), '', 'the phone app keeps working');
+  assert.equal(canonicalRedirect(site, req('fieldwork-iv9b.onrender.com', '/health')), '', 'Render health check');
+  assert.equal(canonicalRedirect(site, req('localhost:3000')), '', 'local development');
+  assert.equal(canonicalRedirect('', req('www.internium.app')), '', 'off until SITE_URL is set');
+  assert.equal(canonicalRedirect('http://internium.app', req('www.internium.app')), '', 'https only');
 });

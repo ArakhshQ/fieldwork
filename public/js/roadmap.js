@@ -123,7 +123,7 @@ function roadmapView(r) {
   cal.addEventListener('click', () => {
     downloadCalendar(
       states.filter((x) => !x.st.complete && x.step.due >= today()).map(({ step }) => ({ id: `roadmap-${step.id}`, date: step.due, title: step.title, details: step.detail })),
-      'fieldwork-roadmap.ics',
+      'internium-roadmap.ics',
     );
     toast('Calendar file downloaded. Open it to add every step, with a reminder the day before.');
   });
@@ -145,7 +145,7 @@ function roadmapView(r) {
     section.append(list);
     wrap.append(section);
   }
-  wrap.append(el('p', 'Steps tick themselves off as you email, apply and search in Fieldwork. Anything you did elsewhere, tick by hand.', 'fine rm-note'));
+  wrap.append(el('p', 'Steps tick themselves off as you email, apply and search in Internium. Anything you did elsewhere, tick by hand.', 'fine rm-note'));
   return wrap;
 }
 

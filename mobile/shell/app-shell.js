@@ -1,6 +1,6 @@
-// Fieldwork app shell. scripts/build-web.mjs puts this in front of the web app's own scripts in
+// Internium app shell. scripts/build-web.mjs puts this in front of the web app's own scripts in
 // the Android/iPhone build, so the same pages run inside the app with five differences:
-//   1. API calls go to the Fieldwork server (the pages are bundled in the app, not served by it).
+//   1. API calls go to the Internium server (the pages are bundled in the app, not served by it).
 //   2. The app sells nothing: checkout, preview codes and prices are switched off (store rules;
 //      Pro bought on the website still works after signing in).
 //   3. Google sign-in happens in the phone's browser and comes back through the app's own address.
@@ -56,7 +56,7 @@
     try {
       const blob = await blobPromise;
       const type = (blob.type || '').split(';')[0];
-      let file = String(name || 'fieldwork').replace(/[^\w .-]+/g, '').trim() || 'fieldwork';
+      let file = String(name || 'internium').replace(/[^\w .-]+/g, '').trim() || 'internium';
       if (!/\.[a-z0-9]{2,5}$/i.test(file) && EXT[type]) file += EXT[type];
       const { uri } = await P.Filesystem.writeFile({ path: `shared/${Date.now()}-${file}`, data: await toBase64(blob), directory: 'CACHE', recursive: true });
       await P.Share.share({ title: file, files: [uri] });

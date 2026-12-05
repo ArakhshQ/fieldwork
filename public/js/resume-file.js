@@ -1,6 +1,6 @@
 // The student's own résumé file (PDF or Word), kept in this browser's IndexedDB.
 // It is attached to emails sent from Gmail and offered in every application. It never
-// goes to Fieldwork's server unless the student asks Pro to read it into text.
+// goes to Internium's server unless the student asks Pro to read it into text.
 import { el, toast } from './ui.js';
 import { icon } from './icons.js';
 
@@ -78,7 +78,7 @@ export function resumeFileCard({ onSaved } = {}) {
     if (!f) return;
     try {
       const saved = await saveResumeFile(f);
-      toast(`Saved ${saved.name}. It’s attached to emails you send from Fieldwork.`);
+      toast(`Saved ${saved.name}. It’s attached to emails you send from Internium.`);
       onSaved?.(saved, f);
     } catch (e) {
       toast(e.message);
@@ -98,7 +98,7 @@ export function resumeFileCard({ onSaved } = {}) {
       card.classList.remove('has');
       card.replaceChildren(input, el('div', null, 'rf-icon'), el('div', null, 'rf-text'), pick('Upload your résumé (PDF)', 'button small'));
       card.children[1].append(icon('file'));
-      card.children[2].append(el('strong', 'No résumé file yet'), el('span', 'Add your PDF once. Fieldwork attaches it for you.', 'fine'));
+      card.children[2].append(el('strong', 'No résumé file yet'), el('span', 'Add your PDF once. Internium attaches it for you.', 'fine'));
       return;
     }
     card.classList.add('has');

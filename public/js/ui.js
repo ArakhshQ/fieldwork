@@ -265,9 +265,9 @@ function fold(line) {
  * Download an .ics file of all-day events with a reminder at 9am the day before.
  * @param events [{ date: 'YYYY-MM-DD', title, details, id }]
  */
-export function downloadCalendar(events, filename = 'fieldwork-dates.ics') {
+export function downloadCalendar(events, filename = 'internium-dates.ics') {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fieldwork//Deadlines//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Internium//Deadlines//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   for (const e of events) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date || '')) continue;
     const next = new Date(`${e.date}T12:00:00Z`);

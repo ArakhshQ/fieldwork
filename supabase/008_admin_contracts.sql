@@ -1,4 +1,4 @@
--- Fieldwork for Schools: school access codes, contracts and the owner's admin page.
+-- Internium for Schools: school access codes, contracts and the owner's admin page.
 -- Run after 007_custom_plans.sql (SQL Editor → New query → paste → Run). Safe to re-run.
 --
 -- - Every school gets an access code. Students join only when they sign in with

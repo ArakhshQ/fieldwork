@@ -115,7 +115,7 @@ export function renderHome() {
   const week = upcoming.filter((u) => u.d <= 7).length;
   $('home-summary').textContent = applications.length
     ? `You’re tracking ${applications.length} application${applications.length === 1 ? '' : 's'}${week ? `, with ${week} date${week === 1 ? '' : 's'} this week` : ''}.`
-    : 'Let’s find you an internship. Tell Local Scout what you want and where, then let Fieldwork do the applying with you.';
+    : 'Let’s find you an internship. Tell Local Scout what you want and where, then let Internium do the applying with you.';
 
   // Profile readiness
   const pct = readiness();

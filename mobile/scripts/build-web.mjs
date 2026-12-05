@@ -1,5 +1,5 @@
 // Builds mobile/www, the pages bundled inside the Android/iPhone app, from ../public.
-// The app shows the same Fieldwork as the website, plus mobile/shell (see app-shell.js),
+// The app shows the same Internium as the website, plus mobile/shell (see app-shell.js),
 // and calls the API on FIELDWORK_SITE (default: the live site).
 //
 //   node scripts/build-web.mjs            (then: npx cap sync)
@@ -14,7 +14,7 @@ const pub = path.resolve(mobile, '../public');
 const out = path.join(mobile, 'www');
 
 const capConfig = JSON.parse(await readFile(path.join(mobile, 'capacitor.config.json'), 'utf8'));
-const site = String(process.env.FIELDWORK_SITE || 'https://fieldwork-iv9b.onrender.com').replace(/\/+$/, '');
+const site = String(process.env.FIELDWORK_SITE || 'https://internium.app').replace(/\/+$/, '');
 if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(site)) throw new Error(`FIELDWORK_SITE must be an https address, got ${site}`);
 
 // Only what the app itself shows. Policy pages, pricing and the admin open on the website.

@@ -1,17 +1,19 @@
-# AGENTS.md: working on Fieldwork
+# AGENTS.md: working on Internium
 
 Read this before doing anything. It is the handoff from the earlier build sessions (December 2026), so a new agent (Codex, Claude Code or another) can continue without the chat history. `README.md` has setup detail; where the two disagree, this file and the code are newer. The README's "Files" and "Student workspace v2" sections are partly out of date.
 
-## What Fieldwork is
+## What Internium is
 
-Fieldwork helps students find **internships and research positions** and get applications done.
+Internium helps students find **internships and research positions** and get applications done.
 - **Live search.** Searches run on the public web when the student submits (Tavily). There's no fixed dataset, and every result shows its source evidence.
 - **Applications workspace.** One step at a time, from "how to apply" to "submit and follow up". Saving an opportunity to applications starts it.
 - **Pro (AI Studio).** The AI drafts the materials and reads the real application form. It fills in answers and files for the student to submit, and drafts and sends emails (Gmail on the web).
 - **Local Scout.** Finds labs and employers near the student.
 - **Schools.** A plan for universities: campus view, contracts and an admin page.
 
-Live at https://fieldwork-iv9b.onrender.com, repo `ArakhshQ/fieldwork`, hosted on Render. A new name and domain are still to be chosen. Don't hard-code "Fieldwork" anywhere new if a variable or config will do.
+The product was called **Fieldwork** until 5 December 2026, when it was renamed **Internium** (domain `internium.app`, bought on Cloudflare; DNS is on Cloudflare). Hosted on Render (`fieldwork-iv9b.onrender.com`); once `SITE_URL=https://internium.app` is set, page loads on `www.` or the onrender address redirect there (`canonicalRedirect` in `server.mjs`; `/api/` and `/health` never redirect). Repo `ArakhshQ/fieldwork`.
+
+**Internal names stay `fieldwork` on purpose:** localStorage keys, `window.FieldworkApp`, `fieldwork:*` events, the IndexedDB name, the env var `FIELDWORK_SITE`, the Stripe metadata `app=fieldwork` / `fieldwork_plan` and lookup keys `fieldwork_pro_*`, and the repo and data-branch URLs. Renaming them would log students out of saved data, or break Stripe and its separation from Readily. Only user-facing text says Internium.
 
 ## The owner and how to work with them
 
@@ -36,9 +38,9 @@ Live at https://fieldwork-iv9b.onrender.com, repo `ArakhshQ/fieldwork`, hosted o
 - **Plans.** Pro costs $19 a month (`fieldwork_pro_month_1900`) or $59 every 4 months (`fieldwork_pro_season_5900`). The pricing page is `/pricing`.
 - **Automatic setup.** Only `STRIPE_SECRET_KEY` is needed. On every start the server finds or creates the product, prices (by lookup key), webhook and its own Customer Portal configuration. The webhook's secret is kept in `public.stripe_webhooks` (011).
 - **Shared account.** The Stripe account is shared with another site of the owner's, **Readily**. So:
-  - match only Fieldwork's own metadata and lookup keys
+  - match only Internium's own metadata and lookup keys
   - never change the account's default portal configuration
-  - the webhook saves only subscriptions on Fieldwork's prices or tagged `app=fieldwork`, and answers 200 to all others
+  - the webhook saves only subscriptions on Internium's prices or tagged `app=fieldwork`, and answers 200 to all others
 - **Test mode.** Only `STRIPE_TEST_EMAILS` (or `ADMIN_EMAILS`) can check out, so a test card can't unlock real AI credits.
 - **Invoices.** `STRIPE_SMALL_BUSINESS=on` adds the German § 19 UStG line (the Stripe account belongs to a German sole trader).
 - **Deleting an account** (`lib/account.mjs`) stops live Stripe subscriptions first. If that fails, nothing is deleted. Then it deletes the Supabase user, and all tables cascade.
@@ -80,7 +82,7 @@ The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell
 - Install the debug APK.
 
 **Next, roughly in order:**
-1. **Name and domain.** Pick a new name and a cheap available domain. This unblocks:
+1. **Domain and email (in progress).** Internium / `internium.app` is bought. The owner is following a step-by-step guide: Render custom domain, `SITE_URL`, Cloudflare Email Routing for `info@`, and SMTP for Supabase (Cloudflare Email Sending needs Workers Paid; Brevo is the free alternative). After that:
    - email sign-in (Supabase SMTP needs a domain; in the app, switch email links to 6-digit codes)
    - the Google Play listing
    - marketing
@@ -88,7 +90,7 @@ The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell
 3. **January pilot (proposed, not yet confirmed by the owner).** 15–25 students who are applying, Pro free, 3 weeks. Ask the "very disappointed" question and about price. Android pilot students double as the 12 testers × 14 days Google Play requires of new personal accounts.
 4. **Google Play.** A $25 account, then generate the upload key (deliver it so the owner pastes it into GitHub secrets, never into chat), closed test, then production.
 5. **iPhone.** Apple Developer ($99/yr), an iOS build on GitHub's macOS runners with an App Store Connect API key, Sign in with Apple, TestFlight.
-6. **Later.** Deadline reminder notifications (Firebase / APNs) and sharing a job post into Fieldwork from other apps.
+6. **Later.** Deadline reminder notifications (Firebase / APNs) and sharing a job post into Internium from other apps.
 
 ## Ground rules from the product brief
 

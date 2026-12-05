@@ -7,7 +7,7 @@ const ENV = {
   SUPABASE_URL: 'https://db.test',
   SUPABASE_PUBLISHABLE_KEY: 'pub',
   SUPABASE_SECRET_KEY: 'secret',
-  ADMIN_EMAILS: 'Owner@Fieldwork.app',
+  ADMIN_EMAILS: 'Owner@Internium.app',
   CONTRACT_GOVERNING_LAW: 'New Hampshire',
 };
 
@@ -24,7 +24,7 @@ function fakeDb() {
     calls.push([init.method || 'GET', u.pathname + u.search, init.headers]);
     if (u.pathname === '/auth/v1/user') {
       const t = init.headers.Authorization.slice(7);
-      return t === 'owner' ? json({ id: 'u-owner', email: 'owner@fieldwork.app' }) : t === 'student' ? json({ id: 'u-1', email: 'sam@state.edu' }) : json({}, 401);
+      return t === 'owner' ? json({ id: 'u-owner', email: 'owner@internium.app' }) : t === 'student' ? json({ id: 'u-1', email: 'sam@state.edu' }) : json({}, 401);
     }
     assert.equal(init.headers.Authorization, 'Bearer secret', 'admin changes always use the server key');
     if (u.pathname === '/rest/v1/school_inquiries') {

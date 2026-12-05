@@ -1,4 +1,4 @@
--- Fieldwork for Schools: school plans, the campus board, the staff dashboard and
+-- Internium for Schools: school plans, the campus board, the staff dashboard and
 -- the local employer view.
 -- Run after 005_free_scout.sql (SQL Editor → New query → paste → Run). Safe to re-run.
 --

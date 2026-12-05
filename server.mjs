@@ -53,6 +53,27 @@ const equal = (a, b) => {
 /** Where the phone app's pages run: Android (Capacitor, https scheme) and iPhone. */
 export const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost']);
 
+/**
+ * Where a page request should move to so the site has one public address, or '' to stay.
+ * Only GET/HEAD page loads on `www.<SITE_URL host>` or a `*.onrender.com` host move; API calls
+ * (the phone app, Stripe's webhook) and every other host are left alone.
+ */
+export function canonicalRedirect(siteUrl, req) {
+  let site;
+  try {
+    site = new URL(String(siteUrl || '').trim());
+  } catch {
+    return '';
+  }
+  if (site.protocol !== 'https:') return '';
+  if (req.method !== 'GET' && req.method !== 'HEAD') return '';
+  const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+  const path = String(req.url || '/');
+  if (!host || host === site.hostname || path.startsWith('/api/') || path === '/health') return '';
+  if (host !== `www.${site.hostname}` && !host.endsWith('.onrender.com')) return '';
+  return `${site.origin}${path.startsWith('/') ? path : '/'}`;
+}
+
 export function supabaseOrigin(value) {
   try {
     const u = new URL(value);
@@ -262,6 +283,13 @@ export function createApp({
 
     if (req.method === 'GET' && url.pathname === '/health')
       return send(200, { status: 'ok', searchConfigured: !!env.TAVILY_API_KEY });
+
+    // One public address: pages opened on www or the old Render address move to SITE_URL.
+    const canonical = canonicalRedirect(env.SITE_URL, req);
+    if (canonical) {
+      res.writeHead(301, { Location: canonical, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
 
     if (req.method === 'GET' && (url.pathname === '/api/internships' || url.pathname === '/api/research')) {
       // Free catalog searches: no provider calls, so only a light per-address limit.
@@ -579,7 +607,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const host = hostArg >= 0 ? process.argv[hostArg + 1] : '0.0.0.0';
   const app = createApp();
   app.listen(port, host, () => {
-    console.log('Fieldwork server ready');
+    console.log('Internium server ready');
     // Warm the catalogs so the first visitor doesn't wait for the download.
     fetch(`http://127.0.0.1:${port}/api/config`).catch(() => {});
   });

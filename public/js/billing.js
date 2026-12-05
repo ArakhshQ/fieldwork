@@ -73,7 +73,7 @@ export async function startCheckout(plan) {
     }
     toast(data.error || 'Checkout didn’t open. Try again in a minute.');
   } catch {
-    toast('Couldn’t reach Fieldwork. Check your connection and try again.');
+    toast('Couldn’t reach Internium. Check your connection and try again.');
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -94,7 +94,7 @@ export async function openBilling() {
     if (res.ok && data.url) return location.assign(data.url);
     toast(data.error || 'Billing didn’t open. Try again in a minute.');
   } catch {
-    toast('Couldn’t reach Fieldwork. Check your connection and try again.');
+    toast('Couldn’t reach Internium. Check your connection and try again.');
   } finally {
     btn.disabled = false;
   }

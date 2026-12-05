@@ -1,4 +1,4 @@
--- Fieldwork: experience roadmaps for students, and group messages ("nudges")
+-- Internium: experience roadmaps for students, and group messages ("nudges")
 -- from school offices. Run after 008_admin_contracts.sql. Safe to re-run.
 --
 -- Roadmaps: each student's semester-by-semester plan, synced across devices.

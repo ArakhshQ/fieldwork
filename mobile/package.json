@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Fieldwork for Android and iPhone: the web app in a Capacitor shell.",
+  "description": "Internium for Android and iPhone: the web app in a Capacitor shell.",
   "engines": {
     "node": ">=24"
   },

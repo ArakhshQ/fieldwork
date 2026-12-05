@@ -1,4 +1,4 @@
--- Fieldwork: an optional profile photo.
+-- Internium: an optional profile photo.
 -- Run after 011_stripe_setup.sql: Supabase → SQL Editor → New query → paste → Run. Safe to re-run.
 -- The browser shrinks the photo to a 256 × 256 JPEG (about 15–40 KB) before saving it, so it's
 -- kept as a data URL on the profile row; the check below refuses anything else or anything large.

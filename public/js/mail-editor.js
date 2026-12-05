@@ -1,4 +1,4 @@
-// One email editor for every draft in Fieldwork: edit, then send from Gmail (when it's
+// One email editor for every draft in Internium: edit, then send from Gmail (when it's
 // switched on) or open it in Gmail or Outlook. Nothing is ever sent without a click.
 import { el, toast } from './ui.js';
 import { getResumeFile } from './resume-file.js';
@@ -71,7 +71,7 @@ export function mailEditor({ to = '', subject, body, toPlaceholder = 'Their emai
     const go = el('button', null, 'button foil');
     go.type = 'button';
     go.append(el('span', gmailConnected() ? 'Send from my Gmail' : 'Connect Gmail and send'));
-    const note = el('p', `Sends from your own Gmail. Fieldwork can send email for you but can’t read your inbox. ${sendsLeftToday()} sends left today.`, 'fine');
+    const note = el('p', `Sends from your own Gmail. Internium can send email for you but can’t read your inbox. ${sendsLeftToday()} sends left today.`, 'fine');
     go.addEventListener('click', async () => {
       const m = read();
       if (!validEmail(m.to)) {

@@ -1,4 +1,4 @@
--- Fieldwork for Schools: custom plans and extra AI credit bundles.
+-- Internium for Schools: custom plans and extra AI credit bundles.
 -- Run after 006_schools.sql (SQL Editor → New query → paste → Run). Safe to re-run.
 
 -- Custom plans sit alongside pilot, department and campus.

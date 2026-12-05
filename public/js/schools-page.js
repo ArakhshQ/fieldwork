@@ -10,7 +10,7 @@ fetch('/api/config')
     if (!email) return;
     const p = $('sch-email');
     const a = document.createElement('a');
-    a.href = `mailto:${email}?subject=${encodeURIComponent('Fieldwork pilot')}`;
+    a.href = `mailto:${email}?subject=${encodeURIComponent('Internium pilot')}`;
     a.textContent = email;
     p.append('Or email us at ', a, '.');
     p.hidden = false;

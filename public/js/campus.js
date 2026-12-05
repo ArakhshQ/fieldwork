@@ -1,4 +1,4 @@
-// Campus: the school side of Fieldwork, shown when a student's school has a plan.
+// Campus: the school side of Internium, shown when a student's school has a plan.
 // Students: the campus board. Faculty: the board and their own posts.
 // Staff: an anonymous outcomes dashboard, the board, local employers and people.
 import { $, el, toast, openDialog, closeDialog, shortDate, daysUntil, safeLink } from './ui.js';
@@ -86,9 +86,9 @@ export function showCampus(sub = '') {
     const box = el('div', null, 'campus-empty card-surface');
     box.append(
       el('h1', 'Campus'),
-      el('p', getState().user ? 'Your school doesn’t have a Fieldwork plan yet. When it does, students get Pro through the school and offices can post openings here.' : 'Sign in with your school email to see your campus board, if your school has a Fieldwork plan.'),
+      el('p', getState().user ? 'Your school doesn’t have an Internium plan yet. When it does, students get Pro through the school and offices can post openings here.' : 'Sign in with your school email to see your campus board, if your school has an Internium plan.'),
     );
-    const a = el('a', 'Fieldwork for Schools', 'button ghost');
+    const a = el('a', 'Internium for Schools', 'button ghost');
     a.href = '/schools';
     box.append(a);
     root.replaceChildren(box);
@@ -480,7 +480,7 @@ function weeklyChart(weeks) {
     const k = pick.value;
     const label = metrics.find(([m]) => m === k)[1];
     if (!weeks.length) {
-      plot.replaceChildren(el('p', 'Activity shows up here once students start using Fieldwork.', 'fine'));
+      plot.replaceChildren(el('p', 'Activity shows up here once students start using Internium.', 'fine'));
       table.replaceChildren();
       return;
     }
@@ -611,7 +611,7 @@ async function renderEmployers(body) {
   exp.type = 'button';
   exp.append(icon('download'), el('span', 'Export CSV'));
   exp.addEventListener('click', () =>
-    downloadCsv(`fieldwork-employers-${new Date().toISOString().slice(0, 10)}.csv`, [
+    downloadCsv(`internium-employers-${new Date().toISOString().slice(0, 10)}.csv`, [
       ['Employer', 'City', 'State', 'Students who found it', 'Saved', 'Applied'],
       ...rows.map((r) => [r.employer, r.city, r.state, r.found ?? 'under 3', r.saved ?? 'under 3', r.applied ?? 'under 3']),
     ]),
@@ -760,7 +760,7 @@ function downloadCsv(name, rows) {
 function exportDashboard(d) {
   const t = d.totals || {};
   const rows = [
-    ['Fieldwork outcomes', d.school?.name, `since ${d.since}`],
+    ['Internium outcomes', d.school?.name, `since ${d.since}`],
     [],
     ['Measure', 'Value'],
     ['Students who joined', d.people?.students],
@@ -781,7 +781,7 @@ function exportDashboard(d) {
     rows.push([], [title, 'Students', 'Active', 'Emails', 'Replies', 'Applications', 'Interviews', 'Offers']);
     for (const r of list || []) rows.push([r.name, r.students, r.active, r.emails, r.replies, r.applied, r.interviews, r.offers]);
   }
-  downloadCsv(`fieldwork-outcomes-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  downloadCsv(`internium-outcomes-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   toast('Downloaded. It opens in Excel, Numbers or Google Sheets.');
 }
 
@@ -825,7 +825,7 @@ export function inviteBox() {
   if (!inv) return null;
   const box = el('section', null, 'school-invite');
   const h = el('h2');
-  h.append(icon('campus'), el('span', `${inv.name} gives its students Fieldwork Pro`));
+  h.append(icon('campus'), el('span', `${inv.name} gives its students Internium Pro`));
   box.append(h);
   if (inv.full) {
     box.append(el('p', `All of ${inv.name}’s places are taken right now. Ask your career center about more seats.`, 'fine'));
@@ -913,7 +913,7 @@ async function renderMessages(body) {
   } catch (err) {
     return failed(body, err);
   }
-  const intro = el('p', 'Write to a group of your students, for example juniors in Biology who haven’t applied anywhere yet. It appears on their Fieldwork home page. You see how many it reached and read, never who. Groups must have at least 5 students.', 'campus-lead');
+  const intro = el('p', 'Write to a group of your students, for example juniors in Biology who haven’t applied anywhere yet. It appears on their Internium home page. You see how many it reached and read, never who. Groups must have at least 5 students.', 'campus-lead');
   const audience = { years: [], majors: [], condition: 'all' };
   const form = el('form', null, 'campus-compose');
   form.noValidate = true;

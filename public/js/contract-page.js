@@ -38,7 +38,7 @@ async function load() {
 
 function render(c) {
   const head = el('header', null, 'ct-head');
-  head.append(el('p', 'Fieldwork for Schools', 'ct-kicker'), el('h1', `Agreement with ${c.schoolName}`));
+  head.append(el('p', 'Internium for Schools', 'ct-kicker'), el('h1', `Agreement with ${c.schoolName}`));
   head.append(
     el(
       'p',
@@ -73,9 +73,9 @@ function render(c) {
 
   const terms = [
     section(
-      '1. What Fieldwork provides',
+      '1. What Internium provides',
       para(
-        `${c.provider === 'Fieldwork' ? 'Fieldwork' : `${c.provider} (“Fieldwork”)`} gives every eligible student at ${c.schoolName} (“the School”) Fieldwork Pro for the term, up to the number of students above. A student is eligible when they sign in with an email address at one of the School’s domains and enter the School’s access code. The School’s staff get the outcomes dashboard, the campus board, the local employer view and the faculty and staff list. Faculty and staff accounts don’t count toward the student limit.`,
+        `${c.provider === 'Internium' ? 'Internium' : `${c.provider} (“Internium”)`} gives every eligible student at ${c.schoolName} (“the School”) Internium Pro for the term, up to the number of students above. A student is eligible when they sign in with an email address at one of the School’s domains and enter the School’s access code. The School’s staff get the outcomes dashboard, the campus board, the local employer view and the faculty and staff list. Faculty and staff accounts don’t count toward the student limit.`,
       ),
     ),
     section(
@@ -95,25 +95,25 @@ function render(c) {
     section(
       '4. Student privacy',
       para(
-        'Fieldwork uses student information only to provide Fieldwork to that student. It never sells student information and shows no advertising. School staff see only anonymous totals: any major or class year with fewer than 5 students is folded together or left out, and employers that fewer than 3 students found are not shown. Staff never see a student’s name, email address, résumé, emails, notes or applications. Students can delete their account and data at any time. Within 60 days after the term ends, Fieldwork deletes the School’s dashboard records if the School asks. Fieldwork will review and, where reasonable, sign the School’s own student-data agreement.',
+        'Internium uses student information only to provide Internium to that student. It never sells student information and shows no advertising. School staff see only anonymous totals: any major or class year with fewer than 5 students is folded together or left out, and employers that fewer than 3 students found are not shown. Staff never see a student’s name, email address, résumé, emails, notes or applications. Students can delete their account and data at any time. Within 60 days after the term ends, Internium deletes the School’s dashboard records if the School asks. Internium will review and, where reasonable, sign the School’s own student-data agreement.',
       ),
     ),
     section(
       '5. The School’s part',
       para(
-        'The School shares its access code only with eligible students, tells Fieldwork promptly if the code is shared more widely (it can be changed at any time), and makes sure that openings posted on its campus board are real and accurate.',
+        'The School shares its access code only with eligible students, tells Internium promptly if the code is shared more widely (it can be changed at any time), and makes sure that openings posted on its campus board are real and accurate.',
       ),
     ),
     section(
       '6. Ending the agreement',
       para(
-        'The agreement does not renew automatically. Either party may end it if the other seriously breaks it and doesn’t fix the problem within 30 days of written notice. If Fieldwork stops providing the service before the term ends for any reason other than the School’s breach, it refunds the unused part of any prepaid fee. When the agreement ends, students keep the free version of Fieldwork and their own saved work.',
+        'The agreement does not renew automatically. Either party may end it if the other seriously breaks it and doesn’t fix the problem within 30 days of written notice. If Internium stops providing the service before the term ends for any reason other than the School’s breach, it refunds the unused part of any prepaid fee. When the agreement ends, students keep the free version of Internium and their own saved work.',
       ),
     ),
     section(
       '7. No guarantees about outcomes',
       para(
-        'Fieldwork helps students find and apply for research positions and internships, but it doesn’t guarantee any interview, offer or other result. Listings come from third parties and may change. Apart from what this agreement says, the service is provided as it is.',
+        'Internium helps students find and apply for research positions and internships, but it doesn’t guarantee any interview, offer or other result. Listings come from third parties and may change. Apart from what this agreement says, the service is provided as it is.',
       ),
     ),
     section(
@@ -125,7 +125,7 @@ function render(c) {
     section(
       '9. General',
       para(
-        `This agreement is governed by the laws of ${c.governingLaw || 'the state named by the parties'}. It is the whole agreement between the parties about Fieldwork for Schools, and any change must be in writing and accepted by both. Accepting online, by typing a name below, counts as signing.`,
+        `This agreement is governed by the laws of ${c.governingLaw || 'the state named by the parties'}. It is the whole agreement between the parties about Internium for Schools, and any change must be in writing and accepted by both. Accepting online, by typing a name below, counts as signing.`,
       ),
     ),
   ];
@@ -187,7 +187,7 @@ function render(c) {
       d.append(el('dt', k), el('dd', v));
       dl.append(d);
     }
-    sign.append(dl, el('p', 'Fieldwork will set up your school and send your staff administrator the access code for your students.', 'fine'));
+    sign.append(dl, el('p', 'Internium will set up your school and send your staff administrator the access code for your students.', 'fine'));
   }
 
   root.replaceChildren(head, section('The order', order), ...terms, sign);

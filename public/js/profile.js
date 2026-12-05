@@ -48,7 +48,7 @@ export function renderAccountButton() {
  * The sign-in dialog. Google first when it's switched on (no email needed),
  * then an emailed link. `why` says what signing in is for, e.g. Local Scout.
  */
-export function signInDialog({ title = 'Sign in to Fieldwork', why = '' } = {}) {
+export function signInDialog({ title = 'Sign in to Internium', why = '' } = {}) {
   const { google, accounts } = getState();
   if (!accounts) {
     openDialog('Accounts are coming soon', ['Sign-in isn’t switched on yet. Your work is saved on this device in the meantime.']);

@@ -105,7 +105,7 @@ test('the For Schools page is served', async (t) => {
   const { base } = await start(t);
   const res = await fetch(base + '/schools');
   assert.equal(res.status, 200);
-  assert.match(await res.text(), /Fieldwork for Schools/);
+  assert.match(await res.text(), /Internium for Schools/);
 });
 
 test('custom plans cost more than the fixed plan of the same size, and add-ons add up', async () => {

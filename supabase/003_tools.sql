@@ -1,4 +1,4 @@
--- Fieldwork: monthly limits for the AI Studio tools.
+-- Internium: monthly limits for the AI Studio tools.
 -- Run after 002_billing.sql (SQL Editor → New query → paste → Run). Safe to re-run.
 -- Limits match LIMITS.pro in lib/pro.mjs.
 create or replace function public.consume_ai_quota(p_action text)
