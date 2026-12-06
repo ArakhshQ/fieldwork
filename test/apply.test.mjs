@@ -62,7 +62,12 @@ test('Gmail is switched on only with a real client ID, and only then opens the C
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   t.after(() => new Promise((r) => app.close(r)));
   const config = await fetch(`http://127.0.0.1:${app.address().port}/api/config`).then((r) => r.json());
-  assert.deepEqual(config.gmail, { clientId: id });
+  assert.deepEqual(config.gmail, { clientId: id, replies: false }, 'reply checks (a restricted Google scope) stay off by default');
+  const withReplies = createApp({ env: { GOOGLE_CLIENT_ID: id, GMAIL_REPLY_CHECK: 'on' } });
+  await new Promise((r) => withReplies.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => withReplies.close(r)));
+  const on2 = await fetch(`http://127.0.0.1:${withReplies.address().port}/api/config`).then((r) => r.json());
+  assert.equal(on2.gmail.replies, true);
 });
 
 test('Gmail messages: UTF-8 subject, no header injection, optional attachment', () => {

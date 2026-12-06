@@ -478,7 +478,7 @@ export function createApp({
         scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
         voice: ai.enabled,
         naturalVoice: ai.enabled && speech.enabled,
-        gmail: gmailClientId(env) ? { clientId: gmailClientId(env) } : null,
+        gmail: gmailClientId(env) ? { clientId: gmailClientId(env), replies: env.GMAIL_REPLY_CHECK === 'on' } : null,
       });
 
     if (req.method === 'POST' && url.pathname === '/api/search') {

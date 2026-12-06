@@ -9,7 +9,7 @@ import { resumeFileCard } from './resume-file.js';
 import { icon } from './icons.js';
 import { ensurePro, proPost, profilePayload, isPro, aiAvailable, creditCost, writeToProfessor, draftFollowUp } from './pro.js';
 import { mailEditor } from './mail-editor.js';
-import { gmailAvailable, checkReplies } from './gmail.js';
+import { gmailAvailable, gmailRepliesAvailable, checkReplies } from './gmail.js';
 import { downloadDocx } from './docx.js';
 import { applyPanel, planFor } from './apply-ai.js';
 
@@ -935,7 +935,7 @@ function stepFollow(a, s) {
   });
   const row = el('div', null, 'row-actions');
   row.append(replied);
-  if (gmailAvailable() && s.threadId) {
+  if (gmailRepliesAvailable() && s.threadId) {
     // Sent from Gmail through Internium: look in that thread for an answer (asks Google once).
     const look = btn('Check Gmail for a reply', 'refresh', 'button small ghost');
     look.addEventListener('click', async () => {
