@@ -5,6 +5,8 @@ import { opportunityCard } from './cards.js';
 import { isPro, proHeaders } from './pro.js';
 import { createScout, takeScoutHandoff } from './studio.js';
 import { paintCampusStrip } from './campus.js';
+import { voiceButton } from './voice.js';
+import { signInDialog } from './profile.js';
 
 const TYPES = [
   ['all', 'research or internships'],
@@ -586,6 +588,38 @@ export function initDiscover() {
       runSearch();
     });
   $('use-profile').addEventListener('click', fillFromProfile);
+  for (const b of document.querySelectorAll('.search-mode'))
+    b.addEventListener('click', () => {
+      if (b.dataset.mode === 'find') {
+        $('search-form').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+        $('query').focus({ preventScroll: true });
+      } else $('discover-scout').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    });
+  // Say the search: set to research or internships by the sentence's first slot.
+  $('submit').before(
+    voiceButton({
+      mode: () => (prefs.type === 'research' ? 'research' : 'internships'),
+      className: 'sentence-voice',
+      onResult: (v, { run }) => {
+        Object.assign(prefs, blank(), {
+          type: TYPES.some(([t]) => t === v.type) ? v.type : prefs.type,
+          city: v.city || '',
+          state: v.state || '',
+          radius: RADII.includes(v.radius) ? v.radius : 0,
+          season: SEASONS.some(([s]) => s === v.season) ? v.season : '',
+          level: v.level || '',
+          remote: !!v.remote,
+          paid: !!v.paid,
+        });
+        $('query').value = String(v.q || '').slice(0, 240);
+        renderSentence();
+        if (run) runSearch();
+        else $('query').focus();
+      },
+      onNeedSignIn: () =>
+        signInDialog({ title: 'Sign in to search by voice', why: 'Try voice search free with an Internium account: say what you want and where. Pro has unlimited voice search.' }),
+    }),
+  );
   // Local Scout lives on Discover too, between the search and the results.
   const scout = createScout({ layout: 'band' });
   $('discover-scout').append(scout.node);
@@ -643,6 +677,12 @@ export function initDiscover() {
 
 export function setSearchAvailability(c) {
   config = { ...config, ...c };
+  // Say how big the instant search is, so it reads differently from Local Scout.
+  const jobs = config.internships?.size || 0;
+  const programs = (config.research?.programs || 0) + (config.research?.labs || 0);
+  const text = document.getElementById('find-mode-text');
+  if (text && jobs + programs > 0)
+    text.textContent = `Searches ${jobs ? `${jobs.toLocaleString()} internships` : ''}${jobs && programs ? ' and ' : ''}${programs ? `${programs.toLocaleString()} research programs and funded labs` : ''} across the US in seconds${config.searchConfigured ? ', plus a live web search with Pro' : ''}. Filter by pay, season, year and remote. Best for well-known programs with set deadlines.`;
   $('setup').hidden = !!config.searchConfigured || internshipsReady() || researchReady();
   $('access').hidden = !config.accessCodeRequired;
 }

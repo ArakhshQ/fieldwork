@@ -5,9 +5,10 @@ import { inApp } from './platform.js';
 import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication, schoolTrack, schoolEmployer, logActivity } from './store.js';
 import { signInDialog } from './profile.js';
-import { startApplying, workspaceHref } from './workspace.js';
+import { startApplying, workspaceHref, seedAssist } from './workspace.js';
 import { saveResumeFile } from './resume-file.js';
 import { icon } from './icons.js';
+import { voiceButton } from './voice.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
 
 const TOOLS = {
@@ -569,6 +570,7 @@ const loadChecks = () => {
 
 const APP_HANDOFF = 'fieldwork-app-handoff';
 let appLink = null;
+let showBuilderTab = null;
 /** Open the application builder on a listing from somewhere else in the app. */
 export function openApplicationFor(url) {
   try {
@@ -587,60 +589,119 @@ function applicationHandoff() {
     /* storage blocked */
   }
   if (url && appLink) {
+    showBuilderTab?.('other');
     appLink.value = url;
     appLink.focus();
     toast('Listing added. Press “Build my application” when you’re ready.');
   }
 }
 
+const hostOf = (u) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * The builder. From your list: one tap builds it, and Internium finds the listing's link and
+ * form by itself. Something else: a link, the pasted listing, or just its name.
+ */
 function buildApplication() {
   const wrap = el('div', null, 'tool-body stack-col');
   const form = el('div', null, 'tool-form card-surface app-form');
-  const pick = targetSelect('Pick from your saved list');
+  const out = el('div', null, 'tool-result');
+  out.append(emptyResult('checklist', 'Your application plan shows up here', 'Pick something from your list and Internium finds the listing, checks it against your profile, and drafts every answer.'));
+
+  const run = async ({ url = '', title = '', text = '', id = '' }, trigger) => {
+    if (!(await ensurePro('Build an application'))) return;
+    out.replaceChildren(loadingCard(safeLink(url) || text ? 'Reading the listing and preparing everything. This takes up to a minute.' : `Finding “${title.slice(0, 80)}” on the web and reading it. This takes up to a minute.`));
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    await busy(trigger, 'Building…', async () => {
+      try {
+        const res = await proPost('/api/pro/application', { url: safeLink(url) ? url : '', title, text, profile: profilePayload(), resume: getResume() });
+        const link = res.found || url;
+        // Found the link for something already in Applications: keep it there too.
+        if (res.found && id && getState().applications.some((a) => a.id === id && !a.url)) updateApplication(id, { url: res.found });
+        out.replaceChildren(...renderApplication(res.application, link, { id, title }));
+      } catch (e) {
+        out.replaceChildren(errorBox(e.message));
+      }
+    });
+  };
+
+  const tabs = el('div', null, 'segmented builder-tabs');
+  const listBox = el('div', null, 'builder-list');
+  const otherBox = el('div', null, 'builder-other');
+  const show = (which) => {
+    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === which));
+    listBox.hidden = which !== 'list';
+    otherBox.hidden = which !== 'other';
+  };
+  showBuilderTab = show;
+  for (const [key, label] of [
+    ['list', 'From your list'],
+    ['other', 'Something else'],
+  ]) {
+    const b = el('button', label, 'seg');
+    b.type = 'button';
+    b.dataset.tab = key;
+    b.addEventListener('click', () => show(key));
+    tabs.append(b);
+  }
+
+  // Your list: applications first, then saved items. One tap builds.
+  const items = targets();
+  if (!items.length) {
+    listBox.append(el('p', 'Nothing saved yet. Save opportunities from Discover or Local Scout, or use “Something else” for a listing you found yourself.', 'fine'));
+  } else {
+    const filter = input({ type: 'search', placeholder: 'Filter your list' });
+    filter.setAttribute('aria-label', 'Filter your list');
+    const ul = el('ul', null, 'builder-items');
+    const rows = items.map((t) => {
+      const li = el('li', null, 'builder-item');
+      const text = el('div', null, 'builder-item-text');
+      text.append(el('strong', t.title), el('small', t.url ? hostOf(t.url) : 'No link saved: Internium will look it up'));
+      const go = button('Build', 'sparkle', 'button small');
+      go.addEventListener('click', () => run({ url: t.url, title: t.title, id: t.id }, go));
+      li.append(text, go);
+      li.dataset.q = `${t.title} ${t.url}`.toLowerCase();
+      return li;
+    });
+    ul.append(...rows);
+    filter.addEventListener('input', () => {
+      const q = filter.value.trim().toLowerCase();
+      for (const li of rows) li.hidden = !!q && !li.dataset.q.includes(q);
+    });
+    if (items.length > 6) listBox.append(filter);
+    listBox.append(ul);
+  }
+
+  // Something you found outside Internium.
+  const title = input({ placeholder: 'What is it? e.g. Summer research, Smith Lab at Duke', maxLength: 200 });
   const link = input({ type: 'url', placeholder: 'https://… link to the listing' });
   appLink = link;
   const pasteToggle = el('details', null, 'paste-toggle');
   pasteToggle.append(el('summary', 'Or paste the listing text'));
   const pasted = area({ rows: 6, maxLength: 40000, placeholder: 'Copy everything on the listing page and paste it here.' });
   pasteToggle.append(pasted);
-  pick.addEventListener('change', () => {
-    const t = findTarget(pick.value);
-    if (t?.url) link.value = t.url;
-  });
   const go = button('Build my application', 'sparkle', 'button big');
-  const row = el('div', null, 'inline-fields');
-  row.append(field('From your list', pick), field('Or a link', link));
-  form.append(row, pasteToggle, go);
-  const out = el('div', null, 'tool-result');
-  out.append(emptyResult('checklist', 'Your application plan shows up here', 'We read the listing and check it against your profile, then write a first draft of each answer.'));
-
-  go.addEventListener('click', async () => {
+  go.addEventListener('click', () => {
     const text = pasted.value.trim();
     const url = link.value.trim();
-    if (text.length < 200 && !safeLink(url)) return toast('Add a link to the listing, or paste the listing text.');
-    if (!(await ensurePro('Build an application'))) return;
-    const t = findTarget(pick.value);
-    out.replaceChildren(loadingCard('Reading the listing and preparing everything. This takes up to a minute.'));
-    await busy(go, 'Building…', async () => {
-      try {
-        const { application: a } = await proPost('/api/pro/application', {
-          url,
-          title: t?.title || '',
-          text,
-          profile: profilePayload(),
-          resume: getResume(),
-        });
-        out.replaceChildren(...renderApplication(a, url));
-      } catch (e) {
-        out.replaceChildren(errorBox(e.message));
-      }
-    });
+    if (text.length < 200 && !safeLink(url) && title.value.trim().length < 6) return toast('Add a link, paste the listing, or say what it is so Internium can look it up.');
+    run({ url, title: title.value.trim(), text }, go);
   });
+  otherBox.append(field('Link to the listing', link), field('Or its name', title, 'No link? Internium looks it up on the web.'), pasteToggle, go);
+
+  form.append(tabs, listBox, otherBox);
+  show(items.length ? 'list' : 'other');
   wrap.append(form, out);
   return wrap;
 }
 
-function renderApplication(a, url) {
+function renderApplication(a, url, source = {}) {
   const key = url || a.title;
   const checks = loadChecks();
   const nodes = [];
@@ -654,14 +715,27 @@ function renderApplication(a, url) {
   if (a.deadline.date) badges.append(el('span', `Due ${shortDate(a.deadline.date + 'T12:00:00')}${d !== null && d >= 0 ? ` (${d} days)` : ''}`, `due-chip ${d !== null && d <= 14 ? 'hot' : ''}`));
   else badges.append(el('span', a.deadline.text || 'Deadline not stated', 'due-chip'));
   title.append(badges);
-  const add = button('Add to Applications', 'plus', 'button');
+  const add = button('Add to Applications', 'plus', 'button ghost');
   add.addEventListener('click', () => {
-    const id = `ab:${key}`.slice(0, 190);
+    const id = source.id || `ab:${key}`.slice(0, 190);
     const r = track({ id, title: a.title || 'Application', url: safeLink(url) ? url : '' });
     updateApplication(id, { status: 'Preparing', deadline: a.deadline.date || '', notes: a.eligibility.summary.slice(0, 500) });
     toast(r === 'full' ? 'Applications is full.' : r === 'exists' ? 'Updated in Applications.' : 'Added to Applications.');
   });
-  head.append(title, add);
+  // The whole thing, done for them: this reading carries over, so it isn't paid for twice.
+  const auto = button('Apply with AI', 'sparkle', 'button foil');
+  auto.addEventListener('click', () => {
+    const id = source.id || `ab:${key}`.slice(0, 190);
+    const r = track({ id, title: a.title || source.title || 'Application', url: safeLink(url) ? url : '' });
+    if (r === 'full') return toast('Applications is full. Remove an old one first.');
+    seedAssist(id, { read: a, linksChecked: 'yes', apply: { ...(a.apply || {}), method: a.apply?.method === 'unclear' ? '' : a.apply?.method || '' } });
+    const patch = { status: 'Preparing', ...(a.deadline.date ? { deadline: a.deadline.date } : {}) };
+    updateApplication(id, patch);
+    location.hash = workspaceHref(id);
+  });
+  const actions = el('div', null, 'row-actions');
+  actions.append(auto, add);
+  head.append(title, actions);
   nodes.push(head);
 
   const grid = el('div', null, 'app-grid');
@@ -1065,6 +1139,13 @@ const upcomingSeasons = () => {
   return ['Any time', ...list];
 };
 let scoutForm = null;
+const MAX_CITIES = 5;
+/** "Boston, Massachusetts" or "Boston, Massachusetts + 2 more cities". */
+const scoutPlaces = (w) => (Array.isArray(w?.places) && w.places.length ? w.places : [{ city: w?.city, state: w?.state }]).filter((x) => x.city);
+const placeLine = (w) => {
+  const list = scoutPlaces(w);
+  return list.length > 1 ? list.map((x) => x.city).join(', ') : list[0] ? `${list[0].city}, ${list[0].state}` : 'your area';
+};
 const FREE_DAY_KEY = 'fieldwork-free-scout-day';
 const PENDING_KEY = 'fieldwork-scout-pending';
 const todayKey = () => new Date().toISOString().slice(0, 10);
@@ -1197,6 +1278,78 @@ export function createScout({ layout = 'tool' } = {}) {
 
   const go = button('Scout my area', 'target', band ? 'button gold' : 'button big');
   go.type = 'submit';
+
+  // More than one city (Pro): the first is the City/State above, the rest are chips.
+  let extra = [];
+  const placesRow = el('div', null, 'scout-places');
+  const addBox = el('div', null, 'scout-add-city');
+  addBox.hidden = true;
+  const addCity = input({ placeholder: 'Another city', maxLength: 80 });
+  const addState = el('select');
+  fillStateSelect(addState, 'State');
+  const addGo = button('Add', 'plus', 'button small');
+  addGo.type = 'button';
+  const addCancel = el('button', 'Cancel', 'link-button');
+  addCancel.type = 'button';
+  addBox.append(addCity, addState, addGo, addCancel);
+  const addToggle = el('button', null, 'link-button add-city');
+  addToggle.type = 'button';
+  const paintPlaces = () => {
+    placesRow.replaceChildren();
+    if (extra.length) placesRow.append(el('span', 'Also searching', 'scout-places-label'));
+    extra.forEach((pl, i) => {
+      const chip = el('span', `${pl.city}, ${pl.state}`, 'place-chip');
+      const x = el('button', null, 'place-chip-x');
+      x.type = 'button';
+      x.setAttribute('aria-label', `Remove ${pl.city}`);
+      x.append(icon('x'));
+      x.addEventListener('click', () => {
+        extra.splice(i, 1);
+        paintPlaces();
+        paintNote();
+      });
+      chip.append(x);
+      placesRow.append(chip);
+    });
+    addToggle.replaceChildren(icon('plus'), el('span', extra.length ? 'Add another city' : 'Search more than one city'));
+    if (!isPro()) addToggle.append(el('em', 'Pro', 'pro-tag'));
+    addToggle.hidden = extra.length >= MAX_CITIES - 1;
+    placesRow.append(addToggle, addBox);
+  };
+  const commitCity = () => {
+    const c = addCity.value.trim();
+    if (!c || !addState.value) return toast('Add the city and its state.');
+    const dup = [{ city: city.value.trim(), state: state.value }, ...extra].some((x) => x.city.toLowerCase() === c.toLowerCase() && x.state === addState.value);
+    if (!dup) extra.push({ city: c, state: addState.value });
+    addCity.value = '';
+    addBox.hidden = true;
+    paintPlaces();
+    paintNote();
+  };
+  addToggle.addEventListener('click', () => {
+    if (!isPro()) return toast(inApp() ? 'Searching several cities at once is part of Pro.' : 'Searching several cities at once is part of Pro. Free searches cover one city at a time.');
+    addBox.hidden = false;
+    addState.value = state.value;
+    addCity.focus();
+  });
+  addGo.addEventListener('click', commitCity);
+  addCity.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitCity();
+    }
+  });
+  addCancel.addEventListener('click', () => (addBox.hidden = true));
+
+  // Say it instead of typing it.
+  let fillFn = () => {};
+  const voice = voiceButton({
+    mode: 'scout',
+    className: '',
+    onResult: (w, { run }) => fillFn(w, { run }),
+    onNeedSignIn: () =>
+      signInDialog({ title: 'Sign in to search by voice', why: 'Try voice search free with an Internium account: say where and what, and Local Scout does the rest. Pro has unlimited voice search.' }),
+  });
   const note = el('p', '', 'fine scout-note');
   const badge = el('em', '', 'free-badge');
   const paintNote = () => {
@@ -1211,14 +1364,21 @@ export function createScout({ layout = 'tool' } = {}) {
       go.lastChild.textContent = signedIn() ? 'Scout my area' : 'Sign in and scout';
       return;
     }
-    go.lastChild.textContent = 'Scout my area';
-    const cost = creditCost('scout');
+    go.lastChild.textContent = extra.length ? `Scout ${extra.length + 1} cities` : 'Scout my area';
+    const cost = (creditCost('scout') || 0) + extra.length * (creditCost('scout_city') || 0);
     const left = creditsLeft();
-    note.textContent = `Takes 1–2 minutes.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.`;
+    note.textContent = `Takes 1–2 minutes${extra.length ? ' or a little more' : ''}.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.`;
   };
+  const repaint = () => {
+    if (!isPro() && extra.length) extra = [];
+    paintPlaces();
+    paintNote();
+  };
+  window.addEventListener('fieldwork:plan', repaint);
   window.addEventListener('fieldwork:plan', paintNote);
   window.addEventListener('fieldwork:account', paintNote);
   paintNote();
+  paintPlaces();
 
   const switches = el('div', null, 'row-actions');
   switches.append(paid.node, remote.node);
@@ -1228,7 +1388,10 @@ export function createScout({ layout = 'tool' } = {}) {
     const h = el('h2', null, 'scout-band-title');
     h.append(icon('target'), el('span', 'Local Scout'));
     title.append(h, el('p', 'Searches hospitals, labs, local companies, nonprofits and city offices around you — on their own websites — and opens every posting to check it’s still open.', 'scout-band-lead'));
-    head.append(title, badge);
+    voice.querySelector('.voice-button-text').textContent = 'Speak your search';
+    const side = el('div', null, 'scout-band-side');
+    side.append(badge, voice);
+    head.append(title, side);
     const row = el('div', null, 'scout-band-row');
     row.append(field('What kind of internship?', what), field('City', city), field('State', state), field('Distance', radii.row), go);
     const more = el('details', null, 'scout-more');
@@ -1236,21 +1399,23 @@ export function createScout({ layout = 'tool' } = {}) {
     const grid = el('div', null, 'scout-more-grid');
     grid.append(field('Year', year), field('When', season), field('Hours', hoursSeg.row), field('Skip', avoid), switches);
     more.append(grid);
-    form.append(row, more, note);
+    form.append(row, placesRow, more, note);
     wrap.append(head);
   } else {
     const where = el('div', null, 'inline-fields');
     where.append(field('City', city), field('State', state));
     const prefs = el('div', null, 'inline-fields');
     prefs.append(field('Year', year), field('When', season));
-    form.append(field('What kind of internship?', what), where, field('How far you’ll travel', radii.row), prefs, field('Hours', hoursSeg.row), switches, field('Skip', avoid), go, note);
+    const goWrap = el('div', null, 'scout-go');
+    goWrap.append(go, voice);
+    form.append(field('What kind of internship?', what), where, placesRow, field('How far you’ll travel', radii.row), prefs, field('Hours', hoursSeg.row), switches, field('Skip', avoid), goWrap, note);
   }
 
   const out = el('div', null, band ? 'scout-band-results' : 'tool-result');
   const last = loadScout();
   if (last?.result && band) {
     // Keep Discover tidy: earlier results are one click away.
-    const show = el('button', `Show your last Local Scout results (${last.wishes?.city || 'your area'}, ${shortDate(last.at)})`, 'link-button');
+    const show = el('button', `Show your last Local Scout results (${placeLine(last.wishes)}, ${shortDate(last.at)})`, 'link-button');
     show.type = 'button';
     show.addEventListener('click', () => out.replaceChildren(...renderScout(last.result, last.wishes, last.at, () => form.requestSubmit())));
     out.append(show);
@@ -1274,6 +1439,7 @@ export function createScout({ layout = 'tool' } = {}) {
     const wishes = {
       city: city.value.trim(),
       state: state.value,
+      ...(full && extra.length ? { places: [{ city: city.value.trim(), state: state.value }, ...extra] } : {}),
       radius,
       field: what.value.trim(),
       level: year.value,
@@ -1301,6 +1467,7 @@ export function createScout({ layout = 'tool' } = {}) {
             /* storage blocked */
           }
         }
+        if (done.dropped?.length) toast(`Free searches cover one city, so this searched ${wishes.city} only. Pro searches several cities at once.`);
         const result = { postings: done.postings || [], contacts: done.contacts || [], stats: done.stats || {}, refunded: !!done.refunded, lite: !!done.lite };
         const saved = { wishes, result, at: new Date().toISOString() };
         saveScout(saved);
@@ -1323,15 +1490,32 @@ export function createScout({ layout = 'tool' } = {}) {
     });
   });
   wrap.append(form, out);
+  fillFn = (w, opts) => api.fill(w, opts);
 
-  return {
+  const api = {
     node: wrap,
     /** Fill the search; with run, start it right away. */
     fill(w = {}, { run = false } = {}) {
-      if (w.city) city.value = w.city;
-      if (w.state) state.value = w.state;
+      const list = scoutPlaces(w);
+      if (list[0]) {
+        city.value = list[0].city;
+        if (list[0].state) state.value = list[0].state;
+      }
+      extra = isPro() ? list.slice(1, MAX_CITIES).map((x) => ({ city: x.city, state: x.state })) : [];
       if (w.field) what.value = w.field;
       if (RADII.includes(Number(w.radius))) radii.set(Number(w.radius));
+      // A voice search says everything it knows; an empty value means 'any'.
+      if (typeof w.level === 'string') year.value = YEARS.includes(w.level) ? w.level : '';
+      if (typeof w.season === 'string') {
+        if (w.season && ![...season.options].some((o) => o.value === w.season)) season.append(Object.assign(el('option', w.season), { value: w.season }));
+        season.value = w.season;
+      }
+      if (['either', 'full-time', 'part-time'].includes(w.hours)) hoursSeg.set(w.hours);
+      if (typeof w.paidOnly === 'boolean') paid.box.checked = w.paidOnly;
+      if (typeof w.remote === 'boolean') remote.box.checked = w.remote;
+      if (typeof w.avoid === 'string' && w.avoid) avoid.value = w.avoid;
+      paintPlaces();
+      paintNote();
       if (run && city.value.trim() && state.value && what.value.trim().length >= 2) form.requestSubmit();
       else (what.value.trim() ? city : what).focus();
     },
@@ -1339,11 +1523,12 @@ export function createScout({ layout = 'tool' } = {}) {
       wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
   };
+  return api;
 }
 
 function scoutProgress(w) {
   const node = el('div', null, 'scout-progress card-surface');
-  node.append(el('h3', `Scouting around ${w.city}`));
+  node.append(el('h3', `Scouting around ${placeLine(w)}`));
   const list = el('ol', null, 'progress-steps');
   const STEPS = [
     ['search', 'Searching employers’ sites near you'],
@@ -1392,7 +1577,7 @@ function scoutCard(p, i) {
   if (typeof p.fit === 'number') top.append(fitBadge(p.fit));
   const chips = el('div', null, 'chip-row');
   if (p.status === 'open') chips.append(el('span', 'Checked: open', 'meta-chip ok'));
-  if (p.distance != null) chips.append(el('span', p.distance <= 1 ? 'Under 1 mi' : `${p.distance} mi away`, 'meta-chip'));
+  if (p.distance != null) chips.append(el('span', `${p.distance <= 1 ? 'Under 1 mi' : `${p.distance} mi`}${p.near ? ` from ${p.near.split(',')[0]}` : ' away'}`, 'meta-chip'));
   else if (p.location) chips.append(el('span', p.location, 'meta-chip'));
   if (p.workplace) chips.append(el('span', p.workplace[0].toUpperCase() + p.workplace.slice(1), 'meta-chip'));
   if (p.hours) chips.append(el('span', p.hours === 'part-time' ? 'Part-time' : 'Full-time', 'meta-chip'));
@@ -1471,7 +1656,7 @@ function renderScout(result, wishes, at, rerun) {
   const n = result.postings.length;
   const title = el('div');
   title.append(
-    el('p', `Near ${wishes.city}, ${wishes.state} · within ${wishes.radius} mi`, 'eyebrow-line'),
+    el('p', `Near ${placeLine(wishes)} · within ${wishes.radius} mi`, 'eyebrow-line'),
     el('h2', n ? `${n} open internship${n === 1 ? '' : 's'} for you` : 'No open postings passed our checks'),
     el(
       'p',

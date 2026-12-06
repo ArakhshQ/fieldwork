@@ -9,8 +9,9 @@ import { resumeFileCard } from './resume-file.js';
 import { icon } from './icons.js';
 import { ensurePro, proPost, profilePayload, isPro, aiAvailable, creditCost, writeToProfessor, draftFollowUp } from './pro.js';
 import { mailEditor } from './mail-editor.js';
-import { gmailAvailable } from './gmail.js';
+import { gmailAvailable, checkReplies } from './gmail.js';
 import { downloadDocx } from './docx.js';
+import { applyPanel, planFor } from './apply-ai.js';
 
 // ---- Per-application progress, kept in this browser ------------------------------------
 
@@ -39,6 +40,9 @@ function setAssist(id, patch) {
   }
   return all[id];
 }
+
+/** Save work done elsewhere (e.g. the application builder) so this application starts with it. */
+export const seedAssist = (id, patch) => setAssist(id, patch);
 
 const isLab = (a) => /^(nih|nsf):/.test(a.id);
 const STEP_NAMES = ['Read the listing', 'Get your résumé ready', 'Write it', 'Send it', 'Follow up'];
@@ -259,10 +263,34 @@ function render() {
   const bar = el('div', null, 'ws-bar');
   bar.append(rail, status);
 
-  const nodes = [back, head, bar];
+  const nodes = [back, head];
+  // Pro: one button does every step. Free: what Pro would do here.
+  if (isPro() && aiAvailable()) nodes.push(applyPanel(a, s, { getAssist, setAssist, lookForLinks, markSubmitted, rerender }));
+  else if (aiAvailable() && !inApp() && !s.submittedAt) nodes.push(proTeaser(a, s));
+  nodes.push(bar);
   const steps = [stepRead, stepResume, stepWrite, stepSend, stepFollow];
   steps.forEach((fn, i) => nodes.push(stepShell(a, i, done[i], i === openStep, sums[i], i === openStep ? fn(a, s) : null)));
   ws.replaceChildren(...nodes);
+}
+
+/** Free: the Apply with AI plan, as a reason to go Pro. */
+function proTeaser(a, s) {
+  const box = el('section', null, 'ai-apply teaser');
+  const h = el('h2');
+  h.append(icon('sparkle'), el('span', 'Apply with AI'), el('em', 'Pro', 'pro-badge'));
+  box.append(h, el('p', 'With Pro, one press does all of this for you:', 'fine'));
+  const list = el('ol', null, 'ai-plan');
+  for (const t of planFor(a, s)) {
+    const li = el('li', null, 'ai-task todo');
+    const text = el('div', null, 'ai-task-text');
+    text.append(el('strong', t.label), el('p', t.detail, 'fine'));
+    li.append(el('span', null, 'ai-dot'), text);
+    list.append(li);
+  }
+  const see = el('a', 'See Pro', 'button small');
+  see.href = '#plans';
+  box.append(list, see);
+  return box;
 }
 
 function stepShell(a, i, done, open, summary, content) {
@@ -667,7 +695,7 @@ function stepWrite(a, s) {
 
 function markSubmitted(a, sent = {}) {
   const followUp = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-  setAssist(a.id, { submittedAt: new Date().toISOString(), sentTo: sent.to || '', sentSubject: sent.subject || '', sentBody: sent.body || '', via: sent.via || '' });
+  setAssist(a.id, { submittedAt: new Date().toISOString(), sentTo: sent.to || '', sentSubject: sent.subject || '', sentBody: sent.body || '', via: sent.via || '', threadId: sent.threadId || '' });
   updateApplication(a.id, {
     status: 'Applied',
     deadline: followUp,
@@ -907,6 +935,26 @@ function stepFollow(a, s) {
   });
   const row = el('div', null, 'row-actions');
   row.append(replied);
+  if (gmailAvailable() && s.threadId) {
+    // Sent from Gmail through Internium: look in that thread for an answer (asks Google once).
+    const look = btn('Check Gmail for a reply', 'refresh', 'button small ghost');
+    look.addEventListener('click', async () => {
+      look.disabled = true;
+      try {
+        const [hit] = await checkReplies([{ id: a.id, threadId: s.threadId, sentAt: s.submittedAt }]);
+        if (!hit) return toast('No reply yet. That’s normal in the first week or two.');
+        setAssist(a.id, { repliedAt: hit.repliedAt });
+        updateApplication(a.id, { notes: `${a.notes ? a.notes + ' ' : ''}Replied ${shortDate(hit.repliedAt)}.`.slice(0, 1000) });
+        celebrate();
+        rerender();
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        look.disabled = false;
+      }
+    });
+    row.append(look);
+  }
   body.push(row);
   const box = el('div');
   const followEditor = (draft) =>

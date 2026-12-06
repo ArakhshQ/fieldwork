@@ -16,6 +16,8 @@ import { createAdmin } from './lib/admin.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 import { startStripeSetup } from './lib/stripe-setup.mjs';
 import { deleteAccount } from './lib/account.mjs';
+import { sendMail, accountDeletedEmail } from './lib/mailer.mjs';
+import { createVoice } from './lib/voice.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -160,6 +162,7 @@ export function createApp({
   if (stripe && !stripe.auto) stripe.status = 'ready';
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
   const scoutLite = createScoutLite({ env, clock });
+  const voice = createVoice({ env });
   const admin = createAdmin({ env, fetchImpl, clock });
 
   async function readBody(req, limit) {
@@ -239,16 +242,16 @@ export function createApp({
 
   // Which sign-in methods are switched on in Supabase (Authentication → Sign In /
   // Providers), so the Google button shows up by itself once Google is enabled.
-  let providers = { at: 0, google: false };
+  let providers = { at: 0, google: false, email: true };
   async function signInMethods() {
-    if (!supabaseUrl || !supabaseKey) return { google: false };
+    if (!supabaseUrl || !supabaseKey) return { google: false, email: false };
     if (clock() - providers.at < 10 * 60 * 1000) return providers;
     try {
       const res = await fetchImpl(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, signal: AbortSignal.timeout(5000) });
       const data = res.ok ? await res.json() : {};
-      providers = { at: clock(), google: !!data?.external?.google };
+      providers = { at: clock(), google: !!data?.external?.google, email: data?.external?.email !== false };
     } catch {
-      providers = { at: clock() - 9 * 60 * 1000, google: providers.google }; // retry in a minute
+      providers = { at: clock() - 9 * 60 * 1000, google: providers.google, email: providers.email }; // retry in a minute
     }
     return providers;
   }
@@ -361,7 +364,8 @@ export function createApp({
       if (confirm !== 'DELETE') return send(400, { error: 'Type DELETE to confirm.' });
       try {
         const result = await deleteAccount({ user, env, stripe, fetchImpl });
-        console.log(`Account deleted (${result.cancelled} subscription(s) stopped)`);
+        const mail = await sendMail(env, accountDeletedEmail(user.email), fetchImpl);
+        console.log(`Account deleted (${result.cancelled} subscription(s) stopped, goodbye email ${mail.sent ? 'sent' : `not sent: ${mail.reason}`})`);
         return send(200, result);
       } catch (e) {
         if (e.status && e.status < 600) return send(e.status, { error: e.message });
@@ -423,6 +427,7 @@ export function createApp({
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
 
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
+    if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 
@@ -458,13 +463,14 @@ export function createApp({
         accessCodeRequired: !!env.SEARCH_ACCESS_CODE,
         // Publishable values only: safe for the browser by design.
         accounts:
-          supabaseUrl && supabaseKey ? { url: supabaseUrl, key: supabaseKey, google: (await signInMethods()).google } : null,
+          supabaseUrl && supabaseKey ? { url: supabaseUrl, key: supabaseKey, ...(({ google, email }) => ({ google, email }))(await signInMethods()) } : null,
         internships: await catalog.info().catch(() => ({ size: 0, generatedAt: null })),
         research: await research.info().catch(() => ({ programs: 0, labs: 0, generatedAt: null })),
         pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: publicBilling(stripe) },
         freeWebSearch: env.FREE_WEB_SEARCH === 'on',
         schools: { email: schoolsEmail },
         scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
+        voice: ai.enabled,
         gmail: gmailClientId(env) ? { clientId: gmailClientId(env) } : null,
       });
 
