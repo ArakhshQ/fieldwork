@@ -2391,3 +2391,19 @@ html.voice-open { overflow: hidden; }
 .search-mode.scout strong { color: #fff; }
 .search-mode.scout .search-mode-tag { background: rgba(255, 255, 255, 0.12); color: #fff; }
 @media (max-width: 760px) { .search-modes { grid-template-columns: 1fr; } }
+
+/* ---- Talk with the coach -------------------------------------------------------- */
+.chat-form .talk-button { flex: none; height: 44px; }
+.coach-empty .talk-start {
+  display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 6px; padding: 12px 20px; border-radius: 999px;
+  background: linear-gradient(135deg, #1c2f99, #2f4bd6); color: #fff; box-shadow: 0 10px 26px rgba(47, 75, 214, 0.28);
+}
+.coach-empty .talk-start .icon { color: #fff; width: 18px; height: 18px; }
+.coach-empty .talk-start:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(47, 75, 214, 0.34); }
+/* In a conversation the coach's answer replaces the question, so it reads as text, not a headline. */
+.voice-overlay.talk .voice-question { max-width: 38ch; font: 500 clamp(1.15rem, 2.3vw, 1.5rem)/1.5 var(--sans); letter-spacing: -0.01em; }
+.voice-overlay.talk .voice-stage { overflow-y: auto; padding-bottom: 12px; }
+@media (max-width: 560px) {
+  .chat-form .talk-button { width: 44px; min-width: 44px; padding: 0; }
+  .chat-form .talk-button .voice-button-text { display: none; }
+}

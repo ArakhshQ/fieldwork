@@ -18,6 +18,7 @@ import { startStripeSetup } from './lib/stripe-setup.mjs';
 import { deleteAccount } from './lib/account.mjs';
 import { sendMail, accountDeletedEmail } from './lib/mailer.mjs';
 import { createVoice } from './lib/voice.mjs';
+import { createSpeech } from './lib/speech.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -107,6 +108,9 @@ export function securityHeaders(env) {
       `style-src 'self'${google ? ' https://accounts.google.com/gsi/style' : ''}`,
       "font-src 'self'",
       "img-src 'self' data:",
+      // Spoken lines arrive as fetched audio and play from a blob: URL; data: is a silent clip that
+      // unlocks audio playback on the first tap (Safari).
+      "media-src 'self' blob: data:",
       `connect-src ${connect}`,
       ...(google ? [`frame-src ${google}`] : []),
       "object-src 'none'",
@@ -163,6 +167,7 @@ export function createApp({
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
   const scoutLite = createScoutLite({ env, clock });
   const voice = createVoice({ env });
+  const speech = createSpeech({ env });
   const admin = createAdmin({ env, fetchImpl, clock });
 
   async function readBody(req, limit) {
@@ -427,6 +432,7 @@ export function createApp({
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
 
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
+    if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
@@ -471,6 +477,7 @@ export function createApp({
         schools: { email: schoolsEmail },
         scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
         voice: ai.enabled,
+        naturalVoice: ai.enabled && speech.enabled,
         gmail: gmailClientId(env) ? { clientId: gmailClientId(env) } : null,
       });
 
