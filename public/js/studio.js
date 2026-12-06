@@ -8,7 +8,7 @@ import { signInDialog } from './profile.js';
 import { startApplying, workspaceHref, seedAssist } from './workspace.js';
 import { saveResumeFile } from './resume-file.js';
 import { icon } from './icons.js';
-import { voiceButton } from './voice.js';
+import { voiceButton, voiceAvailable, openTalk, unlockAudio } from './voice.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
 
 const TOOLS = {
@@ -241,7 +241,8 @@ function buildCoach() {
     log.replaceChildren();
     if (!messages.length) {
       const hello = el('div', null, 'coach-empty');
-      hello.append(icon('sparkle', 'icon big-icon'), el('h3', 'What can I help with?'), el('p', 'Pick a question or ask your own.'));
+      hello.append(icon('sparkle', 'icon big-icon'), el('h3', 'What can I help with?'), el('p', 'Pick a question, ask your own, or just talk.'));
+      if (voiceAvailable()) hello.append(talkButton('Talk with your coach', 'button talk-start'));
       const chips = el('div', null, 'suggestions');
       for (const s of SUGGEST) {
         const c = el('button', s, 'suggestion');
@@ -267,7 +268,14 @@ function buildCoach() {
     saveChat(messages);
     render();
   });
-  form.append(box, sendBtn);
+  const talk = talkButton('Talk', 'voice-button talk-button');
+  const paintTalk = () => (talk.hidden = !voiceAvailable());
+  window.addEventListener('fieldwork:voice-config', () => {
+    paintTalk();
+    render();
+  });
+  paintTalk();
+  form.append(box, talk, sendBtn);
   box.addEventListener('input', () => {
     box.style.height = 'auto';
     box.style.height = `${Math.min(box.scrollHeight, 180)}px`;
@@ -279,15 +287,11 @@ function buildCoach() {
     }
   });
   let sending = false;
-  async function send(text) {
-    text = text.trim();
-    if (!text || sending) return;
-    if (!(await ensurePro('Ask the coach'))) return;
+  /** One turn with the coach: adds both messages to the chat and resolves with the answer. */
+  async function ask(text, voice = false) {
     sending = true;
     sendBtn.disabled = true;
     messages.push({ role: 'user', content: text });
-    box.value = '';
-    box.style.height = 'auto';
     render();
     const live = el('div', null, 'bubble assistant typing');
     live.append(el('span', null, 'dots'));
@@ -297,7 +301,7 @@ function buildCoach() {
     try {
       await proStream(
         '/api/pro/coach',
-        { messages: messages.slice(-12), profile: profilePayload(), resume: getResume(), workspace: workspacePayload() },
+        { messages: messages.slice(-12), profile: profilePayload(), resume: getResume(), workspace: workspacePayload(), voice },
         (t) => {
           acc += t;
           live.classList.remove('typing');
@@ -308,16 +312,45 @@ function buildCoach() {
       messages.push({ role: 'assistant', content: acc || '…' });
       saveChat(messages);
       render();
+      return acc;
     } catch (e) {
       live.remove();
       messages.pop();
-      box.value = text;
-      log.append(errorBox(e.message));
+      render();
+      throw e;
     } finally {
       sending = false;
       sendBtn.disabled = false;
+    }
+  }
+  async function send(text) {
+    text = text.trim();
+    if (!text || sending) return;
+    if (!(await ensurePro('Ask the coach'))) return;
+    box.value = '';
+    box.style.height = 'auto';
+    try {
+      await ask(text);
+    } catch (e) {
+      box.value = text;
+      log.append(errorBox(e.message));
+    } finally {
       box.focus();
     }
+  }
+  // Talk: a spoken conversation with the coach. Each spoken answer also lands in the chat.
+  function talkButton(text, cls) {
+    const b = el('button', null, cls);
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Talk with your coach');
+    b.append(icon('mic'), el('span', text, cls.includes('voice-button') ? 'voice-button-text' : ''));
+    b.addEventListener('click', async () => {
+      if (sending) return;
+      unlockAudio(); // during the tap, so the coach's voice can play later
+      if (!(await ensurePro('Talk with the coach'))) return;
+      openTalk({ returning: messages.length > 0, reply: (said) => ask(said, true) });
+    });
+    return b;
   }
   form.addEventListener('submit', (e) => {
     e.preventDefault();
