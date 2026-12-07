@@ -123,7 +123,8 @@ export function renderHome() {
   paintCampusStrip($('home-campus'));
   const { profile, saved, applications } = getState();
   $('home-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  $('home-hello').textContent = greeting(profile.name);
+  // New visitors (and search engines) see what the site does; students who gave a name get a greeting.
+  $('home-hello').textContent = profile.name || applications.length ? greeting(profile.name) : 'Find internships and research near you';
 
   const upcoming = applications
     .map((a) => ({ a, d: daysUntil(a.deadline) }))
@@ -132,7 +133,7 @@ export function renderHome() {
   const week = upcoming.filter((u) => u.d <= 7).length;
   $('home-summary').textContent = applications.length
     ? `You’re tracking ${applications.length} application${applications.length === 1 ? '' : 's'}${week ? `, with ${week} date${week === 1 ? '' : 's'} this week` : ''}.`
-    : 'Let’s find you an internship. Tell Local Scout what you want and where, then let Internium do the applying with you.';
+    : 'Tell Local Scout what you want and where, then let Internium do the applying with you.';
 
   // Profile readiness
   const pct = readiness();

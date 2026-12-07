@@ -4,22 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#f5f6f9" />
+    <meta property="og:site_name" content="Internium" />
+    <meta property="og:url" content="https://internium.app/" />
     <meta property="og:title" content="Internium: land your first internship" />
     <meta property="og:description" content="Finds open internships and research near you, then helps you apply, step by step. Free to search." />
-    <meta property="og:image" content="/og.png" />
+    <meta property="og:image" content="https://internium.app/og.png" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="description"
-      content="Find research positions and internships, then get AI help with résumés, essays, applications, interviews and emails to professors."
+      content="Find internships and research near you, free. Internium searches hospitals, labs, companies and programs across the US, then helps you apply step by step."
     />
-    <title>Internium · Research and internships for students</title>
-    <link rel="icon" href="/favicon.svg" />
+    <title>Internship &amp; Research Finder for Students | Internium</title>
+    <link rel="canonical" href="https://internium.app/" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/geist-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script src="/vendor/supabase-2.119.0.js" defer></script>
     <script src="/js/main.js" type="module"></script>
+    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"19","priceCurrency":"USD"}]}]</script>
   </head>
   <body class="app-body">
     <a class="skip" href="#main">Skip to content</a>
@@ -59,7 +64,7 @@
         <div class="welcome">
           <div class="welcome-text">
             <p class="welcome-date" id="home-date"></p>
-            <h1 id="home-hello">Hi there</h1>
+            <h1 id="home-hello">Find internships and research near you</h1>
             <p id="home-summary">Let’s find you an internship.</p>
             <section class="home-scout" id="home-scout" aria-label="Find internships near you"></section>
             <div class="welcome-links">
@@ -100,6 +105,18 @@
             <div class="stats" id="home-stats"></div>
           </section>
         </div>
+
+        <section class="home-explore" aria-labelledby="explore-title">
+          <h2 class="section-title" id="explore-title">Browse lists and guides</h2>
+          <ul class="seo-cards">
+          <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles, refreshed nightly</span></a></li>
+          <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research, by state and field</span></a></li>
+          <li><a href="/internships-for-high-school-students"><strong>High school students</strong><span>Free and paid programs</span></a></li>
+          <li><a href="/internships-near-me"><strong>Internships near me</strong><span>Find the ones nobody posts</span></a></li>
+          <li><a href="/guides/email-a-professor-about-research"><strong>Email a professor</strong><span>What to write, with templates</span></a></li>
+          <li><a href="/guides"><strong>All guides</strong><span>Pre-med, no experience, tracker and more</span></a></li>
+          </ul>
+        </section>
       </section>
 
       <!-- Discover -------------------------------------------------------- -->
