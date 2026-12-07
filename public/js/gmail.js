@@ -19,10 +19,15 @@ const DAILY_CAP = 25;
 const SENT_KEY = 'fieldwork-gmail-sent';
 export const MAX_ATTACHMENT = 5 * 1024 * 1024;
 
+let replies = false;
 export function initGmail(c) {
   clientId = c && typeof c.clientId === 'string' ? c.clientId : '';
+  replies = !!clientId && c.replies === true;
 }
 export const gmailAvailable = () => !!clientId;
+// Reply checks need gmail.metadata, a "restricted" scope: Google only allows it for every user after a
+// paid security assessment. Off unless GMAIL_REPLY_CHECK=on (fine for the up-to-100 test users).
+export const gmailRepliesAvailable = () => replies;
 export const gmailConnected = () => !!token && Date.now() < expiresAt;
 
 /** Load Google's sign-in script ahead of time, so pressing Send can open the popup at once. */

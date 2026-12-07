@@ -4,7 +4,7 @@ import { getState, STAGES, updateApplication, removeApplication, track, exportDa
 import { draftFollowUp, hasOutreach } from './pro.js';
 import { nextStepLabel, workspaceHref, getAssist, seedAssist } from './workspace.js';
 import { isPro } from './pro.js';
-import { gmailAvailable, checkReplies } from './gmail.js';
+import { gmailRepliesAvailable, checkReplies } from './gmail.js';
 import { icon } from './icons.js';
 
 let dragId = null;
@@ -345,7 +345,7 @@ export function initApplications() {
   $('add-application').addEventListener('click', addApplicationDialog);
   const replies = $('check-replies');
   replies.addEventListener('click', () => checkGmailReplies(replies));
-  const paintReplies = () => (replies.hidden = !gmailAvailable() || !waitingOnReply().length);
+  const paintReplies = () => (replies.hidden = !gmailRepliesAvailable() || !waitingOnReply().length);
   window.addEventListener('fieldwork:config', paintReplies);
   window.addEventListener('hashchange', paintReplies);
   paintReplies();
