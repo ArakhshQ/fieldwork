@@ -2407,3 +2407,36 @@ html.voice-open { overflow: hidden; }
   .chat-form .talk-button { width: 44px; min-width: 44px; padding: 0; }
   .chat-form .talk-button .voice-button-text { display: none; }
 }
+
+/* ---- Connect ------------------------------------------------------------------- */
+.connect-left { display: grid; gap: 16px; align-content: start; }
+.connect-summary { display: grid; gap: 6px; margin-bottom: 14px; }
+.connect-plan { margin: 0; font: 600 1.15rem/1.35 var(--sans); color: var(--ink); }
+.connect-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; padding: 0; list-style: none; }
+.connect-chips li { padding: 4px 11px; border-radius: 999px; background: rgba(47, 75, 214, 0.08); color: var(--sapphire-ink, #22349c); font-weight: 600; font-size: 0.86rem; }
+.connect-results { display: grid; gap: 14px; }
+.connect-card { display: grid; gap: 8px; padding: 18px 20px; border-radius: var(--r-xl); background: var(--surface); }
+.connect-head h3 { margin: 0; font-size: 1.15rem; }
+.connect-meta { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+.connect-why { margin: 0; line-height: 1.5; }
+.connect-ask { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--bg); font-size: 0.94rem; }
+.connect-label { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.connect-papers { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.93rem; }
+.connect-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.connect-email-line { margin: 0; font-size: 0.92rem; font-weight: 600; }
+.connect-email-line.muted { color: var(--muted); font-weight: 400; }
+.connect-mail { margin-top: 6px; }
+.connect-tracker { display: grid; gap: 10px; padding: 18px; border-radius: var(--r-xl); background: var(--surface); }
+.connect-tracker h3 { margin: 0; font-size: 1.05rem; }
+.connect-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.connect-list > li { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.connect-list > li:first-child { padding-top: 0; border-top: 0; }
+.connect-row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.connect-status { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--bg); color: var(--muted); }
+.connect-status.emailed { background: rgba(47, 75, 214, 0.1); color: var(--sapphire-ink, #22349c); }
+.connect-status.replied { background: rgba(31, 158, 114, 0.12); color: #13704f; }
+.connect-status.due { background: rgba(255, 209, 102, 0.25); color: #7a5300; }
+.success-line { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(31, 158, 114, 0.1); color: #13704f; font-weight: 600; }
+.connect .tool-form, .connect-left { min-width: 0; }
+.connect .suggestions { grid-template-columns: 1fr; gap: 8px; margin-top: 0; }
+.connect .suggestion { padding: 10px 14px; font-size: 0.92rem; }

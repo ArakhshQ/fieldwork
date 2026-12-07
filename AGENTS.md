@@ -28,9 +28,9 @@ The product was called **Fieldwork** until 5 December 2026, when it was renamed 
 - **Server.** Node 22+ `server.mjs` (`createApp`) with plain `http`, no framework, and modules in `lib/`. Supabase handles auth (Google sign-in, and email + password with 6-digit codes for confirming and resetting), Postgres with row-level security and security-definer RPCs. AI is the Claude API; search is Tavily.
 - **Front end.** Vanilla ES modules in `public/js/` (no build step, no framework), hash routing in `main.js`, state in `store.js` (local, plus Supabase sync when signed in).
 - **CSP.** The CSP blocks inline `style` attributes and inline scripts. Set styles with `el.style.setProperty(...)` (CSSOM) or classes, never `style="..."`. Fonts and the Supabase client are self-hosted.
-- **Tests.** `npm run check` (syntax) and `npm test` (Node's built-in runner; 150 tests after the spoken-coach PR). Add tests for every server route and for anything involving money, accounts or security. Mock all outside calls with an injected `fetchImpl`.
-- **Database changes.** New numbered files go in `supabase/` (latest: `014_spoken_coach.sql`). They must be safe to re-run (`if not exists`, `do $$ ... $$` guards). The owner runs them in the Supabase SQL Editor, so list them in the PR.
-- **AI credits.** Cost per action is in `CREDIT_COST`: scout 90, scout_city 45 (each extra city), form 30, application 25, review 20, briefing 15, email 10, interview 5, letter 5, speech 6 (a spoken coach reply), chat 2, import 1, voice 1. Keep `public.ai_credit_cost` (latest in 014) in step; `test/speech.test.mjs` checks the newest SQL file matches: an action missing there costs 0 and is refused. Pro gets 1,000 a month; preview codes get 500.
+- **Tests.** `npm run check` (syntax) and `npm test` (Node's built-in runner; 154 tests after the Connect PR). Add tests for every server route and for anything involving money, accounts or security. Mock all outside calls with an injected `fetchImpl`.
+- **Database changes.** New numbered files go in `supabase/` (latest: `015_connect.sql`). They must be safe to re-run (`if not exists`, `do $$ ... $$` guards). The owner runs them in the Supabase SQL Editor, so list them in the PR.
+- **AI credits.** Cost per action is in `CREDIT_COST`: scout 90, scout_city 45 (each extra city), form 30, application 25, connect 25, review 20, briefing 15, email 10, interview 5, letter 5, speech 6 (a spoken coach reply), chat 2, import 1, voice 1. Keep `public.ai_credit_cost` (latest in 015) in step; `test/speech.test.mjs` checks the newest SQL file matches: an action missing there costs 0 and is refused. Pro gets 1,000 a month; preview codes get 500.
 
 ## Payments (Stripe)
 
@@ -78,8 +78,11 @@ The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell
 
 **Natural voice (ElevenLabs, `lib/speech.mjs`, `/api/voice/speak`).** The browser still does speech-to-text; ElevenLabs speaks Internium's lines. Voice search greets the student by first name. Free: fast model (`eleven_flash_v2_5`), 6 short lines a day. Pro: `eleven_multilingual_v2`, a spoken confirmation, and **Talk with the coach** (hands-free conversation; `voice: true` makes the coach answer in short spoken sentences; `speech` credits per spoken reply, refunded if ElevenLabs fails). Without `ELEVENLABS_API_KEY` everything falls back to the browser's voice. Clips are cached in memory and count toward `AI_DAILY_BUDGET_USD`.
 
+**Connect (`lib/connect.mjs`, `public/js/connect.js`, AI Studio → Connect, Pro).** The student says who they want to meet; Sonnet turns it into a topic + schools; OpenAlex gives people who recently led papers on it there (last/corresponding authors); Opus ranks up to 6 and explains the fit; Tavily finds each person's own page, and only emails printed on their .edu/.org/.gov page are shown (`findEmails`). Drafts via `/api/pro/connect-email` (purpose-specific ask), sent through the mail editor (Gmail when connected). The tracker (saved → emailed → follow up after 10 days → replied) lives in localStorage `fieldwork-connections`. `OPENALEX_API_KEY` (free) gives it its own daily OpenAlex allowance. inkr.pro (the competitor) is student-side only: NIH lab search + paid email lookup, no professor or college side. Phase 2 idea, not built: an opt-in "open to students" network of professors, grad students and staff, offered free to colleges.
+
 **Owner's to-do, in dashboards:**
-- Run the SQL files up to 014.
+- Run the SQL files up to 015.
+- Add a free `OPENALEX_API_KEY` in Render (openalex.org/settings/api).
 - Add `ELEVENLABS_API_KEY` (and optionally `ELEVENLABS_VOICE_ID`) in Render.
 - Add the app redirect URL in Supabase.
 - Check Render for `Stripe ready (test mode)`.
