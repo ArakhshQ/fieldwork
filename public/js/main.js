@@ -120,6 +120,13 @@ async function start() {
   lastView = route().view;
   show();
   renderAll();
+  try {
+    const notice = sessionStorage.getItem('fieldwork-notice');
+    sessionStorage.removeItem('fieldwork-notice');
+    if (notice) toast(notice);
+  } catch {
+    /* storage blocked */
+  }
 
   let config = {};
   try {

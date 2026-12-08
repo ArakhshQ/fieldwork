@@ -1,6 +1,7 @@
 // Profile form and account sign-in.
 import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js';
-import { resumeFileCard, clearResumeFile } from './resume-file.js';
+import { resumeFileCard, getResumeFile } from './resume-file.js';
+import { onlyInThisBrowser } from './private-data.js';
 import {
   getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signInWithGoogleToken, signOut, getResume, setResume,
   signUpWithEmail, signInWithEmail, verifyEmailCode, resendSignupCode, sendPasswordReset, setPassword,
@@ -472,15 +473,7 @@ function deleteAccountDialog() {
     form.querySelector('.form-error')?.remove();
     try {
       await deleteAccount();
-      await clearResumeFile();
-      try {
-        localStorage.removeItem('fieldwork-assist');
-      } catch {
-        /* storage blocked */
-      }
-      closeDialog();
-      location.hash = '#home';
-      toast('Your account was deleted.');
+      startOver('Your account was deleted.');
     } catch (err) {
       go.disabled = false;
       go.textContent = 'Delete my account';
@@ -489,6 +482,41 @@ function deleteAccountDialog() {
   });
   body.append(form);
   input.focus();
+}
+
+/** Reload on Home, so nothing of theirs is left on the page or in its memory (a chat, Gmail access). */
+function startOver(notice) {
+  try {
+    sessionStorage.setItem('fieldwork-notice', notice);
+  } catch {
+    /* they just won't see the message */
+  }
+  history.replaceState(null, '', '/#home');
+  location.reload();
+}
+
+/** Sign out. When some of their work is only in this browser, say what goes and let them stay. */
+async function signOutDialog() {
+  const leave = async (button) => {
+    button.disabled = true;
+    await signOut();
+    startOver('Signed out.');
+  };
+  const here = onlyInThisBrowser();
+  if (await getResumeFile()) here.unshift('your résumé file');
+  if (!here.length) return leave($('account-action'));
+  const body = openDialog('Sign out?', ['Your profile, saved items and applications stay in your account.', 'These are kept only in this browser, so signing out deletes them:']);
+  const list = el('ul', null, 'sign-out-list');
+  for (const x of here) list.append(el('li', x[0].toUpperCase() + x.slice(1)));
+  const go = el('button', 'Sign out', 'button');
+  const stay = el('button', 'Stay signed in', 'button ghost');
+  go.type = stay.type = 'button';
+  go.addEventListener('click', () => leave(go));
+  stay.addEventListener('click', () => closeDialog());
+  const actions = el('div', null, 'row-actions');
+  actions.append(go, stay);
+  body.append(list, actions);
+  stay.focus();
 }
 
 export function initProfile() {
@@ -511,12 +539,6 @@ export function initProfile() {
     if (!confirm(msg)) return;
     try {
       await deleteWorkspace();
-      await clearResumeFile();
-      try {
-        localStorage.removeItem('fieldwork-assist');
-      } catch {
-        /* storage blocked */
-      }
       $('profile-status').textContent = 'Your workspace was deleted.';
       toast('Workspace deleted.');
     } catch {
@@ -526,10 +548,7 @@ export function initProfile() {
   $('account-button').addEventListener('click', () => signInDialog());
   $('account-action').addEventListener('click', async () => {
     if (!getState().user) return signInDialog();
-    $('account-action').disabled = true;
-    await signOut();
-    $('account-action').disabled = false;
-    toast('Signed out. Your data is safe in your account.');
+    await signOutDialog();
   });
   $('delete-account').addEventListener('click', () => deleteAccountDialog());
   $('account-password').addEventListener('click', () => passwordDialog());

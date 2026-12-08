@@ -5,6 +5,9 @@
 // Signed in: Supabase is the source of truth and localStorage is a cache. On the
 // first sign-in, anything saved in this browser is moved into the account.
 
+import { clearPrivateData } from './private-data.js';
+import { clearResumeFile } from './resume-file.js';
+
 const KEYS = {
   profile: 'fieldwork-profile',
   saved: 'fieldwork-live-saved',
@@ -166,6 +169,7 @@ export async function joinSchool(code) {
 // student did during each part of the year.
 const ACTIVITY_KEY = 'fieldwork-activity';
 const ROADMAP_KEY = 'fieldwork-roadmap';
+const LAST_ACCOUNT = 'fieldwork-last-account';
 export function logActivity(kind) {
   const log = read(ACTIVITY_KEY, []);
   log.push({ k: kind, at: new Date().toISOString() });
@@ -284,6 +288,13 @@ const fromProfileRow = (row) =>
 /** Pull the account's data and fold in anything saved anonymously in this browser. */
 async function loadAccount(user) {
   const owner = read(KEYS.owner, null);
+  // Someone else used this browser and their session ended without signing out: their résumé, chats
+  // and drafts aren't this student's to see.
+  const last = read(LAST_ACCOUNT, null);
+  if (last && last !== user.id) {
+    clearPrivateData();
+    await clearResumeFile();
+  }
   // Local data from a different account must never be uploaded into this one.
   const localIsMine = owner === null || owner === user.id;
   const local = localIsMine
@@ -314,6 +325,7 @@ async function loadAccount(user) {
   state.applications = [...newApps, ...remoteApps].slice(0, LIMIT);
   state.profile = profile;
   write(KEYS.owner, user.id);
+  write(LAST_ACCOUNT, user.id);
   // The roadmap: the account's copy wins; a roadmap made before signing in moves up.
   const remoteRoadmap = await db.from('roadmaps').select('data').eq('user_id', user.id).maybeSingle().then((r) => (r.error ? undefined : (r.data?.data ?? null)), () => undefined);
   if (remoteRoadmap) write(ROADMAP_KEY, remoteRoadmap);
@@ -498,7 +510,10 @@ export async function signOut({ local = false } = {}) {
   state.saved = [];
   state.applications = [];
   emit();
-  for (const key of [...Object.values(KEYS), RESUME_KEY, OUTREACH_KEY, EMPLOYER_KEY, ACTIVITY_KEY, ROADMAP_KEY]) localStorage.removeItem(key);
+  clearPrivateData();
+  // Supabase keeps its session when it can't reach the server; signing out has to work offline too.
+  for (const k of Object.keys(localStorage)) if (k.startsWith('sb-') && k.includes('-auth-token')) localStorage.removeItem(k);
+  await clearResumeFile();
 }
 
 // ---- Mutations -----------------------------------------------------------
@@ -578,8 +593,10 @@ export async function deleteWorkspace() {
   state.profile = {};
   state.saved = [];
   state.applications = [];
-  localStorage.removeItem(RESUME_KEY);
-  localStorage.removeItem(OUTREACH_KEY);
+  const keep = state.user?.id;
+  clearPrivateData();
+  await clearResumeFile();
+  if (keep) write(KEYS.owner, keep), write(LAST_ACCOUNT, keep); // still signed in
   emit();
 }
 
