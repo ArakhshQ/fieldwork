@@ -20,7 +20,7 @@ export const PRIVATE = [
   'fieldwork-coach', // the coach chat
   'fieldwork-scout', // the last Local Scout search and its results
   'fieldwork-scout-pending',
-  'fieldwork-free-scout-day',
+  'fieldwork-free-scout-day', // written until December 2026
   'fieldwork-connections', // people saved in Connect, and the emails to them
   'fieldwork-connect-last',
   'fieldwork-pending-checkout',

@@ -3,7 +3,7 @@ import { $, el, daysUntil, shortDate, downloadCalendar, applicationEvent, toast,
 import { getState, getResume, allOutreach, getOutreach } from './store.js';
 import { icon } from './icons.js';
 import { isPro } from './pro.js';
-import { openScoutFor } from './studio.js';
+import { openScoutFor, freeScoutBadge } from './studio.js';
 import { connectionSummary, openConnectFor } from './connect.js';
 import { paintCampusStrip, paintSchoolInvite, paintNudges } from './campus.js';
 import { renderHomeRoadmap } from './roadmap.js';
@@ -61,7 +61,7 @@ function buildHomeScout() {
   const head = el('div', null, 'home-scout-head');
   const title = el('p', null, 'home-scout-title');
   title.append(icon('target'), el('span', 'Local Scout'));
-  const badge = el('em', 'One free search a day', 'free-badge');
+  const badge = el('em', freeScoutBadge(), 'free-badge');
   head.append(title, badge);
   const lead = el('p', 'Searches hospitals, labs, companies, nonprofits and city offices near you on their own websites, and keeps only postings that are still open.', 'home-scout-lead');
   const form = el('form', null, 'home-scout-form');
@@ -109,7 +109,7 @@ function buildHomeScout() {
   box.append(head, lead, sayRow, form);
   const paint = () => {
     badge.hidden = isPro();
-    badge.textContent = getState().user ? 'One free search a day' : 'Free with an account';
+    badge.textContent = freeScoutBadge();
   };
   window.addEventListener('fieldwork:plan', paint);
   window.addEventListener('fieldwork:account', paint);

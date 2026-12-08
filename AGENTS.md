@@ -29,7 +29,7 @@ The product was called **Fieldwork** until 5 December 2026, when it was renamed 
 - **Front end.** Vanilla ES modules in `public/js/` (no build step, no framework), hash routing in `main.js`, state in `store.js` (local, plus Supabase sync when signed in).
 - **CSP.** The CSP blocks inline `style` attributes and inline scripts. Set styles with `el.style.setProperty(...)` (CSSOM) or classes, never `style="..."`. Fonts and the Supabase client are self-hosted.
 - **Tests.** `npm run check` (syntax) and `npm test` (Node's built-in runner; 183 tests after the calm voice PR). Add tests for every server route and for anything involving money, accounts or security. Mock all outside calls with an injected `fetchImpl`.
-- **Database changes.** New numbered files go in `supabase/` (latest: `016_saved_work.sql`). They must be safe to re-run (`if not exists`, `do $$ ... $$` guards). The owner runs them in the Supabase SQL Editor, so list them in the PR.
+- **Database changes.** New numbered files go in `supabase/` (latest: `017_scout_limits.sql`). They must be safe to re-run (`if not exists`, `do $$ ... $$` guards). The owner runs them in the Supabase SQL Editor, so list them in the PR.
 - **AI credits.** Cost per action is in `CREDIT_COST`: scout 90, scout_city 45 (each extra city), form 30, application 25, connect 25, review 20, briefing 15, email 10, interview 5, letter 5, speech 6 (a spoken coach reply), chat 2, import 1, voice 1. Keep `public.ai_credit_cost` (latest in 015) in step; `test/speech.test.mjs` checks the newest SQL file matches: an action missing there costs 0 and is refused. Pro gets 1,000 a month; preview codes get 500.
 
 ## Payments (Stripe)
@@ -88,6 +88,8 @@ The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell
 
 **Saved work (`public/js/cloud-save.js`, `016`).** When signed in, the résumé text and file, coach chat, application drafts, sent emails, Connect people and Local Scout results are saved to `saved_work` and `resume_files` (row-level security, deleted with the account). The tools still write to localStorage; cloud-save compares fingerprints every 5 seconds, sends what changed, and joins the two copies when another device changed the same item (the `version` column). Gmail thread IDs are stripped: what Google returns stays in the browser, as the privacy policy says. To save a new kind of work, add it to `SAVED_KINDS`, the SQL check and `PRIVATE`. Guests' work stays only in their browser, with no expiry, and moves into the account when they sign in.
 
+**Local Scout limits (`lib/scout-limits.mjs`, `017`).** Free: 4 searches a month each, from a shared $3 a day that carries over within the month. Pro and school: 3 a week from Monday (UTC), an extra city is half. If a free search can't run, the page shows our own catalog instead of an error (`showListed` in `studio.js`). `ai_costs` records the real cost per student and tool (`pro.record(cost, who, tool)`).
+
 **Connect profiles (`lib/profiles.mjs`).** Each person gets LinkedIn and other work profiles, in order of certainty: links on their own ORCID record, links on their own page whose handle carries their last name, then a Tavily search of linkedin.com. A searched profile needs the same first and last name AND the institution, and exactly one match; otherwise the card links to LinkedIn’s people search. Never add personal networks (Facebook, Instagram), guess a profile, or automate anything on LinkedIn (its rules forbid it): the student copies the note and sends it. `/api/pro/connect-email` returns an email and a LinkedIn note (200 characters at most, the free-account limit) plus a message for after they accept, for one 10-credit use. Connect has its own tab (`data-view="connect"`, still the `#ai/connect` page) and a box on Home (`openConnectFor`).
 
 **Connect (`lib/connect.mjs`, `public/js/connect.js`, AI Studio → Connect, Pro).** The student says who they want to meet; Sonnet turns it into a topic + schools; OpenAlex gives people who recently led papers on it there (last/corresponding authors); Opus ranks up to 6 and explains the fit; Tavily finds each person's own page, and only emails printed on their .edu/.org/.gov page are shown (`findEmails`). Drafts via `/api/pro/connect-email` (purpose-specific ask), sent through the mail editor (Gmail when connected). The tracker (saved → emailed → follow up after 10 days → replied) is `fieldwork-connections` (saved to the account). `OPENALEX_API_KEY` (free) gives it its own daily OpenAlex allowance. inkr.pro (the competitor) is student-side only: NIH lab search + paid email lookup, no professor or college side. Phase 2 idea, not built: an opt-in "open to students" network of professors, grad students and staff, offered free to colleges.
@@ -104,7 +106,7 @@ The phone app is a Capacitor 9 project that bundles `public/` with `mobile/shell
 - The home page's `<title>` in `index.html` is the one search engines use; `main.js` reads it from there. The app build strips the search-engine data block because it names the price.
 
 **Owner's to-do, in dashboards:**
-- Run the SQL files up to 016.
+- Run the SQL files up to 017.
 - Add a free `OPENALEX_API_KEY` in Render (openalex.org/settings/api).
 - Add `ELEVENLABS_API_KEY` (and optionally `ELEVENLABS_VOICE_ID`) in Render.
 - Add the app redirect URL in Supabase.

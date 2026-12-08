@@ -67,7 +67,7 @@
       </p>
       <h2>If you sign in</h2>
       <p>
-        Signing in is optional for browsing and saving; the free daily Local Scout search needs an
+        Signing in is optional for browsing and saving; free Local Scout searches need an
         account. You can sign in with Google, or with your email address and a password. A password is stored
         only as a secure hash by our sign-in provider (Supabase); we never see it, and we email a 6-digit
         code to confirm your address or reset your password. With Google, we receive
@@ -82,8 +82,9 @@
         sign in again.
       </p>
       <p>
-        To keep the free Local Scout search to one a day, we record which day each account used it.
-        That record holds only your account ID and the date, and is deleted with your account.
+        To keep to the limits on Local Scout and to know what our AI tools cost, we record how many times a day
+        each account used each tool and what that cost us, not what you typed or what came back. These
+        records are deleted with your account.
       </p>
       <h2>If your school has an Internium plan</h2>
       <p>
@@ -127,7 +128,7 @@
         or paste (an essay, a listing, an interview answer, a coach message) and, for the coach, the
         names and dates of items you saved or are applying to. If you upload a PDF résumé, the file is
         sent to Anthropic to be read; a Word file is read on our server and is not stored. If you give the
-        application builder a link, we fetch that page’s text through Tavily. When you use Connect, we search OpenAlex’s public research records for the topic and schools you describe (nothing about you is sent to OpenAlex), look up each suggested person’s public page and work profiles (such as LinkedIn) through Tavily and ORCID’s public records, and Anthropic’s Claude uses your request, profile and résumé to explain who fits you and draft your email. People you save or write to in Connect are kept in your account, or only in your browser if you aren’t signed in. Internium never signs in to LinkedIn or sends anything there: you copy the message and send it yourself. When you run Local Scout, Anthropic searches the web for internships near the city you enter; the Pro search also uses your profile and résumé to judge fit (the free daily search sends only what you type into the search), and we fetch each result page through Tavily to check it’s real and open. If you answer a practice interview question by voice, your browser’s built-in speech recognition turns it into text; in Chrome and Edge that audio is processed by Google or Microsoft, and Internium never receives the recording, only the text you choose to submit.
+        application builder a link, we fetch that page’s text through Tavily. When you use Connect, we search OpenAlex’s public research records for the topic and schools you describe (nothing about you is sent to OpenAlex), look up each suggested person’s public page and work profiles (such as LinkedIn) through Tavily and ORCID’s public records, and Anthropic’s Claude uses your request, profile and résumé to explain who fits you and draft your email. People you save or write to in Connect are kept in your account, or only in your browser if you aren’t signed in. Internium never signs in to LinkedIn or sends anything there: you copy the message and send it yourself. When you run Local Scout, Anthropic searches the web for internships near the city you enter; the Pro search also uses your profile and résumé to judge fit (the free search sends only what you type into the search), and we fetch each result page through Tavily to check it’s real and open. If you answer a practice interview question by voice, your browser’s built-in speech recognition turns it into text; in Chrome and Edge that audio is processed by Google or Microsoft, and Internium never receives the recording, only the text you choose to submit.
         To prepare the briefing we also look up the lab’s public grant record (NIH or NSF), its recent
         papers (OpenAlex) and its public web pages (Tavily). When you’re signed in, your résumé, coach chat and drafts are
         saved in your account, and database rules let only your signed-in account open them. Essays you paste for a review and interview answers aren’t saved. Emails open in your own email app or, if you connect Gmail, are sent from your Gmail only when you press Send (or Start, in Apply with AI, when you chose to have the email sent). Internium can’t read your inbox; see <a href="#google">Google user data</a>. Anthropic

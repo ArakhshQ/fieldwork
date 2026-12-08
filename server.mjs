@@ -12,6 +12,7 @@ import { createAi } from './lib/ai.mjs';
 import { createPro, CREDIT_COST } from './lib/pro.mjs';
 import { handlePro } from './lib/pro-routes.mjs';
 import { createScoutLite } from './lib/scout-lite.mjs';
+import { createScoutLimits } from './lib/scout-limits.mjs';
 import { createAdmin } from './lib/admin.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 import { startStripeSetup } from './lib/stripe-setup.mjs';
@@ -176,7 +177,8 @@ export function createApp({
   const stripeSetup = stripe?.auto ? startStripeSetup(stripe, { env, fetchImpl }) : null;
   if (stripe && !stripe.auto) stripe.status = 'ready';
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
-  const scoutLite = createScoutLite({ env, clock });
+  const limits = createScoutLimits({ env, fetchImpl, clock });
+  const scoutLite = createScoutLite({ limits, clock });
   const voice = createVoice({ env });
   const speech = createSpeech({ env });
   const seo = createSeo({ catalog, research, clock });
@@ -433,10 +435,13 @@ export function createApp({
 
     if (req.method === 'GET' && url.pathname === '/api/pro/status') {
       const who = await pro.identify(req);
+      const [remaining, scout] = await Promise.all([who && who.plan !== 'free' ? pro.remaining(who) : null, who && who.kind !== 'preview' ? limits.status(who) : null]);
+      if (scout && 'open' in scout) scout.open = scout.open && pro.budgetLeft() > 0;
       return send(200, {
         aiReady: ai.enabled,
         plan: who?.plan || null,
-        remaining: who && who.plan !== 'free' ? await pro.remaining(who) : null,
+        remaining,
+        scout,
         costs: CREDIT_COST,
         school: who?.school || null,
       });
@@ -451,7 +456,7 @@ export function createApp({
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 
     if (url.pathname.startsWith('/api/pro/') && req.method === 'POST') {
-      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup });
+      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup, limits });
       if (handled) return;
     }
 
