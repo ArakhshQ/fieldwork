@@ -143,7 +143,7 @@ export async function paint() {
   const s = status();
   const manage = $('manage-billing');
   cta.hidden = s === 'pro';
-  cta.textContent = config ? `Get Pro: ${cycle === 'season' ? '$59 for 4 months' : '$19 a month'}` : 'Pro opens soon';
+  cta.textContent = config ? `Get Pro: ${cycle === 'season' ? '$79 for 4 months' : '$25 a month'}` : 'Pro opens soon';
   cta.disabled = !config;
   $('cycle-toggle').hidden = s === 'pro';
   if (s === 'pro' || (config && getState().user)) await loadInfo();

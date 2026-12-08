@@ -177,7 +177,7 @@ Run `supabase/001_accounts.sql` through `012_profile_photo.sql` in order (or `fi
 You don't create anything in Stripe by hand. On every start the server (`lib/stripe-setup.mjs`) makes sure the Stripe account has everything Internium needs, and creates what's missing:
 
 - the product **Internium Pro** (found again by its metadata `fieldwork_plan=pro`)
-- two prices, found by lookup key: `fieldwork_pro_month_1900` (**$19 every month**) and `fieldwork_pro_season_5900` (**$59 every 4 months**). If you change an amount in `PLANS`, a new price is made and takes over the lookup key.
+- two prices, found by lookup key: `fieldwork_pro_month_2500` (**$25 every month**) and `fieldwork_pro_season_7900` (**$79 every 4 months**). If you change an amount in `PLANS`, a new price is made and takes over the lookup key.
 - a webhook endpoint at `<SITE_URL or Render's address>/api/stripe/webhook`. Stripe shows its signing secret only once, so the server keeps it in `public.stripe_webhooks` (only the server's secret key can read it).
 - Internium's own Customer Portal settings (cancel at period end, switch between the two prices, card, invoices). Portal sessions use these by id; the account's **default** portal settings are never changed.
 - Stripe Tax: used at checkout if it's switched on in Stripe (Settings → Tax).

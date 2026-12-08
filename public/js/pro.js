@@ -137,7 +137,7 @@ function upsell(title) {
   ]);
   const actions = el('div', null, 'form-actions');
   if (config.checkout) {
-    const a = el('a', 'Get Pro for $19 a month', 'button');
+    const a = el('a', 'Get Pro for $25 a month', 'button');
     a.href = '#plans/monthly';
     a.addEventListener('click', () => closeDialog());
     const see = el('a', 'See plans', 'button ghost');

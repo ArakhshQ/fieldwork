@@ -35,7 +35,7 @@ The product was called **Fieldwork** until 5 December 2026, when it was renamed 
 ## Payments (Stripe)
 
 - **Code.** `lib/stripe.mjs` (no SDK, pinned API version `2025-03-31.basil`) and `lib/stripe-setup.mjs`.
-- **Plans.** Pro costs $19 a month (`fieldwork_pro_month_1900`) or $59 every 4 months (`fieldwork_pro_season_5900`). The pricing page is `/pricing`.
+- **Plans.** Pro costs $25 a month (`fieldwork_pro_month_2500`) or $79 every 4 months (`fieldwork_pro_season_7900`). The pricing page is `/pricing`.
 - **Automatic setup.** Only `STRIPE_SECRET_KEY` is needed. On every start the server finds or creates the product, prices (by lookup key), webhook and its own Customer Portal configuration. The webhook's secret is kept in `public.stripe_webhooks` (011).
 - **Shared account.** The Stripe account is shared with another site of the owner's, **Readily**. So:
   - match only Internium's own metadata and lookup keys
