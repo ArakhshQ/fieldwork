@@ -4,8 +4,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createApp, securityHeaders } from '../server.mjs';
 import { createAi } from '../lib/ai.mjs';
 import { createPro, CREDITS, CREDIT_COST } from '../lib/pro.mjs';
-import { speakable, speechCost, speechSettings, DEFAULT_VOICE, SPEECH_URL } from '../lib/speech.mjs';
+import { speakable, speechCost, speechSettings, DEFAULT_VOICE, BACKUP_VOICE, SPEECH_URL } from '../lib/speech.mjs';
 import { coachRequest } from '../lib/tools.mjs';
+import { pickVoice } from '../public/js/browser-voice.js';
 
 const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body, text: async () => JSON.stringify(body) });
 const AUDIO = Buffer.alloc(2000, 7);
@@ -51,7 +52,7 @@ test('a spoken coach reply asks for a short, plain answer', () => {
   assert.doesNotMatch(coachRequest({ messages }).system, /read aloud/);
 });
 
-function speechServer(t, { env = {}, failSpeech = false } = {}) {
+function speechServer(t, { env = {}, failSpeech = false, refuse = () => null } = {}) {
   const spoken = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
@@ -61,6 +62,8 @@ function speechServer(t, { env = {}, failSpeech = false } = {}) {
     if (u.startsWith(SPEECH_URL)) {
       spoken.push({ url: u, key: init.headers['xi-api-key'], body: JSON.parse(init.body) });
       if (failSpeech) return json({ detail: 'quota' }, 401);
+      const no = refuse(u);
+      if (no) return json({ detail: { status: no.status } }, no.http);
       return { ok: true, status: 200, arrayBuffer: async () => AUDIO.buffer.slice(AUDIO.byteOffset, AUDIO.byteOffset + AUDIO.length) };
     }
     throw new Error(u);
@@ -124,4 +127,28 @@ test('speech: without an ElevenLabs key the page uses the browser’s voice', as
   assert.equal(res.status, 503);
   assert.equal((await res.json()).code, 'speech_off');
   assert.equal(spoken.length, 0);
+});
+
+test('speech: when the account can’t use the main voice, the other male voice answers, and it isn’t asked twice', async (t) => {
+  for (const no of [{ http: 402, status: 'paid_plan_required' }, { http: 404, status: 'voice_not_found' }, { http: 400, status: 'voice_not_fine_tuned' }]) {
+    const { post, spoken } = await speechServer(t, { refuse: (u) => (u.includes(DEFAULT_VOICE) ? no : null) });
+    assert.equal((await post({ text: 'Hi Sam! Where should I look?' })).status, 200);
+    assert.equal((await post({ text: 'Which city?' })).status, 200);
+    const used = spoken.map((s) => (s.url.includes(DEFAULT_VOICE) ? 'main' : s.url.includes(BACKUP_VOICE) ? 'backup' : '?'));
+    assert.deepEqual(used, ['main', 'backup', 'backup'], no.status);
+  }
+  // A bad key or an empty quota isn't the voice's fault: no second call.
+  const broke = await speechServer(t, { refuse: () => ({ http: 401, status: 'quota_exceeded' }) });
+  assert.equal((await broke.post({ text: 'Hi Sam!' })).status, 502);
+  assert.equal(broke.spoken.length, 1);
+});
+
+test('the browser’s own voice is a man’s too, wherever there is one', () => {
+  const v = (name, lang = 'en-US') => ({ name, lang });
+  const pick = (...list) => pickVoice(list)?.name;
+  assert.equal(pick(v('Microsoft Aria Online (Natural)'), v('Microsoft Guy Online (Natural)'), v('Microsoft Andrew Online (Natural)')), 'Microsoft Andrew Online (Natural)');
+  assert.equal(pick(v('Google US English'), v('Google UK English Female', 'en-GB'), v('Google UK English Male', 'en-GB')), 'Google UK English Male');
+  assert.equal(pick(v('Microsoft Zira'), v('Microsoft David')), 'Microsoft David');
+  assert.equal(pick(v('Daniel', 'fr-FR'), v('Samantha', 'en_US')), 'Samantha', 'English first');
+  assert.equal(pickVoice([]), null);
 });

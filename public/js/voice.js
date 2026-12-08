@@ -13,6 +13,7 @@ import { icon } from './icons.js';
 import { getState } from './store.js';
 import { isPro, proHeaders } from './pro.js';
 import { inApp } from './platform.js';
+import { pickVoice } from './browser-voice.js';
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 let config = { voice: false, naturalVoice: false };
@@ -118,16 +119,28 @@ function playBlob(blob, mine) {
   });
 }
 
-function browserSpeak(text, mine) {
+/** Chrome loads its list of voices a moment after the page asks for it. */
+async function browserVoices(synth) {
+  const now = synth.getVoices();
+  if (now.length || !synth.addEventListener) return now;
   return new Promise((resolve) => {
-    const synth = window.speechSynthesis;
-    if (!synth || mine !== turn) return resolve();
+    const done = () => resolve(synth.getVoices());
+    synth.addEventListener('voiceschanged', done, { once: true });
+    setTimeout(done, 800);
+  });
+}
+
+async function browserSpeak(text, mine) {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  const voice = pickVoice(await browserVoices(synth).catch(() => []));
+  await new Promise((resolve) => {
+    if (mine !== turn) return resolve();
     try {
       synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = navigator.language || 'en-US';
-      u.rate = 1.02;
-      const voice = synth.getVoices().find((v) => /en[-_]US/i.test(v.lang) && /natural|samantha|google us|aria|jenny/i.test(v.name)) || synth.getVoices().find((v) => /^en/i.test(v.lang));
+      u.lang = voice?.lang || 'en-US'; // Internium's lines are in English
+      u.rate = 0.96;
       if (voice) u.voice = voice;
       const done = () => resolve();
       u.onend = done;
@@ -213,7 +226,7 @@ const MIC_ERRORS = {
 // ---- The full-screen view ------------------------------------------------------------------
 
 /** The dark blue view with the orb. Returns its parts; close() tears it down. */
-function voiceView({ label, ask, hint = '', foot = '', className = '' }) {
+function voiceView({ label, ask, hint = '', foot = '', className = '', panel = null }) {
   const dialog = el('dialog', null, `voice-overlay ${className}`.trim());
   dialog.setAttribute('aria-labelledby', 'voice-question');
   const closeBtn = el('button', null, 'voice-close');
@@ -236,8 +249,10 @@ function voiceView({ label, ask, hint = '', foot = '', className = '' }) {
   hintEl.hidden = !hint;
   const result = el('div', null, 'voice-result');
   const actions = el('div', null, 'voice-actions');
-  stage.append(orb, kicker, question, heard, hintEl, result, actions);
-  dialog.append(closeBtn, stage, el('p', foot, 'voice-foot'));
+  const words = el('div', null, 'voice-words');
+  words.append(question, heard, hintEl, result);
+  stage.append(orb, kicker, words);
+  dialog.append(closeBtn, stage, ...(panel ? [panel] : []), actions, el('p', foot, 'voice-foot'));
   document.body.append(dialog);
   dialog.showModal();
   document.documentElement.classList.add('voice-open');
@@ -267,6 +282,7 @@ function voiceView({ label, ask, hint = '', foot = '', className = '' }) {
       return listen(
         (t) => {
           heard.textContent = t ? `“${t}”` : '';
+          words.scrollTop = words.scrollHeight; // after a long answer, keep their words in sight
           orb.classList.remove('blip');
           void orb.offsetWidth; // restart the pulse for each new word
           orb.classList.add('blip');
@@ -469,7 +485,8 @@ export function openVoice({ mode, onResult }) {
 /**
  * A spoken conversation. reply(text) sends what the student said to the coach and resolves with
  * the coach's answer (it also adds both to the chat). Ends when the student closes it.
- * show() is what they are working on (a draft, say), repainted under each answer.
+ * show() is what they are working on (a draft, say): beside the conversation, or under it on a
+ * phone, and repainted after each answer.
  */
 export function openTalk({ returning = false, reply, greeting: line = '', foot = '', show = null }) {
   if (!voiceAvailable()) return toast('Talking with the coach works in Chrome, Edge and Safari. Type instead.');
@@ -479,12 +496,25 @@ export function openTalk({ returning = false, reply, greeting: line = '', foot =
     : returning
     ? `${firstName() ? `Welcome back, ${firstName()}.` : 'Welcome back.'} I'm listening. What would you like to talk about?`
     : `${hi()} I'm your Internium coach. What's on your mind today?`;
+  const panel = show ? el('section', null, 'voice-panel') : null;
+  const paintPanel = () => {
+    if (!panel) return;
+    const at = panel.scrollTop;
+    panel.replaceChildren(show());
+    panel.scrollTop = at;
+  };
+  if (panel) {
+    panel.setAttribute('aria-label', 'What you’re working on');
+    panel.tabIndex = 0; // so the keyboard can scroll it
+    paintPanel();
+  }
   const v = voiceView({
     label: 'End the conversation',
     ask: greeting,
     hint: 'Talk naturally. When you stop, your coach answers out loud.',
     foot: foot || 'Pro: each spoken answer uses a few credits. Everything you say also appears in your chat.',
-    className: 'talk',
+    className: panel ? 'talk with-panel' : 'talk',
+    panel,
   });
   let quiet = 0;
   const end = v.button('End conversation', 'button ghost voice-ghost', () => v.close());
@@ -532,7 +562,9 @@ export function openTalk({ returning = false, reply, greeting: line = '', foot =
     }
     if (v.closed) return;
     v.question.textContent = answer;
-    if (show) v.result.replaceChildren(show());
+    v.heard.textContent = '';
+    v.question.parentElement.scrollTop = 0;
+    paintPanel();
     await speakLine(answer, 'coach');
     turnOnce();
   }
