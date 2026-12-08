@@ -117,6 +117,11 @@ async function start() {
     if (route().view !== 'discover') scrollTo({ top: 0 });
   });
   window.addEventListener('fieldwork:plan', renderMe);
+  // Drafts from another device: redraw the open application, unless they're typing in it.
+  window.addEventListener('fieldwork:synced', (e) => {
+    const typing = document.activeElement?.matches?.('textarea, input');
+    if (route().view === 'applications' && e.detail.includes('assist') && !typing) showApplications(route().sub);
+  });
   lastView = route().view;
   show();
   renderAll();

@@ -9,6 +9,7 @@ export const PRIVATE = [
   'fieldwork-applications',
   'fieldwork-owner',
   'fieldwork-last-account',
+  'fieldwork-sync', // which version of each item the account has
   'fieldwork-resume',
   'fieldwork-outreach',
   'fieldwork-employers',
@@ -57,21 +58,28 @@ export function clearPrivateData() {
     });
 }
 
-// What lives only in this browser, so signing out really deletes it.
+// What a student would miss, in words. Signed in, these are saved in the account (cloud-save.js).
 const ONLY_HERE = [
   ['fieldwork-resume', 'your résumé text'],
   ['fieldwork-connections', 'people you saved in Connect'],
   ['fieldwork-assist', 'your application drafts'],
   ['fieldwork-outreach', 'your professor emails'],
   ['fieldwork-coach', 'your coach chat'],
+  ['fieldwork-scout', 'your Local Scout results'],
 ];
-/** The browser-only things this student has, in words, for the question before signing out. */
-export function onlyInThisBrowser() {
+/**
+ * What signing out would delete, in words, for the question before it. `kinds` are the items that
+ * couldn't be saved to the account (from cloud-save's flush); without it, everything here.
+ */
+export function onlyInThisBrowser(kinds) {
   const found = [];
   each(
     () => localStorage,
     (s) => {
-      for (const [key, words] of ONLY_HERE) if (!['', 'null', '[]', '{}', '""'].includes(s.getItem(key) ?? '')) found.push(words);
+      for (const [key, words] of ONLY_HERE) {
+        if (kinds && !kinds.includes(key.replace('fieldwork-', ''))) continue;
+        if (!['', 'null', '[]', '{}', '""'].includes(s.getItem(key) ?? '')) found.push(words);
+      }
     },
   );
   return found;

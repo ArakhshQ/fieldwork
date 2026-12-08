@@ -3,7 +3,7 @@ import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js'
 import { resumeFileCard, getResumeFile } from './resume-file.js';
 import { onlyInThisBrowser } from './private-data.js';
 import {
-  getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signInWithGoogleToken, signOut, getResume, setResume,
+  getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signInWithGoogleToken, signOut, saveEverything, getResume, setResume,
   signUpWithEmail, signInWithEmail, verifyEmailCode, resendSignupCode, sendPasswordReset, setPassword,
 } from './store.js';
 import { squarePhoto, paintAvatar } from './photo.js';
@@ -37,8 +37,8 @@ export function renderProfile() {
   paintAvatar($('account-avatar'), { photo: user ? profile.photo : '', initial: user ? initial : '?' });
   $('account-title').textContent = user ? `Signed in as ${user.email}` : 'You’re not signed in';
   $('account-detail').textContent = user
-    ? 'Your profile, saved items and applications sync to every device where you sign in.'
-    : 'Sign in to keep your profile, saved items and applications on every device.';
+    ? 'Everything you make here is saved to your account: your résumé, applications, drafts, chats and people.'
+    : 'Sign in to keep your résumé, applications and drafts on every device.';
   $('account-action').textContent = user ? 'Sign out' : 'Sign in';
   $('account-password').hidden = !user || !getState().emailAccounts;
   $('danger-zone').hidden = !user;
@@ -495,17 +495,23 @@ function startOver(notice) {
   location.reload();
 }
 
-/** Sign out. When some of their work is only in this browser, say what goes and let them stay. */
+/** Sign out once everything is saved. If something couldn't be saved, say what would be lost and let them stay. */
 async function signOutDialog() {
   const leave = async (button) => {
     button.disabled = true;
     await signOut();
-    startOver('Signed out.');
+    startOver('Signed out. Sign in again on any device to pick up where you left off.');
   };
-  const here = onlyInThisBrowser();
-  if (await getResumeFile()) here.unshift('your résumé file');
-  if (!here.length) return leave($('account-action'));
-  const body = openDialog('Sign out?', ['Your profile, saved items and applications stay in your account.', 'These are kept only in this browser, so signing out deletes them:']);
+  const button = $('account-action');
+  button.disabled = true;
+  button.textContent = 'Saving…';
+  const unsaved = await saveEverything();
+  const here = onlyInThisBrowser(unsaved);
+  if (unsaved.includes('file') && (await getResumeFile())) here.unshift('your résumé file');
+  if (!here.length) return leave(button);
+  button.disabled = false;
+  button.textContent = 'Sign out';
+  const body = openDialog('Sign out?', ['Some of your work couldn’t be saved to your account. Check your connection and try again in a minute.', 'If you sign out now, you’ll lose the latest changes to:']);
   const list = el('ul', null, 'sign-out-list');
   for (const x of here) list.append(el('li', x[0].toUpperCase() + x.slice(1)));
   const go = el('button', 'Sign out', 'button');
@@ -534,8 +540,8 @@ export function initProfile() {
   $('clear-data').addEventListener('click', async () => {
     const { user } = getState();
     const msg = user
-      ? 'Delete your profile, saved opportunities and applications from your account? This cannot be undone. Export first if you want a copy.'
-      : 'Delete your profile, saved opportunities and applications from this browser? Export first if you want a copy.';
+      ? 'Delete your profile, résumé, saved opportunities, applications, drafts and chats from your account? This cannot be undone. Export first if you want a copy.'
+      : 'Delete your profile, résumé, saved opportunities, applications and drafts from this browser? Export first if you want a copy.';
     if (!confirm(msg)) return;
     try {
       await deleteWorkspace();

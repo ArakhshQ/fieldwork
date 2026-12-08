@@ -517,6 +517,12 @@ export function buildConnect({ chipSlot } = {}) {
       go.disabled = false;
     }
   });
+  // People or results from another device.
+  window.addEventListener('fieldwork:synced', (e) => {
+    if (e.detail.includes('connections')) window.dispatchEvent(new Event('fieldwork:connections'));
+    const s = e.detail.includes('connect-last') && !running && load(LAST, null);
+    if (s?.people?.length) renderResults(right, s);
+  });
   start = (text) => {
     ask.value = text;
     hero.requestSubmit();

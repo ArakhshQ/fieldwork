@@ -291,6 +291,12 @@ function buildCoach() {
     }
   });
   let sending = false;
+  // The chat came from another device.
+  window.addEventListener('fieldwork:synced', (e) => {
+    if (sending || !e.detail.includes('coach')) return;
+    messages.splice(0, messages.length, ...loadChat());
+    render();
+  });
   /** One turn with the coach: adds both messages to the chat and resolves with the answer. */
   async function ask(text, voice = false) {
     sending = true;
@@ -1459,6 +1465,11 @@ export function createScout({ layout = 'tool' } = {}) {
   } else if (last?.result) out.replaceChildren(...renderScout(last.result, last.wishes, last.at, () => form.requestSubmit()));
   else if (!band)
     out.append(emptyResult('target', 'Internships near you show up here', 'We search employers’ own websites around your city — hospitals, labs, local companies, nonprofits, city offices — then open every posting to make sure it’s real and still open.'));
+  // Results from another device: show them unless a search is running here.
+  window.addEventListener('fieldwork:synced', (e) => {
+    const s = e.detail.includes('scout') && !go.disabled && loadScout();
+    if (s?.result) out.replaceChildren(...renderScout(s.result, s.wishes, s.at, () => form.requestSubmit()));
+  });
   // Another Local Scout box (Studio or Discover) finished a search: show it here too.
   window.addEventListener('fieldwork:scout-results', (e) => {
     if (e.detail?.from !== wrap && e.detail?.saved) out.replaceChildren(...renderScout(e.detail.saved.result, e.detail.saved.wishes, e.detail.saved.at, () => form.requestSubmit()));

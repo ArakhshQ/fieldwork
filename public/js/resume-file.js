@@ -1,6 +1,6 @@
-// The student's own résumé file (PDF or Word), kept in this browser's IndexedDB.
-// It is attached to emails sent from Gmail and offered in every application. It never
-// goes to Internium's server unless the student asks Pro to read it into text.
+// The student's own résumé file (PDF or Word), kept in this browser's IndexedDB and, when they're
+// signed in, in their account (cloud-save.js). It is attached to emails sent from Gmail and offered
+// in every application. No AI reads it unless the student asks Pro to turn it into text.
 import { el, toast } from './ui.js';
 import { icon } from './icons.js';
 
@@ -44,25 +44,37 @@ export async function getResumeFile() {
   return cache;
 }
 
+/** The same, read again from the browser (another tab may have changed it). Throws when it can’t be read. */
+export async function readResumeFile() {
+  cache = (await tx('readonly', (s) => s.get(KEY))) || null;
+  return cache;
+}
+
+/** Keep a file that came from the student’s account. */
+export async function putResumeFile(item) {
+  await tx('readwrite', (s) => s.put(item, KEY));
+  cache = item;
+  window.dispatchEvent(new Event('fieldwork:resume-file'));
+}
+
 export async function saveResumeFile(file) {
   if (!file) return null;
   if (file.size > MAX_RESUME_BYTES) throw new Error('That file is over 4 MB. Export a smaller PDF.');
   if (!/\.(pdf|docx?)$/i.test(file.name)) throw new Error('Use a PDF or Word file.');
   const item = { name: file.name.slice(0, 120), type: file.type || 'application/pdf', size: file.size, savedAt: new Date().toISOString(), bytes: new Uint8Array(await file.arrayBuffer()) };
-  await tx('readwrite', (s) => s.put(item, KEY));
-  cache = item;
-  window.dispatchEvent(new Event('fieldwork:resume-file'));
+  await putResumeFile(item);
   return item;
 }
 
-export async function clearResumeFile() {
+/** Remove it from this browser. `removed` (its savedAt) means the student removed it, so it leaves their account too. */
+export async function clearResumeFile({ removed = '' } = {}) {
   try {
     await tx('readwrite', (s) => s.delete(KEY));
   } catch {
     /* nothing stored */
   }
   cache = null;
-  window.dispatchEvent(new Event('fieldwork:resume-file'));
+  window.dispatchEvent(new CustomEvent('fieldwork:resume-file', { detail: { removed } }));
 }
 
 const kb = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
@@ -113,8 +125,8 @@ export function resumeFileCard({ onSaved } = {}) {
     const remove = el('button', 'Remove', 'link-button danger');
     remove.type = 'button';
     remove.addEventListener('click', async () => {
-      if (!confirm(`Remove ${f.name} from this browser?`)) return;
-      await clearResumeFile();
+      if (!confirm(`Remove ${f.name} from Internium?`)) return;
+      await clearResumeFile({ removed: f.savedAt });
     });
     const actions = el('div', null, 'rf-actions');
     actions.append(view, pick('Replace', 'button small ghost'), remove);
