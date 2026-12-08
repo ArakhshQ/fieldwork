@@ -25,6 +25,7 @@ export function initGmail(c) {
   replies = !!clientId && c.replies === true;
 }
 export const gmailAvailable = () => !!clientId;
+export const googleClientId = () => clientId; // also used by the sign-in button (google-signin.js)
 // Reply checks need gmail.metadata, a "restricted" scope: Google only allows it for every user after a
 // paid security assessment. Off unless GMAIL_REPLY_CHECK=on (fine for the up-to-100 test users).
 export const gmailRepliesAvailable = () => replies;

@@ -147,6 +147,11 @@ async function start() {
   if (proReady && getState().user) refreshStatus();
   renderMe();
   resumePendingScout();
+  // Signing in or out without leaving the page: show the right plan, and run a search that was waiting.
+  window.addEventListener('fieldwork:account', async () => {
+    if (proReady) await refreshStatus();
+    resumePendingScout();
+  });
 }
 
 // A gentle nudge, once: a guest with a few saved items is told signing in keeps them.
