@@ -24,3 +24,13 @@ test('the privacy policy covers Google user data from access to deletion, and do
     assert.ok(html.includes(part), part);
   assert.doesNotMatch(html, /does not submit applications or\s+send email for you/);
 });
+
+test('the plain About page can be the home page Google checks', async () => {
+  const html = await page('about.html');
+  assert.match(html, /<h1>Internium<\/h1>/);
+  assert.match(html, /Internium helps students find internships and research positions/);
+  assert.match(html, /Why Internium asks for Google data/);
+  assert.match(html, /href="https:\/\/internium\.app\/privacy"/);
+  assert.match(html, /does not\s+create, edit or share images or videos/);
+  assert.doesNotMatch(html, />\s*(Sign in|Log in|Open Internium)\s*</, 'nothing that looks like a login page');
+});

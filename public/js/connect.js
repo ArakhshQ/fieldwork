@@ -3,10 +3,11 @@
 // that reminds them to follow up. Everything shown about a person comes from the server's public
 // sources; emails are only ones printed on the person's own page, and a LinkedIn profile is shown
 // only when the name and the school both match (lib/profiles.mjs).
-import { el, toast, shortDate, externalLink, celebrate } from './ui.js';
+import { el, toast, shortDate, externalLink, celebrate, reducedMotion } from './ui.js';
 import { icon } from './icons.js';
 import { getResume } from './store.js';
 import { mailEditor } from './mail-editor.js';
+import { openDraftCoach } from './draft-coach.js';
 import { creditCost, creditsLeft, ensurePro, proPost, profilePayload } from './pro.js';
 
 const KEY = 'fieldwork-connections';
@@ -79,6 +80,9 @@ function loadingCard(text) {
 const PROFILE_NAMES = { linkedin: 'LinkedIn', scholar: 'Google Scholar', x: 'X', bluesky: 'Bluesky', github: 'GitHub', researchgate: 'ResearchGate' };
 const linkedIn = (p) => (p.profiles || []).find((x) => x.kind === 'linkedin') || null;
 const linkedInSearch = (p) => p.linkedinSearch || `https://www.linkedin.com/search/results/people/?${new URLSearchParams({ keywords: `${p.name} ${p.institution}` })}`;
+/** What the coach should know about who this goes to. */
+const aboutPerson = (p, purpose) =>
+  `To ${p.name}, ${p.institution}, ${PURPOSE[purpose] || 'to connect'}. ${p.why || ''} Their recent work: ${(p.papers || []).map((x) => x.title).join('; ')}`;
 const hasBrackets = (s) => /\[[^\]]{2,40}\]/.test(s);
 
 /** Keep a draft with the person, so opening it again is instant and costs nothing. */
@@ -99,7 +103,7 @@ function keepDraft(person, draft) {
 }
 
 /** LinkedIn: copy the note, open their profile, paste. Internium never signs in to LinkedIn. */
-function linkedInBox(person, draft, { followup, onSent, onEdit }) {
+function linkedInBox(person, draft, { followup, purpose, onSent, onEdit }) {
   const box = el('div', null, 'connect-li');
   const known = linkedIn(person);
   const url = known?.url || linkedInSearch(person);
@@ -135,17 +139,35 @@ function linkedInBox(person, draft, { followup, onSent, onEdit }) {
     return t;
   };
   const open = known ? 'open their LinkedIn' : 'find them on LinkedIn';
+  let note = null;
+  let msg = null;
   if (!followup && draft.linkedin?.note) {
-    const note = area('1. Send this note when you press Connect', draft.linkedin.note, 3, 200);
+    note = area('1. Send this note when you press Connect', draft.linkedin.note, 3, 200);
     note.addEventListener('input', () => onEdit({ ...draft, linkedin: Object.assign(draft.linkedin, { note: note.value }) }));
     box.append(copyAndOpen(`Copy and ${open}`, note, 'button'));
   }
   if (draft.linkedin?.message) {
-    const msg = area(followup ? 'Your follow-up message' : '2. When they accept, send this', draft.linkedin.message, 5, 1200);
+    msg = area(followup ? 'Your follow-up message' : '2. When they accept, send this', draft.linkedin.message, 5, 1200);
     msg.addEventListener('input', () => onEdit({ ...draft, linkedin: Object.assign(draft.linkedin, { message: msg.value }) }));
     box.append(copyAndOpen(`Copy and ${open}`, msg, followup ? 'button' : 'button ghost small'));
   }
   if (!followup) box.append(el('p', 'Free LinkedIn accounts only get a few notes a month. If yours run out, connect without a note and send the second message later.', 'fine'));
+  const coach = btn('Edit with coach', 'chat', 'button ghost coach-edit');
+  coach.addEventListener('click', () =>
+    openDraftCoach({
+      parts: [note && { key: 'note', label: 'Note with your request', value: note.value, max: 200, rows: 4 }, msg && { key: 'message', label: followup ? 'Follow-up message' : 'Message after they accept', value: msg.value, max: 1200, rows: 8 }].filter(Boolean),
+      about: `On LinkedIn. ${aboutPerson(person, purpose)}`,
+      doneLabel: 'Use these messages',
+      onDone: (v) => {
+        for (const [t, value] of [[note, v.note], [msg, v.message]])
+          if (t) {
+            t.value = value;
+            t.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+      },
+    }),
+  );
+  box.prepend(coach);
   const done = btn(followup ? 'I sent it' : 'I sent it: remind me to follow up', 'check', 'link-button');
   done.addEventListener('click', () => onSent({ via: 'linkedin', to: '', subject: '', body: [...box.querySelectorAll('textarea')].at(-1)?.value || '' }));
   box.append(done);
@@ -170,12 +192,13 @@ function showDraft(slot, person, purpose, draft, { kind, onDone }) {
     toPlaceholder: person.emails?.length ? 'Their email' : 'Their email (check their page)',
     hint: `Read it once and make it yours. Replace anything in [brackets].${purpose === 'research' && !followup ? ' Attach your résumé.' : ''}`,
     onChange: (m) => onEdit({ ...draft, email: Object.assign(draft.email, { subject: m.subject, body: m.body }) }),
+    about: aboutPerson(person, purpose),
     regenerate: () => writeTo(slot, person, purpose, { kind, onDone, fresh: true }),
     sentLabel: 'I sent it myself: remind me to follow up',
     onSent,
   });
   // The way that can reach them goes first; the other one is a click away.
-  const li = draft.linkedin?.note || draft.linkedin?.message ? linkedInBox(person, draft, { followup, onSent, onEdit }) : null;
+  const li = draft.linkedin?.note || draft.linkedin?.message ? linkedInBox(person, draft, { followup, purpose, onSent, onEdit }) : null;
   const mailFirst = !li || (followup ? person.channel !== 'linkedin' : !!(person.to || person.emails?.length));
   const other = (title, node) => {
     const d = el('details', null, 'connect-other');
@@ -224,14 +247,17 @@ async function writeTo(slot, person, purpose, { kind = 'first', onDone, fresh = 
 
 function personCard(p, purpose) {
   const card = el('article', null, 'connect-card card-surface');
+  const main = el('div', null, 'connect-main');
+  const side = el('div', null, 'connect-side');
+  card.append(main, side);
   const head = el('div', null, 'connect-head');
   head.append(el('h3', p.name), el('p', [p.institution, p.city].filter(Boolean).join(' · '), 'connect-meta'));
-  card.append(head);
-  if (p.why) card.append(el('p', p.why, 'connect-why'));
+  main.append(head);
+  if (p.why) main.append(el('p', p.why, 'connect-why'));
   if (p.ask) {
     const ask = el('p', null, 'connect-ask');
     ask.append(el('strong', 'You could ask: '), document.createTextNode(p.ask));
-    card.append(ask);
+    main.append(ask);
   }
   if (p.papers?.length) {
     const ul = el('ul', null, 'connect-papers');
@@ -241,7 +267,7 @@ function personCard(p, purpose) {
       ul.append(li);
     }
     const label = el('p', 'Their recent work', 'connect-label');
-    card.append(label, ul);
+    side.append(label, ul);
   }
   const links = el('div', null, 'connect-links');
   const li = linkedIn(p);
@@ -249,14 +275,14 @@ function personCard(p, purpose) {
   for (const x of p.profiles || []) if (x.kind !== 'linkedin' && PROFILE_NAMES[x.kind]) links.append(externalLink(PROFILE_NAMES[x.kind], x.url, 'link-button'));
   if (p.page) links.append(externalLink('Their page', p.page, 'link-button'));
   links.append(externalLink('All publications', p.profile, 'link-button'));
-  card.append(links);
+  side.append(links);
   const reach = p.emails?.length
     ? `Public email: ${p.emails.map((e) => e.email).join(', ')} (from their own page)`
     : li
       ? 'No public email, so your message is written for LinkedIn.'
       : 'No public email, and no LinkedIn profile we’re sure is theirs. “Find on LinkedIn” searches their name and school for you.';
-  card.append(el('p', reach, p.emails?.length ? 'connect-email-line' : 'connect-email-line muted'));
-  if (li?.from === 'search') card.append(el('p', 'We matched their LinkedIn by name and school. Check it’s them before you connect.', 'fine'));
+  side.append(el('p', reach, p.emails?.length ? 'connect-email-line' : 'connect-email-line muted'));
+  if (li?.from === 'search') side.append(el('p', 'We matched their LinkedIn by name and school. Check it’s them before you connect.', 'fine'));
   const actions = el('div', null, 'row-actions');
   const write = btn(p.draft ? 'Open my message' : 'Write my message', 'mail', 'button');
   const save = btn('Save', 'bookmark', 'button ghost');
@@ -282,7 +308,8 @@ function personCard(p, purpose) {
   };
   write.addEventListener('click', card.write);
   actions.append(write, save);
-  card.append(actions, slot);
+  main.append(actions);
+  card.append(slot);
   return card;
 }
 
@@ -351,14 +378,16 @@ function renderResults(right, data) {
 }
 
 function tracker() {
-  const box = el('section', null, 'connect-tracker card-surface');
+  const box = el('details', null, 'connect-tracker card-surface');
+  box.open = connections().some(isDue);
+  const summary = el('summary');
   const paint = () => {
     const list = connections();
-    box.replaceChildren(el('h3', 'Your connections'));
-    if (!list.length) {
-      box.append(el('p', 'People you save or email show up here, with a reminder to follow up.', 'fine'));
-      return;
-    }
+    const due = list.filter(isDue).length;
+    box.hidden = !list.length;
+    summary.replaceChildren(icon('people'), el('strong', 'Your connections'), el('span', String(list.length), 'count'), ...(due ? [el('span', `${due} to follow up`, 'connect-status due')] : []));
+    box.replaceChildren(summary);
+    if (!list.length) return;
     const ul = el('ul', null, 'connect-list');
     for (const c of list) {
       const li = el('li');
@@ -430,17 +459,16 @@ export function connectHandoff() {
   if (text) start?.(text);
 }
 
-export function buildConnect() {
-  const wrap = el('div', null, 'tool-body two-col connect');
-  const left = el('div', null, 'connect-left');
-  const form = el('div', null, 'tool-form card-surface');
-  const label = el('label', null, 'field');
-  const ask = el('textarea');
-  Object.assign(ask, { rows: 3, maxLength: 600, placeholder: 'e.g. A cancer biology professor at Emory who takes undergraduates for the summer' });
-  label.append(el('span', 'Who do you want to meet?', 'field-label'), ask);
-  const chips = el('div', null, 'suggestions');
+/** One column: the blue search on top, then the people you've saved, then the results with room to read. */
+export function buildConnect({ chipSlot } = {}) {
+  const wrap = el('div', null, 'tool-body connect');
+  const hero = el('form', null, 'connect-hero');
+  const title = el('div', null, 'connect-hero-title');
+  title.append(icon('people'), el('h1', 'Connect'), el('span', 'Pro', 'pro-badge'));
+  const chips = el('div', null, 'connect-ideas');
+  const ask = Object.assign(el('input'), { id: 'connect-ask', maxLength: 600, autocomplete: 'off', placeholder: 'e.g. A cancer biology professor at Emory who takes undergraduates' });
   for (const x of EXAMPLES) {
-    const c = el('button', x, 'suggestion');
+    const c = el('button', x, 'connect-idea');
     c.type = 'button';
     c.addEventListener('click', () => {
       ask.value = x;
@@ -448,31 +476,40 @@ export function buildConnect() {
     });
     chips.append(c);
   }
-  const go = btn('Find people', 'sparkle', 'button big');
-  form.append(label, chips, go, el('p', 'Name a field, and a school or city if it matters. We use your profile and résumé to explain who fits you.', 'fine'));
-  left.append(form, tracker());
+  const label = el('label', 'Who do you want to meet?', 'connect-hero-label');
+  label.htmlFor = 'connect-ask';
+  const go = btn('Find people', 'sparkle', 'button foil');
+  go.type = 'submit';
+  const row = el('div', null, 'connect-search');
+  row.append(ask, go);
+  const foot = el('div', null, 'connect-hero-foot');
+  foot.append(el('span', 'Name a field, and a school or city if it matters. Your profile and résumé help explain who fits you.'), ...(chipSlot ? [chipSlot] : []));
+  hero.append(title, el('p', 'Find the professors and researchers working on what you care about, see how to reach them by email or LinkedIn, and get your first message written.', 'connect-hero-lead'), chips, label, row, foot);
 
   const right = el('div', null, 'tool-result');
   const last = load(LAST, null);
   if (last?.people?.length) renderResults(right, last);
   else {
     const e = el('div', null, 'empty-result');
-    e.append(icon('people', 'icon big-icon'), el('h3', 'Real people, with the evidence'), el('p', 'Professors and researchers who recently published on what you care about, why each one fits you, how to reach them by email or LinkedIn, and a first message in your voice.'));
+    e.append(icon('people', 'icon big-icon'), el('h3', 'Your results show up here'), el('p', 'Real people who recently published on your topic, why each one fits you, and how to reach them.'));
     right.append(e);
   }
 
   let running = false;
-  go.addEventListener('click', async () => {
+  hero.addEventListener('submit', async (e) => {
+    e.preventDefault();
     const text = ask.value.trim();
     if (text.length < 8) return toast('Tell us who you’re looking for, in a sentence.');
     if (running || !(await ensurePro('Find people to connect with'))) return;
     running = true;
     go.disabled = true;
+    right.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
     right.replaceChildren(loadingCard('Reading recent research records, ranking who fits you, and finding their pages and LinkedIn… (about 40 seconds)'));
     try {
       const data = await proPost('/api/pro/connect', { ask: text, profile: profilePayload(), resume: getResume() });
       store(LAST, { plan: data.plan, people: data.people, tips: data.tips });
       renderResults(right, data);
+      right.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     } catch (e) {
       right.replaceChildren(errorBox(e.message));
     } finally {
@@ -482,8 +519,8 @@ export function buildConnect() {
   });
   start = (text) => {
     ask.value = text;
-    go.click();
+    hero.requestSubmit();
   };
-  wrap.append(left, right);
+  wrap.append(hero, tracker(), right);
   return wrap;
 }
