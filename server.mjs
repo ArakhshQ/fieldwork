@@ -42,6 +42,7 @@ const REDIRECTS = { '/upgrade': '/pricing', '/upgrade.html': '/pricing' };
 // Friendly URLs for the policy pages.
 const ALIASES = {
   '/': '/index.html',
+  '/about': '/about.html',
   '/terms': '/terms.html',
   '/privacy': '/privacy.html',
   '/subscriptions': '/subscriptions.html',

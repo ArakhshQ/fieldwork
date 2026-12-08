@@ -469,18 +469,21 @@ export function openVoice({ mode, onResult }) {
 /**
  * A spoken conversation. reply(text) sends what the student said to the coach and resolves with
  * the coach's answer (it also adds both to the chat). Ends when the student closes it.
+ * show() is what they are working on (a draft, say), repainted under each answer.
  */
-export function openTalk({ returning = false, reply }) {
+export function openTalk({ returning = false, reply, greeting: line = '', foot = '', show = null }) {
   if (!voiceAvailable()) return toast('Talking with the coach works in Chrome, Edge and Safari. Type instead.');
   unlockAudio();
-  const greeting = returning
+  const greeting = line
+    ? line
+    : returning
     ? `${firstName() ? `Welcome back, ${firstName()}.` : 'Welcome back.'} I'm listening. What would you like to talk about?`
     : `${hi()} I'm your Internium coach. What's on your mind today?`;
   const v = voiceView({
     label: 'End the conversation',
     ask: greeting,
     hint: 'Talk naturally. When you stop, your coach answers out loud.',
-    foot: 'Pro: each spoken answer uses a few credits. Everything you say also appears in your chat.',
+    foot: foot || 'Pro: each spoken answer uses a few credits. Everything you say also appears in your chat.',
     className: 'talk',
   });
   let quiet = 0;
@@ -529,6 +532,7 @@ export function openTalk({ returning = false, reply }) {
     }
     if (v.closed) return;
     v.question.textContent = answer;
+    if (show) v.result.replaceChildren(show());
     await speakLine(answer, 'coach');
     turnOnce();
   }
