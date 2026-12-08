@@ -1,29 +1,15 @@
 {
- "generatedAt": "2026-12-08T05:42:17.396Z",
+ "generatedAt": "2026-12-08T15:41:25.150Z",
  "boardsChecked": 104,
  "boardsOk": 104,
- "internships": 435,
+ "internships": 434,
  "ok": [
   {
    "name": "Figma",
    "ats": "greenhouse",
    "token": "figma",
-   "postings": 137,
-   "internships": 8
-  },
-  {
-   "name": "Dropbox",
-   "ats": "greenhouse",
-   "token": "dropbox",
-   "postings": 83,
-   "internships": 0
-  },
-  {
-   "name": "Stripe",
-   "ats": "greenhouse",
-   "token": "stripe",
-   "postings": 742,
-   "internships": 0
+   "postings": 136,
+   "internships": 7
   },
   {
    "name": "Airbnb",
@@ -36,8 +22,29 @@
    "name": "Robinhood",
    "ats": "greenhouse",
    "token": "robinhood",
-   "postings": 178,
+   "postings": 177,
    "internships": 21
+  },
+  {
+   "name": "Dropbox",
+   "ats": "greenhouse",
+   "token": "dropbox",
+   "postings": 83,
+   "internships": 0
+  },
+  {
+   "name": "Stripe",
+   "ats": "greenhouse",
+   "token": "stripe",
+   "postings": 738,
+   "internships": 0
+  },
+  {
+   "name": "Databricks",
+   "ats": "greenhouse",
+   "token": "databricks",
+   "postings": 826,
+   "internships": 4
   },
   {
    "name": "Pinterest",
@@ -47,20 +54,6 @@
    "internships": 12
   },
   {
-   "name": "Lyft",
-   "ats": "greenhouse",
-   "token": "lyft",
-   "postings": 146,
-   "internships": 4
-  },
-  {
-   "name": "Databricks",
-   "ats": "greenhouse",
-   "token": "databricks",
-   "postings": 838,
-   "internships": 4
-  },
-  {
    "name": "Instacart",
    "ats": "greenhouse",
    "token": "instacart",
@@ -68,11 +61,25 @@
    "internships": 0
   },
   {
+   "name": "Lyft",
+   "ats": "greenhouse",
+   "token": "lyft",
+   "postings": 144,
+   "internships": 4
+  },
+  {
    "name": "Coinbase",
    "ats": "greenhouse",
    "token": "coinbase",
    "postings": 253,
    "internships": 21
+  },
+  {
+   "name": "Reddit",
+   "ats": "greenhouse",
+   "token": "reddit",
+   "postings": 175,
+   "internships": 0
   },
   {
    "name": "Discord",
@@ -85,56 +92,35 @@
    "name": "Asana",
    "ats": "greenhouse",
    "token": "asana",
-   "postings": 111,
-   "internships": 0
-  },
-  {
-   "name": "Reddit",
-   "ats": "greenhouse",
-   "token": "reddit",
-   "postings": 175,
-   "internships": 0
-  },
-  {
-   "name": "Anthropic",
-   "ats": "greenhouse",
-   "token": "anthropic",
-   "postings": 680,
-   "internships": 0
-  },
-  {
-   "name": "Squarespace",
-   "ats": "greenhouse",
-   "token": "squarespace",
-   "postings": 21,
+   "postings": 109,
    "internships": 0
   },
   {
    "name": "Datadog",
    "ats": "greenhouse",
    "token": "datadog",
-   "postings": 390,
+   "postings": 392,
    "internships": 2
   },
   {
    "name": "Twilio",
    "ats": "greenhouse",
    "token": "twilio",
-   "postings": 105,
+   "postings": 102,
    "internships": 0
   },
   {
-   "name": "MongoDB",
+   "name": "Anthropic",
    "ats": "greenhouse",
-   "token": "mongodb",
-   "postings": 433,
-   "internships": 4
+   "token": "anthropic",
+   "postings": 679,
+   "internships": 0
   },
   {
    "name": "Cloudflare",
    "ats": "greenhouse",
    "token": "cloudflare",
-   "postings": 540,
+   "postings": 539,
    "internships": 0
   },
   {
@@ -148,21 +134,21 @@
    "name": "Affirm",
    "ats": "greenhouse",
    "token": "affirm",
-   "postings": 228,
+   "postings": 230,
    "internships": 3
   },
   {
    "name": "Toast",
    "ats": "greenhouse",
    "token": "toast",
-   "postings": 274,
+   "postings": 276,
    "internships": 0
   },
   {
    "name": "Samsara",
    "ats": "greenhouse",
    "token": "samsara",
-   "postings": 311,
+   "postings": 308,
    "internships": 7
   },
   {
@@ -208,11 +194,11 @@
    "internships": 2
   },
   {
-   "name": "Okta",
+   "name": "MongoDB",
    "ats": "greenhouse",
-   "token": "okta",
-   "postings": 349,
-   "internships": 0
+   "token": "mongodb",
+   "postings": 434,
+   "internships": 4
   },
   {
    "name": "Duolingo",
@@ -222,6 +208,20 @@
    "internships": 6
   },
   {
+   "name": "Okta",
+   "ats": "greenhouse",
+   "token": "okta",
+   "postings": 348,
+   "internships": 0
+  },
+  {
+   "name": "Peloton",
+   "ats": "greenhouse",
+   "token": "peloton",
+   "postings": 47,
+   "internships": 0
+  },
+  {
    "name": "Betterment",
    "ats": "greenhouse",
    "token": "betterment",
@@ -229,24 +229,10 @@
    "internships": 0
   },
   {
-   "name": "Peloton",
-   "ats": "greenhouse",
-   "token": "peloton",
-   "postings": 45,
-   "internships": 0
-  },
-  {
-   "name": "Oscar Health",
-   "ats": "greenhouse",
-   "token": "oscar",
-   "postings": 170,
-   "internships": 2
-  },
-  {
    "name": "Flatiron Health",
    "ats": "greenhouse",
    "token": "flatironhealth",
-   "postings": 26,
+   "postings": 28,
    "internships": 0
   },
   {
@@ -257,38 +243,31 @@
    "internships": 0
   },
   {
+   "name": "Oscar Health",
+   "ats": "greenhouse",
+   "token": "oscar",
+   "postings": 171,
+   "internships": 2
+  },
+  {
    "name": "Zocdoc",
    "ats": "greenhouse",
    "token": "zocdoc",
-   "postings": 64,
+   "postings": 65,
    "internships": 0
-  },
-  {
-   "name": "Braze",
-   "ats": "greenhouse",
-   "token": "braze",
-   "postings": 380,
-   "internships": 1
-  },
-  {
-   "name": "Klaviyo",
-   "ats": "greenhouse",
-   "token": "klaviyo",
-   "postings": 128,
-   "internships": 0
-  },
-  {
-   "name": "Formlabs",
-   "ats": "greenhouse",
-   "token": "formlabs",
-   "postings": 279,
-   "internships": 30
   },
   {
    "name": "SeatGeek",
    "ats": "greenhouse",
    "token": "seatgeek",
    "postings": 36,
+   "internships": 1
+  },
+  {
+   "name": "Braze",
+   "ats": "greenhouse",
+   "token": "braze",
+   "postings": 375,
    "internships": 1
   },
   {
@@ -299,11 +278,32 @@
    "internships": 0
   },
   {
+   "name": "Klaviyo",
+   "ats": "greenhouse",
+   "token": "klaviyo",
+   "postings": 127,
+   "internships": 0
+  },
+  {
+   "name": "Formlabs",
+   "ats": "greenhouse",
+   "token": "formlabs",
+   "postings": 279,
+   "internships": 30
+  },
+  {
    "name": "Ginkgo Bioworks",
    "ats": "greenhouse",
    "token": "ginkgobioworks",
    "postings": 16,
    "internships": 4
+  },
+  {
+   "name": "Squarespace",
+   "ats": "greenhouse",
+   "token": "squarespace",
+   "postings": 21,
+   "internships": 0
   },
   {
    "name": "Recursion",
@@ -316,7 +316,7 @@
    "name": "Nuro",
    "ats": "greenhouse",
    "token": "nuro",
-   "postings": 90,
+   "postings": 91,
    "internships": 0
   },
   {
@@ -330,14 +330,7 @@
    "name": "Flexport",
    "ats": "greenhouse",
    "token": "flexport",
-   "postings": 215,
-   "internships": 0
-  },
-  {
-   "name": "Brex",
-   "ats": "greenhouse",
-   "token": "brex",
-   "postings": 263,
+   "postings": 214,
    "internships": 0
   },
   {
@@ -348,18 +341,11 @@
    "internships": 0
   },
   {
-   "name": "Faire",
+   "name": "Brex",
    "ats": "greenhouse",
-   "token": "faire",
-   "postings": 77,
+   "token": "brex",
+   "postings": 263,
    "internships": 0
-  },
-  {
-   "name": "Anduril",
-   "ats": "greenhouse",
-   "token": "andurilindustries",
-   "postings": 2605,
-   "internships": 42
   },
   {
    "name": "Webflow",
@@ -369,10 +355,24 @@
    "internships": 0
   },
   {
+   "name": "Faire",
+   "ats": "greenhouse",
+   "token": "faire",
+   "postings": 78,
+   "internships": 0
+  },
+  {
    "name": "Intercom",
    "ats": "greenhouse",
    "token": "intercom",
    "postings": 130,
+   "internships": 0
+  },
+  {
+   "name": "Vercel",
+   "ats": "greenhouse",
+   "token": "vercel",
+   "postings": 84,
    "internships": 0
   },
   {
@@ -386,22 +386,8 @@
    "name": "IMC Trading",
    "ats": "greenhouse",
    "token": "imc",
-   "postings": 140,
+   "postings": 139,
    "internships": 6
-  },
-  {
-   "name": "Jump Trading",
-   "ats": "greenhouse",
-   "token": "jumptrading",
-   "postings": 77,
-   "internships": 6
-  },
-  {
-   "name": "Point72",
-   "ats": "greenhouse",
-   "token": "point72",
-   "postings": 203,
-   "internships": 11
   },
   {
    "name": "The New York Times",
@@ -411,18 +397,25 @@
    "internships": 0
   },
   {
-   "name": "Relativity Space",
+   "name": "Point72",
    "ats": "greenhouse",
-   "token": "relativity",
-   "postings": 412,
-   "internships": 0
+   "token": "point72",
+   "postings": 202,
+   "internships": 11
   },
   {
-   "name": "Vercel",
+   "name": "Jump Trading",
    "ats": "greenhouse",
-   "token": "vercel",
-   "postings": 84,
-   "internships": 0
+   "token": "jumptrading",
+   "postings": 76,
+   "internships": 6
+  },
+  {
+   "name": "Anduril",
+   "ats": "greenhouse",
+   "token": "andurilindustries",
+   "postings": 2607,
+   "internships": 42
   },
   {
    "name": "Planet",
@@ -439,6 +432,13 @@
    "internships": 20
   },
   {
+   "name": "Relativity Space",
+   "ats": "greenhouse",
+   "token": "relativity",
+   "postings": 412,
+   "internships": 0
+  },
+  {
    "name": "Linear",
    "ats": "ashby",
    "token": "linear",
@@ -453,18 +453,18 @@
    "internships": 0
   },
   {
-   "name": "Ramp",
-   "ats": "ashby",
-   "token": "ramp",
-   "postings": 185,
-   "internships": 6
-  },
-  {
    "name": "Notion",
    "ats": "ashby",
    "token": "notion",
    "postings": 173,
    "internships": 4
+  },
+  {
+   "name": "Ramp",
+   "ats": "ashby",
+   "token": "ramp",
+   "postings": 184,
+   "internships": 6
   },
   {
    "name": "Replit",
@@ -474,9 +474,9 @@
    "internships": 1
   },
   {
-   "name": "Shield AI",
-   "ats": "lever",
-   "token": "shieldai",
+   "name": "Mercury",
+   "ats": "ashby",
+   "token": "mercury",
    "postings": 0,
    "internships": 0
   },
@@ -486,20 +486,6 @@
    "token": "hex",
    "postings": 46,
    "internships": 2
-  },
-  {
-   "name": "Mercury",
-   "ats": "ashby",
-   "token": "mercury",
-   "postings": 0,
-   "internships": 0
-  },
-  {
-   "name": "Harvey",
-   "ats": "ashby",
-   "token": "harvey",
-   "postings": 357,
-   "internships": 0
   },
   {
    "name": "Modal",
@@ -512,28 +498,7 @@
    "name": "OpenAI",
    "ats": "ashby",
    "token": "openai",
-   "postings": 885,
-   "internships": 0
-  },
-  {
-   "name": "Runway",
-   "ats": "ashby",
-   "token": "runway",
-   "postings": 3,
-   "internships": 0
-  },
-  {
-   "name": "Clay",
-   "ats": "ashby",
-   "token": "claylabs",
-   "postings": 61,
-   "internships": 0
-  },
-  {
-   "name": "ElevenLabs",
-   "ats": "ashby",
-   "token": "elevenlabs",
-   "postings": 91,
+   "postings": 888,
    "internships": 0
   },
   {
@@ -544,11 +509,53 @@
    "internships": 1
   },
   {
+   "name": "Shield AI",
+   "ats": "lever",
+   "token": "shieldai",
+   "postings": 0,
+   "internships": 0
+  },
+  {
+   "name": "Clay",
+   "ats": "ashby",
+   "token": "claylabs",
+   "postings": 61,
+   "internships": 0
+  },
+  {
+   "name": "Runway",
+   "ats": "ashby",
+   "token": "runway",
+   "postings": 3,
+   "internships": 0
+  },
+  {
+   "name": "Harvey",
+   "ats": "ashby",
+   "token": "harvey",
+   "postings": 355,
+   "internships": 0
+  },
+  {
+   "name": "ElevenLabs",
+   "ats": "ashby",
+   "token": "elevenlabs",
+   "postings": 92,
+   "internships": 0
+  },
+  {
    "name": "Cohere",
    "ats": "ashby",
    "token": "cohere",
-   "postings": 111,
+   "postings": 110,
    "internships": 0
+  },
+  {
+   "name": "DoorDash",
+   "ats": "greenhouse",
+   "token": "doordashusa",
+   "postings": 402,
+   "internships": 9
   },
   {
    "name": "Neuralink",
@@ -565,24 +572,10 @@
    "internships": 38
   },
   {
-   "name": "DoorDash",
+   "name": "SpaceX",
    "ats": "greenhouse",
-   "token": "doordashusa",
-   "postings": 402,
-   "internships": 9
-  },
-  {
-   "name": "Palantir",
-   "ats": "lever",
-   "token": "palantir",
-   "postings": 302,
-   "internships": 36
-  },
-  {
-   "name": "Redwood Materials",
-   "ats": "greenhouse",
-   "token": "redwoodmaterials",
-   "postings": 97,
+   "token": "spacex",
+   "postings": 3381,
    "internships": 0
   },
   {
@@ -593,13 +586,6 @@
    "internships": 0
   },
   {
-   "name": "Verkada",
-   "ats": "greenhouse",
-   "token": "verkada",
-   "postings": 342,
-   "internships": 6
-  },
-  {
    "name": "Cellarity",
    "ats": "greenhouse",
    "token": "cellarity",
@@ -607,11 +593,11 @@
    "internships": 0
   },
   {
-   "name": "Twist Bioscience",
+   "name": "Verkada",
    "ats": "greenhouse",
-   "token": "twistbioscience",
-   "postings": 71,
-   "internships": 0
+   "token": "verkada",
+   "postings": 343,
+   "internships": 6
   },
   {
    "name": "Freenome",
@@ -621,17 +607,10 @@
    "internships": 0
   },
   {
-   "name": "SpaceX",
+   "name": "Twist Bioscience",
    "ats": "greenhouse",
-   "token": "spacex",
-   "postings": 3377,
-   "internships": 0
-  },
-  {
-   "name": "Chan Zuckerberg Initiative",
-   "ats": "greenhouse",
-   "token": "chanzuckerberginitiative",
-   "postings": 3,
+   "token": "twistbioscience",
+   "postings": 69,
    "internships": 0
   },
   {
@@ -642,11 +621,11 @@
    "internships": 0
   },
   {
-   "name": "Tower Research",
+   "name": "Chan Zuckerberg Initiative",
    "ats": "greenhouse",
-   "token": "towerresearchcapital",
-   "postings": 90,
-   "internships": 3
+   "token": "chanzuckerberginitiative",
+   "postings": 3,
+   "internships": 0
   },
   {
    "name": "Akuna Capital",
@@ -656,10 +635,17 @@
    "internships": 2
   },
   {
+   "name": "Tower Research",
+   "ats": "greenhouse",
+   "token": "towerresearchcapital",
+   "postings": 90,
+   "internships": 3
+  },
+  {
    "name": "Optiver",
    "ats": "greenhouse",
    "token": "optiverus",
-   "postings": 141,
+   "postings": 138,
    "internships": 2
   },
   {
@@ -667,6 +653,13 @@
    "ats": "greenhouse",
    "token": "squarepointcapital",
    "postings": 86,
+   "internships": 0
+  },
+  {
+   "name": "Clear Street",
+   "ats": "greenhouse",
+   "token": "clearstreet",
+   "postings": 27,
    "internships": 0
   },
   {
@@ -684,11 +677,11 @@
    "internships": 5
   },
   {
-   "name": "Physical Intelligence",
-   "ats": "ashby",
-   "token": "physicalintelligence",
-   "postings": 45,
-   "internships": 2
+   "name": "Redwood Materials",
+   "ats": "greenhouse",
+   "token": "redwoodmaterials",
+   "postings": 97,
+   "internships": 0
   },
   {
    "name": "Yext",
@@ -696,6 +689,13 @@
    "token": "yext",
    "postings": 27,
    "internships": 0
+  },
+  {
+   "name": "Physical Intelligence",
+   "ats": "ashby",
+   "token": "physicalintelligence",
+   "postings": 45,
+   "internships": 2
   },
   {
    "name": "Decagon",
@@ -712,11 +712,11 @@
    "internships": 2
   },
   {
-   "name": "Clear Street",
-   "ats": "greenhouse",
-   "token": "clearstreet",
-   "postings": 27,
-   "internships": 0
+   "name": "Palantir",
+   "ats": "lever",
+   "token": "palantir",
+   "postings": 303,
+   "internships": 36
   },
   {
    "name": "Zip",
