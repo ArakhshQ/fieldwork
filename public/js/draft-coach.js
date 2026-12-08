@@ -173,7 +173,11 @@ export async function openDraftCoach({ parts, about = '', doneLabel = 'Use this 
       greeting: 'I have your draft here. What would you like to change?',
       foot: 'Your draft changes as you talk. Nothing is sent from here.',
       reply: (said) => ask(said, { voice: true }),
-      show: () => el('p', parts.map((p) => fields[p.key].value).join('\n\n'), 'dc-talk-draft'),
+      show: () => {
+        const box = el('div', null, 'dc-talk-draft');
+        for (const p of parts) box.append(el('h3', p.label), el('p', fields[p.key].value));
+        return box;
+      },
     }),
   );
 

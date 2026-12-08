@@ -2233,7 +2233,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 
 .voice-overlay {
   position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  display: grid; grid-template-rows: auto 1fr auto; color: #fff;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; color: #fff;
   background:
     radial-gradient(60% 55% at 50% 42%, rgba(70, 104, 255, 0.32), transparent 70%),
     radial-gradient(90% 80% at 50% 110%, rgba(47, 75, 214, 0.35), transparent 60%),
@@ -2248,13 +2248,20 @@ html.voice-open { overflow: hidden; }
   border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #fff; display: grid; place-items: center; cursor: pointer;
 }
 .voice-close:hover { background: rgba(255, 255, 255, 0.14); }
-.voice-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 24px; text-align: center; }
+/* Only the words scroll: the orb, the actions and the note always stay in view. */
+.voice-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 0 24px 12px; text-align: center; }
+.voice-stage > * { flex: none; }
+.voice-stage > .voice-words {
+  flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; min-height: 0; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+.voice-words > * { flex: none; }
 .voice-kicker { margin: 18px 0 0; color: #9fb0ff; font: 600 0.82rem/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
 .voice-question { margin: 0; max-width: 18ch; font: 600 clamp(1.7rem, 4.2vw, 2.7rem)/1.15 var(--sans); letter-spacing: -0.03em; color: #fff; }
 .voice-heard { min-height: 1.6em; max-width: 46ch; margin: 4px 0 0; color: #dfe5ff; font-size: 1.12rem; line-height: 1.5; }
 .voice-hint { margin: 0; color: #8f9cc9; font-size: 0.95rem; }
-.voice-foot { margin: 0 0 22px; text-align: center; color: #7f8bb8; font-size: 0.86rem; }
-.voice-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+.voice-foot { margin: 0 0 18px; padding: 0 20px; text-align: center; color: #7f8bb8; font-size: 0.86rem; }
+.voice-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 44px; padding: 12px 20px 18px; }
 .voice-overlay .voice-primary { background: #fff; color: #0b1438; box-shadow: none; }
 .voice-overlay .voice-primary:hover:not(:disabled) { background: #eef1ff; }
 .voice-overlay .voice-ghost { color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); background: transparent; }
@@ -2410,7 +2417,44 @@ html.voice-open { overflow: hidden; }
 .coach-empty .talk-start:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(47, 75, 214, 0.34); }
 /* In a conversation the coach's answer replaces the question, so it reads as text, not a headline. */
 .voice-overlay.talk .voice-question { max-width: 38ch; font: 500 clamp(1.15rem, 2.3vw, 1.5rem)/1.5 var(--sans); letter-spacing: -0.01em; }
-.voice-overlay.talk .voice-stage { overflow-y: auto; padding-bottom: 12px; }
+/* With a draft open: the conversation on the left, the draft on the right, one above the other on a phone. */
+.voice-overlay.with-panel {
+  grid-template: "close close" auto "stage panel" minmax(0, 1fr) "actions panel" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 28px; padding: 0 max(20px, calc((100vw - 1240px) / 2));
+}
+.with-panel .voice-close { grid-area: close; margin-right: 0; }
+.with-panel .voice-stage { grid-area: stage; }
+.voice-overlay.with-panel .voice-question { font-size: 1.2rem; }
+.with-panel .voice-heard { font-size: 1.02rem; }
+.with-panel .voice-actions { grid-area: actions; }
+.with-panel .voice-foot { grid-area: foot; margin-top: 16px; }
+.voice-panel {
+  grid-area: panel; min-height: 0; margin-top: 14px; padding: 22px 24px; overflow-y: auto; border-radius: 18px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+}
+.voice-panel:focus-visible { outline: 2px solid #9fb0ff; outline-offset: 2px; }
+.dc-talk-draft h3 { margin: 0 0 4px; color: #9fb0ff; font: 600 0.82rem/1.4 var(--sans); letter-spacing: 0; }
+.dc-talk-draft p { margin: 0 0 18px; color: #e6ebff; font-size: 0.98rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dc-talk-draft p:last-child { margin-bottom: 0; }
+/* A smaller orb when there's less room. */
+@media (max-height: 760px) {
+  .voice-orb { zoom: 0.7; }
+  .voice-kicker { margin-top: 4px; }
+  .voice-overlay:not(.talk) .voice-question { max-width: 30ch; font-size: clamp(1.35rem, 2.6vw, 1.8rem); }
+}
+@media (max-width: 760px) {
+  .voice-overlay.with-panel { grid-template: "close" auto "stage" minmax(0, 1fr) "panel" minmax(0, 0.8fr) "actions" auto "foot" auto / minmax(0, 1fr); padding: 0 14px; }
+  /* The small orb sits level with the close button. */
+  .with-panel .voice-orb { zoom: 0.5; }
+  .with-panel .voice-stage { gap: 8px; margin-top: -52px; padding: 0 4px 12px; }
+  .with-panel .voice-close { z-index: 1; }
+  .with-panel .voice-kicker { margin-top: 2px; }
+  .voice-overlay.with-panel .voice-question { font-size: 1.05rem; }
+  .with-panel .voice-words { gap: 8px; }
+  .voice-panel { margin-top: 0; padding: 16px; }
+  .with-panel .voice-foot { margin: 0 0 14px; padding: 0; }
+  .with-panel .voice-actions { padding: 14px 0 12px; }
+}
 @media (max-width: 560px) {
   .chat-form .talk-button { width: 44px; min-width: 44px; padding: 0; }
   .chat-form .talk-button .voice-button-text { display: none; }
@@ -2604,7 +2648,6 @@ html.voice-open { overflow: hidden; }
 .dc-form textarea::placeholder { white-space: nowrap; }
 .dialog .dc-chat .fine { margin: 0; }
 .dc-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.dc-talk-draft { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; max-width: 620px; max-height: 26vh; margin: 0 auto; padding: 14px 18px; overflow-y: auto; border-radius: 14px; background: rgba(255, 255, 255, 0.08); color: #dfe5fa; font-size: 0.92rem; line-height: 1.5; text-align: left; white-space: pre-wrap; }
 @media (max-width: 760px) {
   .connect-ideas { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(-1 * clamp(22px, 3.4vw, 38px)); padding-right: 22px; scrollbar-width: none; }
   .connect-idea { flex: none; max-width: 78vw; border-radius: 16px; }
