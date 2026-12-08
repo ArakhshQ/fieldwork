@@ -141,8 +141,8 @@ export function renderHome() {
   paintCampusStrip($('home-campus'));
   const { profile, saved, applications } = getState();
   $('home-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  // New visitors (and search engines) see what the site does; students who gave a name get a greeting.
-  $('home-hello').textContent = profile.name || applications.length ? greeting(profile.name) : 'Find internships and research near you';
+  // New visitors, search engines and Google's app review see the name and what it does; students who gave a name get a greeting.
+  $('home-hello').textContent = profile.name || applications.length ? greeting(profile.name) : 'Internium: find internships and research near you';
 
   const upcoming = applications
     .map((a) => ({ a, d: daysUntil(a.deadline) }))
@@ -151,7 +151,9 @@ export function renderHome() {
   const week = upcoming.filter((u) => u.d <= 7).length;
   $('home-summary').textContent = applications.length
     ? `You’re tracking ${applications.length} application${applications.length === 1 ? '' : 's'}${week ? `, with ${week} date${week === 1 ? '' : 's'} this week` : ''}.`
-    : 'Tell Local Scout what you want and where, then let Internium do the applying with you.';
+    : profile.name
+      ? 'Tell Local Scout what you want and where, then let Internium do the applying with you.'
+      : 'Internium helps students find internships, research programs and people to learn from, then helps them apply. Free to search, no account needed.';
 
   // Profile readiness
   const pct = readiness();

@@ -2527,3 +2527,13 @@ html.voice-open { overflow: hidden; }
 .connect-other summary { padding: 12px 0; font-weight: 600; color: var(--sapphire-ink, #22349c); cursor: pointer; }
 @media (max-width: 900px) { .home-connect { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .home-connect { padding: 18px; } .home-connect-form { flex-direction: column; } .home-connect-form input { flex: none; } }
+
+/* ---- What Internium is, at the foot of Home ---------- */
+.home-about { margin-top: 34px; }
+.home-about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px 28px; }
+.home-about h3 { margin: 0 0 6px; font-size: 1rem; }
+.home-about-grid p { margin: 0; color: var(--ink-2); font-size: 0.95rem; line-height: 1.6; }
+.home-legal { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 26px 0 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.92rem; }
+.home-legal span { margin-right: auto; }
+.home-legal a { color: var(--ink-2); }
+.legal h3 { margin: 20px 0 6px; font-size: 1.05rem; }
