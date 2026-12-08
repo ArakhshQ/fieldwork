@@ -11,6 +11,7 @@ import { icon } from './icons.js';
 import { voiceButton, voiceAvailable, openTalk, unlockAudio } from './voice.js';
 import { buildConnect, connectHandoff } from './connect.js';
 import { opportunityCard } from './cards.js';
+import { pilotLine, quickCard } from './pilot.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost, refreshStatus } from './pro.js';
 
 const TOOLS = {
@@ -36,6 +37,7 @@ function paintPlanBar() {
   }
   if (isPro()) {
     const s = proStatus();
+    if (s.pilot) return bar.append(...pilotLine());
     bar.append(el('span', s.plan === 'preview' ? 'Pro preview is on' : 'Pro is on', 'plan-chip on'));
     return;
   }
@@ -1522,6 +1524,8 @@ export function createScout({ layout = 'tool' } = {}) {
         }
         out.replaceChildren(...renderScout(result, wishes, saved.at, () => form.requestSubmit()));
         window.dispatchEvent(new CustomEvent('fieldwork:scout-results', { detail: { from: wrap, saved } }));
+        const ask = quickCard('scout', 'Were these results useful?');
+        if (ask) out.append(ask);
         if (result.postings.length) celebrate();
       } catch (err) {
         if (err.code === 'signin_required') {
@@ -1582,22 +1586,26 @@ async function showListed(out, w, why, s, message = '') {
   const head = el('div', null, 'scout-listed card-surface');
   head.append(el('h3', busyDay ? 'Local Scout is full for today' : 'No Local Scout searches left right now'), el('p', text));
   const list = el('div', null, 'cards');
-  const more = el('a', 'See everything in Discover', 'button ghost');
+  const more = el('a', 'See everything in Discover', 'button ghost scout-listed-more');
   more.href = `/?${new URLSearchParams({ q: `${w.field} internships in ${w.city}, ${w.state}`, type: 'internship' })}#discover`;
   out.replaceChildren(head, el('p', 'Looking through our own list…', 'fine'));
   out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Close by first, then within 100 miles, then anywhere in the US.
+  const near = { city: w.city, state: w.state };
+  const radius = Number(w.radius) || 25;
   let found = [];
-  try {
-    const params = new URLSearchParams({ q: w.field, city: w.city, state: w.state, radius: String(w.radius || 25), season: w.season || '', remote: String(!!w.remote) });
-    found = (await fetch(`/api/internships?${params}`).then((r) => r.json())).results || [];
-  } catch {
-    /* shown as nothing found */
+  let where = '';
+  for (const [area, words] of [[{ ...near, radius }, `near ${w.city}`], [{ ...near, radius: 100 }, `within 100 miles of ${w.city}`], [{}, 'anywhere in the US']]) {
+    const params = new URLSearchParams({ q: w.field, season: w.season || '', remote: String(!!w.remote), level: w.level || getState().profile.level || 'Undergraduate', ...area });
+    found = await fetch(`/api/internships?${params}`).then((r) => r.json()).then((d) => d.results || [], () => []);
+    where = words;
+    if (found.length) break;
   }
   list.append(...found.slice(0, 8).map((r) => opportunityCard(r)));
   out.replaceChildren(
     head,
-    el('h3', found.length ? `From our list, near ${w.city}` : `Nothing in our list matches near ${w.city} today`, 'scout-listed-title'),
-    el('p', found.length ? 'These come from the internship list we update ourselves. Local Scout also checks local employers that aren’t on it.' : 'Try a broader field in Discover, or a nearby city.', 'fine'),
+    el('h3', found.length ? `From our list, ${where}` : 'Nothing in our list matches today', 'scout-listed-title'),
+    el('p', found.length ? 'These come from the internship list we update ourselves. Local Scout also checks local employers that aren’t on it.' : 'Try a broader field in Discover.', 'fine'),
     list,
     more,
   );

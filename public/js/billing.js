@@ -178,7 +178,7 @@ async function waitForPro() {
   banner([el('p', 'Payment received. Switching on Pro…')], 'wait');
   for (let i = 0; i < 20; i++) {
     await refreshStatus();
-    if (isPro() && proStatus().plan === 'pro') {
+    if (isPro() && proStatus().plan === 'pro' && !proStatus().pilot) {
       banner([el('p', 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
       celebrate();
       history.replaceState(null, '', '#plans');

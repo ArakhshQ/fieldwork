@@ -8,7 +8,7 @@
 import { el, toast, safeLink, shortDate, externalLink } from './ui.js';
 import { getState, getResume, setResume, saveProfile, updateApplication } from './store.js';
 import { icon } from './icons.js';
-import { proPost, profilePayload, creditCost, creditsLeft } from './pro.js';
+import { proPost, profilePayload, creditCost, refillText, creditsLeft } from './pro.js';
 import { gmailAvailable, connectGmail, sendGmail, validEmail } from './gmail.js';
 import { getResumeFile, resumeFileCard } from './resume-file.js';
 import { downloadDocx } from './docx.js';
@@ -425,7 +425,7 @@ export function applyPanel(a, s, ctx) {
     const blocked = needs.some((n) => n.blocking);
     const short = left !== null && total > left;
     start.disabled = blocked || short;
-    foot.append(start, el('span', short ? `This needs about ${total} credits; you have ${left}. They refill on the 1st.` : blocked ? 'Fill in what’s missing above first.' : `About ${total} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}. Takes 2–3 minutes.`, 'fine'));
+    foot.append(start, el('span', short ? `This needs about ${total} credits; you have ${left}.${refillText()}` : blocked ? 'Fill in what’s missing above first.' : `About ${total} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}. Takes 2–3 minutes.`, 'fine'));
     start.addEventListener('click', async () => {
       // Ask Google for permission now, while this click counts as the student's own action.
       if (sendForMe && gmailAvailable() && method(s) !== 'online') {

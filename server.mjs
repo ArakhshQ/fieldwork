@@ -14,6 +14,7 @@ import { handlePro } from './lib/pro-routes.mjs';
 import { createScoutLite } from './lib/scout-lite.mjs';
 import { createScoutLimits } from './lib/scout-limits.mjs';
 import { createAdmin } from './lib/admin.mjs';
+import { createPilot } from './lib/pilot.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 import { startStripeSetup } from './lib/stripe-setup.mjs';
 import { deleteAccount } from './lib/account.mjs';
@@ -183,6 +184,7 @@ export function createApp({
   const speech = createSpeech({ env });
   const seo = createSeo({ catalog, research, clock });
   const admin = createAdmin({ env, fetchImpl, clock });
+  const pilot = createPilot({ env, fetchImpl, clock });
 
   async function readBody(req, limit) {
     let raw = '';
@@ -444,11 +446,13 @@ export function createApp({
         scout,
         costs: CREDIT_COST,
         school: who?.school || null,
+        pilot: who?.pilot || null,
       });
     }
 
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
 
+    if (url.pathname.startsWith('/api/pilot/') && req.method === 'POST') return pilot.handle(req, res, url, { send, pro, readBody });
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
@@ -456,7 +460,7 @@ export function createApp({
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 
     if (url.pathname.startsWith('/api/pro/') && req.method === 'POST') {
-      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup, limits });
+      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup, limits, pilot });
       if (handled) return;
     }
 

@@ -25,6 +25,7 @@ export const PRIVATE = [
   'fieldwork-connect-last',
   'fieldwork-pending-checkout',
   'fieldwork-pro-code',
+  'fieldwork-pilot-code', // an invite that hasn't been used yet
   // For one visit only (sessionStorage):
   'fieldwork-scout-handoff',
   'fieldwork-essay-handoff',

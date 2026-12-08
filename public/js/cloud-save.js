@@ -268,7 +268,7 @@ export function createCloudSave({ db, userId, files, onChange = () => {}, storag
       return ready && queue(() => syncFile().then(() => true));
     },
     /** Save everything now. Resolves the kinds that could not be saved ('file' for the résumé file). */
-    async flush(ms = 10000) {
+    async flush(ms = 6000) {
       await Promise.race([queue(full), new Promise((r) => setTimeout(r, ms, false))]);
       const left = SAVED_KINDS.filter(changedHere);
       const file = await files.get().catch(() => null);
