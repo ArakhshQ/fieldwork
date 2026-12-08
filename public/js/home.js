@@ -4,6 +4,7 @@ import { getState, getResume, allOutreach, getOutreach } from './store.js';
 import { icon } from './icons.js';
 import { isPro } from './pro.js';
 import { openScoutFor } from './studio.js';
+import { connectionSummary, openConnectFor } from './connect.js';
 import { paintCampusStrip, paintSchoolInvite, paintNudges } from './campus.js';
 import { renderHomeRoadmap } from './roadmap.js';
 import { mountScanner } from './scan.js';
@@ -39,6 +40,7 @@ function nextSteps() {
     .filter((a) => a.status === 'Applied' && daysUntil(a.deadline) !== null && daysUntil(a.deadline) <= 0)
     .slice(0, 2);
   for (const a of due) steps.push({ text: `Follow up: ${a.title}`, href: '#applications', tone: 'coral', icon: 'mail' });
+  for (const c of connectionSummary().due.slice(0, 2)) steps.push({ text: `Follow up with ${c.name}`, href: '#ai/connect', tone: 'coral', icon: 'people' });
   if (!profile.major || !profile.school) steps.push({ text: 'Finish your profile so results and drafts fit you', href: '#profile', tone: 'violet', icon: 'user' });
   if (!getResume()) steps.push({ text: 'Add your résumé (paste or upload)', href: '#ai/resume', tone: 'sun', icon: 'file' });
   if (saved.length < 3) steps.push({ text: 'Save at least three opportunities you like', href: '#discover', tone: 'sky', icon: 'bookmark' });
@@ -114,8 +116,24 @@ function buildHomeScout() {
   paint();
 }
 
+function buildHomeConnect() {
+  const form = $('home-connect-form');
+  if (!form || form.dataset.built) return;
+  form.dataset.built = '1';
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('home-connect-ask').value.trim();
+    if (text.length < 8) {
+      $('home-connect-ask').focus();
+      return toast('Say who you want to meet, like “a marine biologist in Boston”.');
+    }
+    openConnectFor(text);
+  });
+}
+
 export function renderHome() {
   buildHomeScout();
+  buildHomeConnect();
   mountScanner($('home-scan'));
   paintNudges($('home-nudges'));
   paintSchoolInvite($('school-invite'));
@@ -181,13 +199,14 @@ export function renderHome() {
 
   // Progress
   const count = (st) => applications.filter((a) => a.status === st).length;
-  const sent = allOutreach();
-  const replies = sent.filter((o) => o.repliedAt).length;
-  const rate = sent.length ? Math.round((replies / sent.length) * 100) : null;
+  const met = connectionSummary();
+  const sent = allOutreach().length + met.sent;
+  const replies = allOutreach().filter((o) => o.repliedAt).length + met.replied;
+  const rate = sent ? Math.round((replies / sent) * 100) : null;
   const stats = [
     ['Saved', saved.length, 'bookmark'],
     ['Applying', count('Preparing') + count('Applied'), 'briefcase'],
-    ['Professors emailed', sent.length, 'send'],
+    ['People contacted', sent, 'send'],
     [rate === null ? 'Replies' : `Replies (${rate}%)`, replies, 'mail'],
     ['Interviews', count('Interview'), 'mic'],
     ['Offers', count('Offer'), 'check'],

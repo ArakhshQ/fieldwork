@@ -1,12 +1,13 @@
 // Connect (Pro): "Who do you want to meet?" → real researchers from public records, why each one
 // fits, a personal first email (sent from the student's Gmail when connected), and a small tracker
 // that reminds them to follow up. Everything shown about a person comes from the server's public
-// sources; emails are only ones printed on the person's own page.
+// sources; emails are only ones printed on the person's own page, and a LinkedIn profile is shown
+// only when the name and the school both match (lib/profiles.mjs).
 import { el, toast, shortDate, externalLink, celebrate } from './ui.js';
 import { icon } from './icons.js';
 import { getResume } from './store.js';
 import { mailEditor } from './mail-editor.js';
-import { ensurePro, proPost, profilePayload } from './pro.js';
+import { creditCost, creditsLeft, ensurePro, proPost, profilePayload } from './pro.js';
 
 const KEY = 'fieldwork-connections';
 const LAST = 'fieldwork-connect-last';
@@ -50,6 +51,13 @@ function upsert(person, patch = {}) {
 }
 const daysSince = (iso) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : 0);
 
+const isDue = (c) => c.status === 'emailed' && !c.followedUpAt && daysSince(c.emailedAt) >= FOLLOW_UP_DAYS;
+/** For Home: who to follow up with, and how many people were written to and replied. */
+export function connectionSummary() {
+  const list = connections();
+  return { due: list.filter(isDue), sent: list.filter((c) => c.emailedAt).length, replied: list.filter((c) => c.repliedAt).length };
+}
+
 function btn(text, iconName, className = 'button') {
   const b = el('button', null, className);
   b.type = 'button';
@@ -68,43 +76,149 @@ function loadingCard(text) {
   return c;
 }
 
-/** The email area under a person: draft → editor (Gmail send when connected) → tracked. */
-async function writeEmail(slot, person, purpose, { kind = 'first', onDone } = {}) {
-  if (!(await ensurePro(kind === 'followup' ? 'Write a follow-up' : 'Write to this person'))) return;
+const PROFILE_NAMES = { linkedin: 'LinkedIn', scholar: 'Google Scholar', x: 'X', bluesky: 'Bluesky', github: 'GitHub', researchgate: 'ResearchGate' };
+const linkedIn = (p) => (p.profiles || []).find((x) => x.kind === 'linkedin') || null;
+const linkedInSearch = (p) => p.linkedinSearch || `https://www.linkedin.com/search/results/people/?${new URLSearchParams({ keywords: `${p.name} ${p.institution}` })}`;
+const hasBrackets = (s) => /\[[^\]]{2,40}\]/.test(s);
+
+/** Keep a draft with the person, so opening it again is instant and costs nothing. */
+function keepDraft(person, draft) {
+  person.draft = draft;
+  const last = load(LAST, null);
+  const mine = last?.people?.find((x) => x.id === person.id);
+  if (mine) {
+    mine.draft = draft;
+    store(LAST, last);
+  }
+  const list = connections();
+  const saved = list.find((x) => x.id === person.id);
+  if (saved) {
+    saved.draft = draft;
+    store(KEY, list); // quietly: redrawing the tracker would close the message being edited
+  }
+}
+
+/** LinkedIn: copy the note, open their profile, paste. Internium never signs in to LinkedIn. */
+function linkedInBox(person, draft, { followup, onSent, onEdit }) {
+  const box = el('div', null, 'connect-li');
+  const known = linkedIn(person);
+  const url = known?.url || linkedInSearch(person);
+  const copyAndOpen = (label, area, className) => {
+    const a = externalLink('', url, className);
+    a.append(icon('copy'), el('span', label));
+    a.addEventListener('click', (e) => {
+      if (hasBrackets(area.value)) {
+        e.preventDefault();
+        area.focus();
+        return toast('Fill in the [brackets] first.');
+      }
+      navigator.clipboard?.writeText(area.value).then(
+        () => toast('Copied. Paste it on LinkedIn.'),
+        () => toast('Couldn’t copy it. Select the text and copy it yourself.'),
+      );
+    });
+    return a;
+  };
+  const area = (label, value, rows, max) => {
+    const t = Object.assign(el('textarea'), { rows, value, maxLength: max });
+    const l = el('label', null, 'field');
+    const name = el('span', label, 'field-label');
+    l.append(name, t);
+    if (max <= 300) {
+      const count = el('span', '', 'fine');
+      const paint = () => (count.textContent = `${t.value.length} of ${max} characters`);
+      t.addEventListener('input', paint);
+      paint();
+      l.append(count);
+    }
+    box.append(l);
+    return t;
+  };
+  const open = known ? 'open their LinkedIn' : 'find them on LinkedIn';
+  if (!followup && draft.linkedin?.note) {
+    const note = area('1. Send this note when you press Connect', draft.linkedin.note, 3, 200);
+    note.addEventListener('input', () => onEdit({ ...draft, linkedin: Object.assign(draft.linkedin, { note: note.value }) }));
+    box.append(copyAndOpen(`Copy and ${open}`, note, 'button'));
+  }
+  if (draft.linkedin?.message) {
+    const msg = area(followup ? 'Your follow-up message' : '2. When they accept, send this', draft.linkedin.message, 5, 1200);
+    msg.addEventListener('input', () => onEdit({ ...draft, linkedin: Object.assign(draft.linkedin, { message: msg.value }) }));
+    box.append(copyAndOpen(`Copy and ${open}`, msg, followup ? 'button' : 'button ghost small'));
+  }
+  if (!followup) box.append(el('p', 'Free LinkedIn accounts only get a few notes a month. If yours run out, connect without a note and send the second message later.', 'fine'));
+  const done = btn(followup ? 'I sent it' : 'I sent it: remind me to follow up', 'check', 'link-button');
+  done.addEventListener('click', () => onSent({ via: 'linkedin', to: '', subject: '', body: [...box.querySelectorAll('textarea')].at(-1)?.value || '' }));
+  box.append(done);
+  return box;
+}
+
+function showDraft(slot, person, purpose, draft, { kind, onDone }) {
+  const followup = kind === 'followup';
+  const onSent = (m) => {
+    const now = new Date().toISOString();
+    const channel = m.via === 'linkedin' ? 'linkedin' : 'email';
+    upsert(person, followup ? { status: 'emailed', followedUpAt: now } : { status: 'emailed', emailedAt: now, channel, to: m.to, subject: m.subject, body: m.body, threadId: m.threadId || '', purpose });
+    slot.replaceChildren(el('p', followup ? 'Follow-up sent. Good on you for following up.' : `Sent. It’s in Your connections, and we’ll remind you to follow up in ${FOLLOW_UP_DAYS} days if they haven’t replied.`, 'success-line'));
+    celebrate();
+    onDone?.();
+  };
+  const onEdit = (d) => !followup && keepDraft(person, d);
+  const mail = mailEditor({
+    to: person.to || person.emails?.[0]?.email || '',
+    subject: followup && person.subject ? `Re: ${person.subject.replace(/^Re:\s*/i, '')}` : draft.email.subject,
+    body: draft.email.body,
+    toPlaceholder: person.emails?.length ? 'Their email' : 'Their email (check their page)',
+    hint: `Read it once and make it yours. Replace anything in [brackets].${purpose === 'research' && !followup ? ' Attach your résumé.' : ''}`,
+    onChange: (m) => onEdit({ ...draft, email: Object.assign(draft.email, { subject: m.subject, body: m.body }) }),
+    regenerate: () => writeTo(slot, person, purpose, { kind, onDone, fresh: true }),
+    sentLabel: 'I sent it myself: remind me to follow up',
+    onSent,
+  });
+  // The way that can reach them goes first; the other one is a click away.
+  const li = draft.linkedin?.note || draft.linkedin?.message ? linkedInBox(person, draft, { followup, onSent, onEdit }) : null;
+  const mailFirst = !li || (followup ? person.channel !== 'linkedin' : !!(person.to || person.emails?.length));
+  const other = (title, node) => {
+    const d = el('details', null, 'connect-other');
+    d.append(el('summary', title), node);
+    return d;
+  };
+  if (!li) slot.replaceChildren(mail);
+  else if (mailFirst) slot.replaceChildren(mail, other('Reach them on LinkedIn instead', li));
+  else slot.replaceChildren(li, other('Send an email instead', mail));
+}
+
+/** Writes an email and a LinkedIn version in one go, then shows the one that can reach them. */
+async function writeTo(slot, person, purpose, { kind = 'first', onDone, fresh = false } = {}) {
+  const followup = kind === 'followup';
+  if (!followup && !fresh && person.draft?.email) {
+    // Already open: close it, or open it again as they left it.
+    if (slot.querySelector('textarea')) {
+      slot.hidden = !slot.hidden;
+      return true;
+    }
+    slot.hidden = false;
+    showDraft(slot, person, purpose, person.draft, { kind, onDone });
+    return true;
+  }
+  if (!(await ensurePro(followup ? 'Write a follow-up' : 'Write to this person'))) return false;
   slot.hidden = false;
-  slot.replaceChildren(loadingCard(kind === 'followup' ? 'Writing a short follow-up…' : `Writing your email to ${person.name}…`));
+  slot.replaceChildren(loadingCard(followup ? 'Writing a short follow-up…' : `Writing your message to ${person.name}…`));
   try {
-    const { email } = await proPost('/api/pro/connect-email', {
+    const { email, linkedin } = await proPost('/api/pro/connect-email', {
       person: { name: person.name, institution: person.institution, papers: person.papers, why: person.why },
       purpose,
       kind,
-      previous: kind === 'followup' ? person.body || '' : '',
+      previous: followup ? person.body || '' : '',
       profile: profilePayload(),
       resume: getResume(),
     });
-    slot.replaceChildren(
-      mailEditor({
-        to: person.to || person.emails?.[0]?.email || '',
-        subject: kind === 'followup' && person.subject ? `Re: ${person.subject.replace(/^Re:\s*/i, '')}` : email.subject,
-        body: email.body,
-        toPlaceholder: person.emails?.length ? 'Their email' : 'Their email (check their page)',
-        hint: `Read it once and make it yours. Replace anything in [brackets].${purpose === 'research' ? ' Attach your résumé.' : ''}`,
-        regenerate: () => writeEmail(slot, person, purpose, { kind, onDone }),
-        sentLabel: 'I sent it myself: remind me to follow up',
-        onSent: (m) => {
-          const patch =
-            kind === 'followup'
-              ? { status: 'emailed', followedUpAt: new Date().toISOString() }
-              : { status: 'emailed', emailedAt: new Date().toISOString(), to: m.to, subject: m.subject, body: m.body, threadId: m.threadId || '', purpose };
-          upsert(person, patch);
-          slot.replaceChildren(el('p', kind === 'followup' ? 'Follow-up sent. Good on you for following up; most replies come after one.' : `Sent. It’s in Your connections, and we’ll remind you to follow up in ${FOLLOW_UP_DAYS} days if they haven’t replied.`, 'success-line'));
-          celebrate();
-          onDone?.();
-        },
-      }),
-    );
+    const draft = { email, linkedin };
+    if (!followup) keepDraft(person, draft);
+    showDraft(slot, person, purpose, draft, { kind, onDone });
+    return true;
   } catch (e) {
     slot.replaceChildren(errorBox(e.message));
+    return false;
   }
 }
 
@@ -130,18 +244,21 @@ function personCard(p, purpose) {
     card.append(label, ul);
   }
   const links = el('div', null, 'connect-links');
+  const li = linkedIn(p);
+  links.append(externalLink(li ? 'LinkedIn' : 'Find on LinkedIn', li?.url || linkedInSearch(p), 'link-button'));
+  for (const x of p.profiles || []) if (x.kind !== 'linkedin' && PROFILE_NAMES[x.kind]) links.append(externalLink(PROFILE_NAMES[x.kind], x.url, 'link-button'));
   if (p.page) links.append(externalLink('Their page', p.page, 'link-button'));
   links.append(externalLink('All publications', p.profile, 'link-button'));
   card.append(links);
-  card.append(
-    el(
-      'p',
-      p.emails?.length ? `Public email: ${p.emails.map((e) => e.email).join(', ')} (from their own page)` : 'No public email on their page. Open their page for a contact link, or ask your department.',
-      p.emails?.length ? 'connect-email-line' : 'connect-email-line muted',
-    ),
-  );
+  const reach = p.emails?.length
+    ? `Public email: ${p.emails.map((e) => e.email).join(', ')} (from their own page)`
+    : li
+      ? 'No public email, so your message is written for LinkedIn.'
+      : 'No public email, and no LinkedIn profile we’re sure is theirs. “Find on LinkedIn” searches their name and school for you.';
+  card.append(el('p', reach, p.emails?.length ? 'connect-email-line' : 'connect-email-line muted'));
+  if (li?.from === 'search') card.append(el('p', 'We matched their LinkedIn by name and school. Check it’s them before you connect.', 'fine'));
   const actions = el('div', null, 'row-actions');
-  const write = btn('Write my email', 'mail', 'button');
+  const write = btn(p.draft ? 'Open my message' : 'Write my message', 'mail', 'button');
   const save = btn('Save', 'bookmark', 'button ghost');
   const paintSave = () => {
     const saved = connections().some((c) => c.id === p.id);
@@ -156,7 +273,14 @@ function personCard(p, purpose) {
   });
   const slot = el('div', null, 'connect-mail');
   slot.hidden = true;
-  write.addEventListener('click', () => writeEmail(slot, p, purpose, { onDone: paintSave }));
+  card.write = async () => {
+    write.disabled = true;
+    const ok = await writeTo(slot, p, purpose, { onDone: paintSave });
+    write.disabled = false;
+    if (ok) write.querySelector('span:last-child').textContent = 'Open my message';
+    return ok;
+  };
+  write.addEventListener('click', card.write);
   actions.append(write, save);
   card.append(actions, slot);
   return card;
@@ -172,8 +296,48 @@ function renderResults(right, data) {
   if (plan.missing?.length) top.append(el('p', `We couldn’t find ${plan.missing.join(', ')} in the research records, so it isn’t included.`, 'fine'));
   top.append(el('p', `${people.length} ${people.length === 1 ? 'person' : 'people'} who published on this recently. Found in public research records (OpenAlex), checked against their own pages.`, 'fine'));
   const list = el('div', null, 'connect-results');
-  for (const p of people) list.append(personCard(p, plan.purpose));
+  const cards = people.map((p) => personCard(p, plan.purpose));
+  list.append(...cards);
   const nodes = [top, list];
+  // One press and every message is written. Each one is still read and sent by the student.
+  const todo = () => people.filter((p) => !p.draft).length;
+  if (todo() > 1) {
+    const all = btn('', 'sparkle', 'button');
+    const text = all.querySelector('span:last-child');
+    const label = () => {
+      const each = creditCost('email') || 10;
+      text.textContent = `Write to all ${todo()} for me (${todo() * each} credits)`;
+      row.hidden = todo() < 2;
+    };
+    const row = el('div', null, 'connect-all');
+    row.append(all, el('span', 'You read each one before it goes out.', 'fine'));
+    label();
+    all.addEventListener('click', async () => {
+      if (!(await ensurePro('Write to everyone'))) return;
+      const each = creditCost('email') || 10;
+      const left = creditsLeft();
+      if (left !== null && left < todo() * each) return toast(`That needs ${todo() * each} credits and you have ${left}. Write to the best ones first.`);
+      all.disabled = true;
+      const waiting = cards.filter((_, i) => !people[i].draft);
+      const total = waiting.length;
+      let done = 0;
+      let failed = 0;
+      const paint = () => (text.textContent = `Writing… ${done} of ${total} ready`);
+      paint();
+      const worker = async () => {
+        for (let card = waiting.shift(); card; card = waiting.shift()) {
+          if (await card.write()) done++;
+          else failed++;
+          paint();
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      all.disabled = false;
+      label();
+      toast(failed ? `${done} of ${total} messages are ready. Try the others again.` : 'All your messages are ready. Read each one, then send it.');
+    });
+    nodes.splice(1, 0, row);
+  }
   if (tips?.length) {
     const t = el('section', null, 'result-section');
     const h = el('h3');
@@ -198,9 +362,9 @@ function tracker() {
     const ul = el('ul', null, 'connect-list');
     for (const c of list) {
       const li = el('li');
-      const due = c.status === 'emailed' && !c.followedUpAt && daysSince(c.emailedAt) >= FOLLOW_UP_DAYS;
+      const due = isDue(c);
       const status =
-        c.status === 'replied' ? `Replied ${shortDate(c.repliedAt)}` : c.status === 'emailed' ? (due ? 'Follow up now' : `Emailed ${shortDate(c.followedUpAt || c.emailedAt)}`) : 'Saved';
+        c.status === 'replied' ? `Replied ${shortDate(c.repliedAt)}` : c.status === 'emailed' ? (due ? 'Follow up now' : `${c.channel === 'linkedin' ? 'Messaged' : 'Emailed'} ${shortDate(c.followedUpAt || c.emailedAt)}`) : 'Saved';
       const top = el('div', null, 'connect-row');
       top.append(el('strong', c.name), el('span', status, `connect-status ${c.status}${due ? ' due' : ''}`));
       li.append(top, el('span', c.institution, 'fine'));
@@ -208,8 +372,8 @@ function tracker() {
       const slot = el('div', null, 'connect-mail');
       slot.hidden = true;
       if (c.status === 'saved') {
-        const w = btn('Write email', 'mail', 'button small');
-        w.addEventListener('click', () => writeEmail(slot, c, c.purpose || 'research', { onDone: paint }));
+        const w = btn(c.draft ? 'Open my message' : 'Write my message', 'mail', 'button small');
+        w.addEventListener('click', () => writeTo(slot, c, c.purpose || 'research', { onDone: paint }));
         row.append(w);
       }
       if (c.status === 'emailed') {
@@ -222,7 +386,7 @@ function tracker() {
         row.append(r);
         if (!c.followedUpAt && daysSince(c.emailedAt) >= 5) {
           const f = btn('Write follow-up', 'refresh', 'button small ghost');
-          f.addEventListener('click', () => writeEmail(slot, c, c.purpose || 'research', { kind: 'followup', onDone: paint }));
+          f.addEventListener('click', () => writeTo(slot, c, c.purpose || 'research', { kind: 'followup', onDone: paint }));
           row.append(f);
         }
       }
@@ -240,6 +404,30 @@ function tracker() {
   window.addEventListener('fieldwork:connections', paint);
   paint();
   return box;
+}
+
+// ---- Opening Connect from Home ------------------------------------------------------------------
+const HANDOFF = 'fieldwork-connect-ask';
+let start = null; // fills in the open Connect page and starts the search
+/** Open Connect with this sentence and start looking. */
+export function openConnectFor(text) {
+  try {
+    sessionStorage.setItem(HANDOFF, String(text).slice(0, 600));
+  } catch {
+    /* storage blocked: Connect opens empty */
+  }
+  if (location.hash === '#ai/connect') connectHandoff();
+  else location.hash = '#ai/connect';
+}
+export function connectHandoff() {
+  let text = '';
+  try {
+    text = sessionStorage.getItem(HANDOFF) || '';
+    sessionStorage.removeItem(HANDOFF);
+  } catch {
+    return;
+  }
+  if (text) start?.(text);
 }
 
 export function buildConnect() {
@@ -269,7 +457,7 @@ export function buildConnect() {
   if (last?.people?.length) renderResults(right, last);
   else {
     const e = el('div', null, 'empty-result');
-    e.append(icon('people', 'icon big-icon'), el('h3', 'Real people, with the evidence'), el('p', 'Professors and researchers who recently published on what you care about, why each one fits you, and a first email in your voice.'));
+    e.append(icon('people', 'icon big-icon'), el('h3', 'Real people, with the evidence'), el('p', 'Professors and researchers who recently published on what you care about, why each one fits you, how to reach them by email or LinkedIn, and a first message in your voice.'));
     right.append(e);
   }
 
@@ -280,7 +468,7 @@ export function buildConnect() {
     if (running || !(await ensurePro('Find people to connect with'))) return;
     running = true;
     go.disabled = true;
-    right.replaceChildren(loadingCard('Reading recent research records, ranking who fits you, and finding their pages… (about 30 seconds)'));
+    right.replaceChildren(loadingCard('Reading recent research records, ranking who fits you, and finding their pages and LinkedIn… (about 40 seconds)'));
     try {
       const data = await proPost('/api/pro/connect', { ask: text, profile: profilePayload(), resume: getResume() });
       store(LAST, { plan: data.plan, people: data.people, tips: data.tips });
@@ -292,6 +480,10 @@ export function buildConnect() {
       go.disabled = false;
     }
   });
+  start = (text) => {
+    ask.value = text;
+    go.click();
+  };
   wrap.append(left, right);
   return wrap;
 }

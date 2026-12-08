@@ -2511,3 +2511,19 @@ html.voice-open { overflow: hidden; }
 /* A long phrase stays inside the card instead of widening the page. */
 .slot-field { min-width: 0; max-width: 100%; }
 .slot-field input#query { max-width: 100%; }
+
+/* ---- Connect on Home, and reaching people on LinkedIn ---------- */
+.home-connect { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px 28px; align-items: center; margin-top: 18px; padding: 22px 24px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+.home-connect h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1.25rem; }
+.home-connect p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.home-connect-form { display: flex; gap: 10px; }
+.home-connect-form input { flex: 1 1 auto; min-width: 0; min-height: 48px; }
+.home-connect-form .button { flex: none; }
+.connect-all:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 14px; }
+.connect-li { display: grid; gap: 10px; justify-items: start; }
+.connect-li .field { width: 100%; }
+.connect-li textarea { width: 100%; }
+.connect-other { margin-top: 12px; border-top: 1px solid var(--line); }
+.connect-other summary { padding: 12px 0; font-weight: 600; color: var(--sapphire-ink, #22349c); cursor: pointer; }
+@media (max-width: 900px) { .home-connect { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .home-connect { padding: 18px; } .home-connect-form { flex-direction: column; } .home-connect-form input { flex: none; } }

@@ -20,7 +20,7 @@ import { initBilling, showPlans } from './billing.js';
 import { inApp } from './platform.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
-const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
+const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', connect: 'Connect', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
 const HOME_TITLE = document.title; // the title search engines see, set in index.html
 let proReady = false;
 let lastView = null;
@@ -35,11 +35,13 @@ function route() {
 function show() {
   const { view, sub } = route();
   for (const section of document.querySelectorAll('main > .view')) section.hidden = section.dataset.view !== view;
+  // Connect lives in AI Studio but has its own tab.
+  const tab = view === 'ai' && sub === 'connect' ? 'connect' : view;
   for (const link of document.querySelectorAll('a[data-view]')) {
-    if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
+    if (link.dataset.view === tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.title = view === 'home' ? HOME_TITLE : `${TITLES[view]} · Internium`;
+  document.title = view === 'home' ? HOME_TITLE : `${TITLES[tab]} · Internium`;
   if (view === 'home') renderHome();
   if (view === 'ai') showStudio(sub);
   if (view === 'campus') showCampus(sub);
