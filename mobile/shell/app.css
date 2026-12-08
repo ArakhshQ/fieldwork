@@ -5,6 +5,7 @@
 }
 /* The app sells nothing, so there's no Plans page or price in it. */
 .in-app [data-view='plans'], .in-app .side-nav a[href='#plans'], .in-app .legal-links a[href='/subscriptions'] { display: none !important; }
+.in-app .home-explore { display: none; }
 @media (max-width: 900px) {
   .in-app .topbar { padding-top: calc(12px + var(--app-top)); }
   .in-app .app-body { padding-bottom: calc(90px + var(--app-bottom)); }

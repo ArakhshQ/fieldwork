@@ -18,7 +18,7 @@ const site = String(process.env.FIELDWORK_SITE || 'https://internium.app').repla
 if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(site)) throw new Error(`FIELDWORK_SITE must be an https address, got ${site}`);
 
 // Only what the app itself shows. Policy pages, pricing and the admin open on the website.
-const KEEP = ['index.html', 'style.css', 'js', 'fonts', 'vendor', 'favicon.svg', 'apple-touch-icon.png'];
+const KEEP = ['index.html', 'style.css', 'js', 'fonts', 'vendor', 'favicon.svg', 'favicon.ico', 'icon-192.png', 'apple-touch-icon.png'];
 const DROP_JS = new Set(['admin.js', 'contract-page.js', 'site.js', 'schools-page.js']);
 
 await rm(out, { recursive: true, force: true });
@@ -56,10 +56,14 @@ const before = html;
 html = html
   .replace(/\s*<meta property="og:[^>]*\/>/g, '')
   .replace(/\s*<meta name="twitter:[^>]*\/>/g, '')
+  // For search engines only, and it names the price, which the app must not.
+  .replace(/\s*<script type="application\/ld\+json">[^<]*<\/script>/, '')
+  .replace(/\s*<link rel="canonical"[^>]*\/>/, '')
   .replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`)
   .replace('<link rel="stylesheet" href="/style.css" />', '<link rel="stylesheet" href="/style.css" />\n    <link rel="stylesheet" href="/app.css" />')
   .replace(/(\s*)<script src="\/vendor\//, '$1<script src="/app-config.js"></script>$1<script src="/app-shell.js"></script>$1<script src="/vendor/');
 for (const must of ['app-shell.js', 'app.css', 'Content-Security-Policy']) if (!html.includes(must)) throw new Error(`index.html changed shape; couldn't add ${must}`);
+if (html.includes('ld+json')) throw new Error('The search-engine data block must not ship in the app');
 if (html === before) throw new Error('index.html was not changed');
 await writeFile(path.join(out, 'index.html'), html);
 

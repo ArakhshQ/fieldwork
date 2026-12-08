@@ -21,6 +21,7 @@ import { inApp } from './platform.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
+const HOME_TITLE = document.title; // the title search engines see, set in index.html
 let proReady = false;
 let lastView = null;
 
@@ -38,7 +39,7 @@ function show() {
     if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.title = view === 'home' ? 'Internium · Research and internships for students' : `${TITLES[view]} · Internium`;
+  document.title = view === 'home' ? HOME_TITLE : `${TITLES[view]} · Internium`;
   if (view === 'home') renderHome();
   if (view === 'ai') showStudio(sub);
   if (view === 'campus') showCampus(sub);

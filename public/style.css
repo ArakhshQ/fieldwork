@@ -2440,3 +2440,65 @@ html.voice-open { overflow: hidden; }
 .connect .tool-form, .connect-left { min-width: 0; }
 .connect .suggestions { grid-template-columns: 1fr; gap: 8px; margin-top: 0; }
 .connect .suggestion { padding: 10px 14px; font-size: 0.92rem; }
+
+/* ---- Lists and guides for people arriving from search (lib/seo.mjs) ---------- */
+.seo-page { max-width: 860px; margin: 0 auto; padding: 34px var(--pad) 72px; }
+.seo-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: 0.88rem; }
+.seo-crumbs a { color: var(--ink-2); text-decoration: none; }
+.seo-crumbs a:hover { color: var(--sapphire); }
+.seo-page h1 { margin: 0; font-size: clamp(2rem, 4.6vw, 3rem); line-height: 1.08; text-wrap: balance; }
+.seo-lead { margin: 16px 0 8px; font-size: 1.12rem; line-height: 1.6; color: var(--ink-2); max-width: 64ch; }
+.seo-body h2 { margin: 42px 0 12px; font-size: 1.4rem; line-height: 1.2; scroll-margin-top: 84px; }
+.seo-body p, .seo-body > ul:not([class]) li, .seo-body > ol li { line-height: 1.7; color: var(--ink-2); }
+.seo-body p { margin: 0 0 14px; max-width: 70ch; }
+.seo-body > ul:not([class]), .seo-body > ol { display: grid; gap: 9px; margin: 0 0 16px; padding-left: 22px; max-width: 70ch; }
+.seo-body > ul:not([class]) strong, .seo-body > ol strong { color: var(--ink); font-weight: 600; }
+.seo-body a:not(.button) { color: var(--sapphire-ink); text-underline-offset: 3px; }
+.seo-list { margin: 0 0 14px; padding: 4px 18px; list-style: none; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.seo-list li { display: grid; gap: 3px; padding: 13px 0; border-top: 1px solid var(--line); }
+.seo-list li:first-child { border-top: 0; }
+.seo-list li > a, .seo-list li > strong { justify-self: start; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.seo-body .seo-list li > a { text-decoration: none; }
+.seo-body .seo-list li > a:hover { text-decoration: underline; }
+.seo-list span, .seo-table td span { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.seo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.seo-cards a { display: grid; gap: 4px; height: 100%; padding: 16px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); text-decoration: none; transition: box-shadow 0.2s var(--ease); }
+.seo-cards a:hover { box-shadow: 0 0 0 1px var(--sapphire), var(--shadow); }
+.seo-cards strong { color: var(--ink); font-weight: 600; }
+.seo-cards span { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.seo-jump, .seo-inline { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+.seo-jump a, .seo-inline a { padding: 7px 13px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-size: 0.92rem; font-weight: 500; text-decoration: none; }
+.seo-inline { max-width: none !important; }
+.seo-jump span { color: var(--muted); }
+.seo-state { margin-bottom: 8px; border-radius: var(--r); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.seo-state summary { padding: 13px 18px; font-weight: 600; cursor: pointer; }
+.seo-state summary span { margin-left: 6px; color: var(--muted); font-weight: 500; }
+.seo-state .seo-list { margin: 0; box-shadow: none; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.seo-state > p { margin: 0; padding: 12px 18px; }
+.seo-body h2.seo-state-name { margin: 28px 0 10px; font-size: 1.1rem; }
+.seo-table-wrap { overflow-x: auto; margin-bottom: 14px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.seo-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.seo-table th, .seo-table td { padding: 12px 16px; text-align: left; vertical-align: top; line-height: 1.5; }
+.seo-table th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+.seo-table td { border-top: 1px solid var(--line); }
+.seo-table td a { font-weight: 600; }
+.seo-table td span { display: block; }
+.seo-table time { white-space: nowrap; }
+.seo-template { margin: 0 0 16px; padding: 20px 22px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.seo-template p:last-child { margin-bottom: 0; }
+.seo-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; margin: 44px 0 0; padding: 26px 28px; border-radius: var(--r-xl); background: var(--royal-deep); }
+.seo-cta > div { flex: 1 1 320px; }
+.seo-body .seo-cta h2 { margin: 0 0 6px; color: #fff; }
+.seo-body .seo-cta p { margin: 0; color: #c9d2f5; }
+.seo-note { margin-top: 40px; }
+.home-explore { margin-top: 34px; }
+.seo .site-header .button { gap: 0.28em; }
+.seo-table td .seo-small { display: none; }
+@media (max-width: 560px) {
+  .seo-dates :is(th, td):nth-child(n + 3), .seo-wide, .seo .site-header nav a[href='/pricing'] { display: none; }
+  .seo-table td .seo-small { display: block; }
+  .seo-table th, .seo-table td { padding: 11px 12px; }
+  .seo-dates time { white-space: normal; }
+  .seo .site-header nav { flex-wrap: nowrap; gap: 0; }
+  .seo .site-header nav a { padding: 7px 6px; }
+}

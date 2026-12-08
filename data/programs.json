@@ -1,0 +1,615 @@
+{
+ "about": "Programs checked by hand on their official pages. Rows disappear from the site once their deadline passes. Update \"checked\" only after re-opening every page.",
+ "checked": "2026-12-07",
+ "reu": [
+  {
+   "deadline": "2027-01-10",
+   "name": "MindCORE REU in Interdisciplinary Mind-Brain Studies",
+   "host": "University of Pennsylvania",
+   "city": "Philadelphia",
+   "state": "PA",
+   "field": "Psychology and neuroscience",
+   "pages": [
+    "psychology-neuroscience"
+   ],
+   "stipend": "",
+   "url": "https://mindcore.sas.upenn.edu/research-experience-for-undergraduates-in-interdisciplinary-mind-brain-studies/"
+  },
+  {
+   "deadline": "2027-01-15",
+   "name": "Smithsonian-Mason School of Conservation REU",
+   "host": "Smithsonian and George Mason University",
+   "city": "Front Royal",
+   "state": "VA",
+   "field": "Biology",
+   "pages": [
+    "biology",
+    "environmental-science"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://smconservation.gmu.edu/nsf-reu/"
+  },
+  {
+   "deadline": "2027-01-27",
+   "name": "Ocean Sciences REU",
+   "host": "California State University, Monterey Bay",
+   "city": "Seaside",
+   "state": "CA",
+   "field": "Environment and earth",
+   "pages": [
+    "environmental-science",
+    "biology"
+   ],
+   "stipend": "$6,000 stipend",
+   "url": "https://csumb.edu/marinescience/research/research-experiences-for-undergraduates/"
+  },
+  {
+   "deadline": "2027-01-31",
+   "name": "REU-EXTEND: Extended Data and Biological Collections",
+   "host": "University of Illinois Urbana-Champaign",
+   "city": "Champaign",
+   "state": "IL",
+   "field": "Biology",
+   "pages": [
+    "biology"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://www.prairie.illinois.edu/about/internships/reu-extend/"
+  },
+  {
+   "deadline": "2027-01-31",
+   "name": "Applied Mathematics in Real World Applications",
+   "host": "Florida State University",
+   "city": "Tallahassee",
+   "state": "FL",
+   "field": "Math",
+   "pages": [
+    "math"
+   ],
+   "stipend": "$5,400 stipend",
+   "url": "https://artsandsciences.fsu.edu/event/reu-2027-applied-mathematics-real-world-applications"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Chemistry REU",
+   "host": "Syracuse University",
+   "city": "Syracuse",
+   "state": "NY",
+   "field": "Chemistry",
+   "pages": [
+    "chemistry"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://artsandsciences.syracuse.edu/chemistry/research/reu/"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Astronomy REU",
+   "host": "University of Florida",
+   "city": "Gainesville",
+   "state": "FL",
+   "field": "Physics and astronomy",
+   "pages": [
+    "physics-astronomy"
+   ],
+   "stipend": "$6,000 stipend",
+   "url": "https://astro.ufl.edu/reu/"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "CIERA REU in Astrophysics",
+   "host": "Northwestern University",
+   "city": "Evanston",
+   "state": "IL",
+   "field": "Physics and astronomy",
+   "pages": [
+    "physics-astronomy"
+   ],
+   "stipend": "",
+   "url": "https://sites.northwestern.edu/cierareu/application/"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "AI, Security, and Privacy REU",
+   "host": "Northwestern University",
+   "city": "Evanston",
+   "state": "IL",
+   "field": "Computer science",
+   "pages": [
+    "computer-science"
+   ],
+   "stipend": "$600 a week",
+   "url": "https://aspreu.northwestern.edu/"
+  },
+  {
+   "deadline": "2027-02-02",
+   "name": "Center for Dynamics and Control of Materials REU",
+   "host": "University of Texas at Austin",
+   "city": "Austin",
+   "state": "TX",
+   "field": "Engineering",
+   "pages": [
+    "engineering",
+    "chemistry"
+   ],
+   "stipend": "$6,000 stipend",
+   "url": "https://mrsec.utexas.edu/education-outreach/research-experience-undergraduates"
+  },
+  {
+   "deadline": "2027-02-03",
+   "name": "AI for Computational Creativity REU",
+   "host": "Brown University",
+   "city": "Providence",
+   "state": "RI",
+   "field": "Computer science",
+   "pages": [
+    "computer-science"
+   ],
+   "stipend": "$6,300 stipend",
+   "url": "https://aireu.cs.brown.edu/"
+  },
+  {
+   "deadline": "2027-02-03",
+   "name": "Physics and JILA REU",
+   "host": "University of Colorado Boulder",
+   "city": "Boulder",
+   "state": "CO",
+   "field": "Physics and astronomy",
+   "pages": [
+    "physics-astronomy"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://www.colorado.edu/physics-jila-reu/application"
+  },
+  {
+   "deadline": "2027-02-05",
+   "name": "COLDEX REU (ice cores and climate)",
+   "host": "Center for Oldest Ice Exploration",
+   "city": "Several sites",
+   "state": "",
+   "field": "Environment and earth",
+   "pages": [
+    "environmental-science"
+   ],
+   "stipend": "$6,000 stipend",
+   "url": "https://coldex.org/reu"
+  },
+  {
+   "deadline": "2027-02-15",
+   "name": "NeXUS REU (ultrafast science)",
+   "host": "The Ohio State University",
+   "city": "Columbus",
+   "state": "OH",
+   "field": "Chemistry",
+   "pages": [
+    "chemistry",
+    "physics-astronomy"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://nsf-nexus.osu.edu/education-and-outreach/nexus-reu"
+  },
+  {
+   "deadline": "2027-02-15",
+   "name": "Sensor Development and Implementation Pipeline REU",
+   "host": "Clarkson University",
+   "city": "Potsdam",
+   "state": "NY",
+   "field": "Engineering",
+   "pages": [
+    "engineering"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://www.clarkson.edu/academics/research/research-experience-undergraduate-students/sdip-research-experiences-undergraduates-reu"
+  },
+  {
+   "deadline": "2027-02-15",
+   "name": "Earth and Atmospheric Sciences REU",
+   "host": "Georgia Institute of Technology",
+   "city": "Atlanta",
+   "state": "GA",
+   "field": "Environment and earth",
+   "pages": [
+    "environmental-science"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://easreu.eas.gatech.edu/"
+  },
+  {
+   "deadline": "2027-02-15",
+   "name": "Cell, Developmental and Evolutionary Biology REU",
+   "host": "University of California, Berkeley",
+   "city": "Berkeley",
+   "state": "CA",
+   "field": "Biology",
+   "pages": [
+    "biology"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://mcb.berkeley.edu/nsfreu/"
+  },
+  {
+   "deadline": "2027-02-15",
+   "name": "Physics REU",
+   "host": "University of Arkansas",
+   "city": "Fayetteville",
+   "state": "AR",
+   "field": "Physics and astronomy",
+   "pages": [
+    "physics-astronomy"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://physics.uark.edu/undergraduate/reu-program/"
+  },
+  {
+   "deadline": "2027-02-15",
+   "name": "Astronomy REU",
+   "host": "University of Wyoming",
+   "city": "Laramie",
+   "state": "WY",
+   "field": "Physics and astronomy",
+   "pages": [
+    "physics-astronomy"
+   ],
+   "stipend": "$700 a week",
+   "url": "https://www.uwyo.edu/physics/reu-info.html"
+  },
+  {
+   "deadline": "2027-02-19",
+   "name": "Marine Sciences Summer Program",
+   "host": "University of Delaware",
+   "city": "Lewes",
+   "state": "DE",
+   "field": "Environment and earth",
+   "pages": [
+    "environmental-science",
+    "biology"
+   ],
+   "stipend": "$8,150 stipend, depends on NSF funds",
+   "url": "https://www.udel.edu/academics/colleges/ceoe/research/marine-sciences-summer-program/"
+  },
+  {
+   "deadline": "2027-02-22",
+   "name": "REU Gulf Coastal Plain",
+   "host": "University of Southern Mississippi",
+   "city": "Hattiesburg",
+   "state": "MS",
+   "field": "Biology",
+   "pages": [
+    "biology",
+    "environmental-science"
+   ],
+   "stipend": "",
+   "url": "https://www.usm.edu/biological-environmental-earth-sciences/reu-gulf-coastal-plain/"
+  },
+  {
+   "deadline": "2027-03-01",
+   "name": "High-Performance Computing REU",
+   "host": "University of Wisconsin-Eau Claire",
+   "city": "Eau Claire",
+   "state": "WI",
+   "field": "Computer science",
+   "pages": [
+    "computer-science"
+   ],
+   "stipend": "$6,300 stipend",
+   "url": "https://hpc.uwec.edu/explore-opportunities/nsf-reu/"
+  },
+  {
+   "deadline": "2027-03-01",
+   "name": "REU-CAAR: Combinatorics, Algorithms, and AI",
+   "host": "University of Maryland",
+   "city": "College Park",
+   "state": "MD",
+   "field": "Computer science",
+   "pages": [
+    "computer-science",
+    "math"
+   ],
+   "stipend": "$7,000 stipend, rolling admission",
+   "url": "https://www.cs.umd.edu/projects/reucaar/"
+  },
+  {
+   "deadline": "2027-03-01",
+   "name": "Engineering for Bouncing Back Better REU",
+   "host": "Oregon State University",
+   "city": "Corvallis",
+   "state": "OR",
+   "field": "Engineering",
+   "pages": [
+    "engineering"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://engineering.oregonstate.edu/research/research-resources/research-experiences"
+  },
+  {
+   "deadline": "2027-03-15",
+   "name": "Neuro-REU Project",
+   "host": "University of Missouri",
+   "city": "Columbia",
+   "state": "MO",
+   "field": "Psychology and neuroscience",
+   "pages": [
+    "psychology-neuroscience"
+   ],
+   "stipend": "$7,000 stipend",
+   "url": "https://nairs.mufaculty.umsystem.edu/research/nsf-neural-reu-project"
+  }
+ ],
+ "highSchool": [
+  {
+   "group": "Medical and hospital",
+   "name": "researcHStart",
+   "host": "University of Chicago Medicine Comprehensive Cancer Center",
+   "place": "Chicago, IL",
+   "who": "Juniors and seniors, 16 by June 14, 2027, living in Illinois or Lake County, Indiana",
+   "pay": "$4,000 stipend",
+   "deadline": "2027-01-11",
+   "usually": "",
+   "url": "https://uchicagomedicine.org/researchstart"
+  },
+  {
+   "group": "Medical and hospital",
+   "name": "High School Summer Program",
+   "host": "MD Anderson Cancer Center",
+   "place": "Houston, TX",
+   "who": "Current Texas seniors who are 18 by the start",
+   "pay": "$7,200 stipend for 10 weeks",
+   "deadline": "2027-01-13",
+   "usually": "",
+   "url": "https://www.mdanderson.org/education-training/degrees-programs/summer-research-programs/high-school-summer-program.html"
+  },
+  {
+   "group": "Medical and hospital",
+   "name": "Summer Student Program",
+   "host": "Memorial Sloan Kettering Cancer Center",
+   "place": "New York, NY",
+   "who": "Juniors, 16 by June 2027, living in NY, NJ or CT within 25 miles",
+   "pay": "$1,200 stipend",
+   "deadline": "2027-02-05",
+   "usually": "",
+   "url": "https://www.mskcc.org/education-training/summer-student"
+  },
+  {
+   "group": "Medical and hospital",
+   "name": "Stanford Institutes of Medicine Summer Research Program",
+   "host": "Stanford Medicine",
+   "place": "Stanford, CA",
+   "who": "Juniors and seniors, 16 by the start, US citizens or green card holders; favors local students",
+   "pay": "Free to attend, $50 application fee with waivers",
+   "deadline": "",
+   "usually": "late February",
+   "url": "https://med.stanford.edu/simr"
+  },
+  {
+   "group": "Medical and hospital",
+   "name": "Summer High School Internship Program",
+   "host": "Fred Hutch Cancer Center",
+   "place": "Seattle, WA",
+   "who": "Entering senior year, 16 by the start, living in the Seattle area",
+   "pay": "Paid on completion",
+   "deadline": "2027-03-08",
+   "usually": "",
+   "url": "https://www.fredhutch.org/en/education-training/high-school-students/summer-high-school-internship-program.html"
+  },
+  {
+   "group": "Medical and hospital",
+   "name": "Youth Engaged in Science",
+   "host": "Case Comprehensive Cancer Center",
+   "place": "Cleveland, OH",
+   "who": "Cleveland-area students, 14 or older, 3.0 GPA",
+   "pay": "$2,500 stipend",
+   "deadline": "",
+   "usually": "March",
+   "url": "https://case.edu/cancer/training-education/yes"
+  },
+  {
+   "group": "Medical and hospital",
+   "name": "High School Summer Internship Program",
+   "host": "Cleveland Clinic",
+   "place": "Cleveland, OH",
+   "who": "Grades 9 to 12, 15 by June 1, 2027, living and studying in eight northeast Ohio counties",
+   "pay": "$15 an hour",
+   "deadline": "",
+   "usually": "",
+   "url": "https://my.clevelandclinic.org/departments/education/center-for-youth-and-college-education/internships"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "Research Science Institute",
+   "host": "Center for Excellence in Education",
+   "place": "Cambridge, MA",
+   "who": "Juniors, 16 by July 1, 2027",
+   "pay": "Free with housing, $75 application fee with waivers",
+   "deadline": "2026-12-11",
+   "usually": "",
+   "url": "https://www.cee.org/programs/research-science-institute"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "Summer Science Research Program",
+   "host": "The Rockefeller University",
+   "place": "New York, NY",
+   "who": "Juniors and seniors, 16 by June 21, 2027",
+   "pay": "Free, some need-based stipends",
+   "deadline": "2027-01-04",
+   "usually": "",
+   "url": "https://www.rockefeller.edu/outreach/ssrp/"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "MITES Summer",
+   "host": "Massachusetts Institute of Technology",
+   "place": "Cambridge, MA",
+   "who": "Juniors who are US citizens or permanent residents",
+   "pay": "Free with housing and food, you pay travel",
+   "deadline": "",
+   "usually": "early February",
+   "url": "https://mites.mit.edu/discover-mites/faq-for-prospective-students/faqs-mites-semester-and-mites-summer"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "Summer Academy for Math and Science",
+   "host": "Carnegie Mellon University",
+   "place": "Pittsburgh, PA",
+   "who": "Between junior and senior year, 16 by June 26, 2027",
+   "pay": "Free, you pay travel",
+   "deadline": "2027-02-01",
+   "usually": "",
+   "url": "https://www.cmu.edu/pre-college/academic-programs/sams.html"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "Summer High School Intern Program",
+   "host": "National Institute of Standards and Technology",
+   "place": "Gaithersburg, MD or Boulder, CO",
+   "who": "Juniors and seniors, US citizens, 3.0 GPA, living within 50 miles",
+   "pay": "Free, unpaid",
+   "deadline": "2027-02-09",
+   "usually": "",
+   "url": "https://www.nist.gov/node/433071"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "Clark Scholars Program",
+   "host": "Texas Tech University",
+   "place": "Lubbock, TX",
+   "who": "17 by June 20, 2027, before or right after senior year",
+   "pay": "Free with room and meals, $750 stipend, $25 application fee",
+   "deadline": "2027-02-15",
+   "usually": "",
+   "url": "https://www.depts.ttu.edu/clarkscholars/ApplicationDetails.php"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "Next Generation STEM Internship",
+   "host": "Oak Ridge National Laboratory",
+   "place": "Oak Ridge, TN",
+   "who": "16 or older, from ten East Tennessee counties, US citizens or permanent residents",
+   "pay": "$500 a week",
+   "deadline": "2027-02-26",
+   "usually": "",
+   "url": "https://www.ornl.gov/next-generation-stem-internship/"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "NASA internships",
+   "host": "NASA",
+   "place": "Nationwide",
+   "who": "Graduating seniors, 18 by the start, US citizens, 3.0 GPA",
+   "pay": "Most are paid",
+   "deadline": "2027-03-01",
+   "usually": "",
+   "url": "https://www.nasa.gov/learning-resources/internship-programs/"
+  },
+  {
+   "group": "Science and engineering",
+   "name": "LLRISE radar workshop",
+   "host": "MIT Lincoln Laboratory",
+   "place": "Lexington, MA",
+   "who": "Finishing junior year, US citizens",
+   "pay": "Free, you pay travel",
+   "deadline": "2027-03-18",
+   "usually": "",
+   "url": "https://www.ll.mit.edu/outreach/llrise"
+  },
+  {
+   "group": "Computer science and math",
+   "name": "AI Scholars",
+   "host": "Carnegie Mellon University",
+   "place": "Pittsburgh, PA",
+   "who": "Between junior and senior year, 16 by June 26, 2027",
+   "pay": "Free",
+   "deadline": "2027-02-01",
+   "usually": "",
+   "url": "https://www.cmu.edu/pre-college/academic-programs/ai_scholars.html"
+  },
+  {
+   "group": "Computer science and math",
+   "name": "Academy of Math and Programming",
+   "host": "Jane Street",
+   "place": "New York, NY",
+   "who": "2027 graduates who have faced barriers to advanced STEM classes",
+   "pay": "Free with housing and travel, $5,000 scholarship",
+   "deadline": "",
+   "usually": "",
+   "url": "https://www.janestreet.com/join-jane-street/programs-and-events/amp/"
+  },
+  {
+   "group": "Business and government",
+   "name": "Project Pull",
+   "host": "City and County of San Francisco",
+   "place": "San Francisco, CA",
+   "who": "Sophomores to seniors who live or study in San Francisco, 2.75 GPA",
+   "pay": "Paid",
+   "deadline": "2027-01-25",
+   "usually": "",
+   "url": "https://www.sf.gov/apply-internship-project-pull"
+  },
+  {
+   "group": "Business and government",
+   "name": "McCombs summer business programs",
+   "host": "University of Texas at Austin",
+   "place": "Austin, TX",
+   "who": "Texas juniors; sophomores too for the accounting program",
+   "pay": "Free with housing and food",
+   "deadline": "2027-02-01",
+   "usually": "",
+   "url": "https://www.mccombs.utexas.edu/undergraduate-programs/bba/academics/summer-high-school-programs/"
+  },
+  {
+   "group": "Business and government",
+   "name": "Senate Page Program",
+   "host": "United States Senate",
+   "place": "Washington, DC",
+   "who": "Rising juniors and seniors, 16 or 17, 3.0 GPA, sponsored by a senator",
+   "pay": "Paid, with housing costs taken from pay",
+   "deadline": "",
+   "usually": "",
+   "url": "https://pageprogram.senate.gov/apply/"
+  },
+  {
+   "group": "Museums, aquariums and the outdoors",
+   "name": "Youth Conservation Corps",
+   "host": "National Park Service and other agencies",
+   "place": "Nationwide",
+   "who": "Ages 15 to 18, permanent residents of the US, able to commute to the site",
+   "pay": "At least minimum wage",
+   "deadline": "",
+   "usually": "",
+   "url": "https://www.nps.gov/subjects/youthprograms/ycc.htm"
+  },
+  {
+   "group": "Museums, aquariums and the outdoors",
+   "name": "Teen Gallery Guides",
+   "host": "J. Paul Getty Museum",
+   "place": "Los Angeles, CA",
+   "who": "Sophomores and juniors in Los Angeles County, 16 by the start, within 25 miles",
+   "pay": "Paid stipend",
+   "deadline": "",
+   "usually": "",
+   "url": "https://www.getty.edu/education/teen-programs/teen-gallery-guides/"
+  },
+  {
+   "group": "Museums, aquariums and the outdoors",
+   "name": "Summer Teen Internship Program",
+   "host": "New England Aquarium",
+   "place": "Boston, MA",
+   "who": "14 or older; most places are for Boston and Cambridge residents",
+   "pay": "Paid",
+   "deadline": "",
+   "usually": "",
+   "url": "https://www.neaq.org/engage/teen-programs/teen-internships/"
+  },
+  {
+   "group": "Museums, aquariums and the outdoors",
+   "name": "YouthWorks at the National Aquarium",
+   "host": "National Aquarium",
+   "place": "Baltimore, MD",
+   "who": "Baltimore City residents aged 14 to 21",
+   "pay": "$15 an hour",
+   "deadline": "",
+   "usually": "",
+   "url": "https://aqua.org/education/programs/youthworks"
+  }
+ ]
+}

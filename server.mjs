@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { createSearchService, SearchError } from './lib/search.mjs';
 import { createCatalog } from './lib/internships.mjs';
 import { createResearchCatalog } from './lib/research.mjs';
@@ -19,6 +19,7 @@ import { deleteAccount } from './lib/account.mjs';
 import { sendMail, accountDeletedEmail } from './lib/mailer.mjs';
 import { createVoice } from './lib/voice.mjs';
 import { createSpeech } from './lib/speech.mjs';
+import { createSeo } from './lib/seo.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -30,6 +31,8 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.csv': 'text/csv; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
 };
@@ -168,6 +171,7 @@ export function createApp({
   const scoutLite = createScoutLite({ env, clock });
   const voice = createVoice({ env });
   const speech = createSpeech({ env });
+  const seo = createSeo({ catalog, research, clock });
   const admin = createAdmin({ env, fetchImpl, clock });
 
   async function readBody(req, limit) {
@@ -569,15 +573,23 @@ export function createApp({
     if (req.method !== 'GET' && req.method !== 'HEAD')
       return send(405, { error: 'Method not allowed.' });
 
+    // Pages are re-checked on every visit; an unchanged one answers 304 instead of downloading again.
+    const sendPage = (type, body, cache = 'no-cache') => {
+      const etag = `"${createHash('sha1').update(body).digest('base64url')}"`;
+      const same = String(req.headers['if-none-match'] || '')
+        .split(',')
+        .some((t) => t.trim().replace('W/', '') === etag);
+      res.writeHead(same ? 304 : 200, { ...headers, 'Content-Type': type, 'Cache-Control': cache, ETag: etag });
+      return res.end(same || req.method === 'HEAD' ? undefined : body);
+    };
+
     // Search engines: what to crawl, and the public pages.
     if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') {
       const origin = siteOrigin(env, req);
       const body =
         url.pathname === '/robots.txt'
           ? `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /contract/\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ''}`
-          : `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/pricing', '/schools', '/terms', '/privacy', '/subscriptions']
-              .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
-              .join('\n')}\n</urlset>\n`;
+          : await seo.sitemap(origin);
       res.writeHead(200, { ...headers, 'Content-Type': url.pathname.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       return res.end(req.method === 'HEAD' ? undefined : body);
     }
@@ -585,6 +597,15 @@ export function createApp({
       res.writeHead(301, { ...headers, Location: REDIRECTS[url.pathname] });
       return res.end();
     }
+    // One address per page: /pricing.html and /guides/ move to /pricing and /guides.
+    const tidy =
+      Object.keys(ALIASES).find((k) => ALIASES[k] === url.pathname) || (/^[/][a-z0-9][a-z0-9/-]*[/]$/.test(url.pathname) && !url.pathname.includes('//') ? url.pathname.slice(0, -1) : '');
+    if (tidy) {
+      res.writeHead(301, { ...headers, Location: tidy + url.search });
+      return res.end();
+    }
+    const article = !ALIASES[url.pathname] && !path.extname(url.pathname) && !url.pathname.startsWith('/api/') && (await seo.render(url.pathname, siteOrigin(env, req)).catch((e) => console.error('seo page failed:', e?.message)));
+    if (article) return sendPage('text/html; charset=utf-8', article);
     const notFound = async () => {
       if (url.pathname.startsWith('/api/')) return send(404, { error: 'Not found.' });
       const page = await readFile(path.join(root, '404.html')).catch(() => null);
@@ -600,12 +621,7 @@ export function createApp({
     } catch {
       return notFound();
     }
-    res.writeHead(200, {
-      ...headers,
-      'Content-Type': target.mime,
-      'Cache-Control': target.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
-    });
-    res.end(req.method === 'HEAD' ? undefined : bytes);
+    return sendPage(target.mime, bytes, target.immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
   });
   server.on('close', () => stripeSetup?.stop());
   server.stripeReady = stripeSetup?.done || Promise.resolve();
