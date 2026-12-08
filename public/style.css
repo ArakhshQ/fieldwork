@@ -2442,6 +2442,10 @@ html.voice-open { overflow: hidden; }
 .connect .suggestion { padding: 10px 14px; font-size: 0.92rem; }
 
 /* ---- Lists and guides for people arriving from search (lib/seo.mjs) ---------- */
+.seo-search { display: flex; gap: 10px; margin: 24px 0 4px; max-width: 680px; }
+.seo-search input[type='search'] { flex: 1 1 auto; min-width: 0; min-height: 50px; font-size: 1.05rem; }
+.seo-search .button { flex: none; }
+.seo-body h3 { margin: 24px 0 10px; font-size: 1.08rem; }
 .seo-page { max-width: 860px; margin: 0 auto; padding: 34px var(--pad) 72px; }
 .seo-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: 0.88rem; }
 .seo-crumbs a { color: var(--ink-2); text-decoration: none; }
@@ -2495,6 +2499,8 @@ html.voice-open { overflow: hidden; }
 .seo .site-header .button { gap: 0.28em; }
 .seo-table td .seo-small { display: none; }
 @media (max-width: 560px) {
+  .seo-search { flex-direction: column; }
+  .seo-search input[type='search'] { flex: none; font-size: 1rem; }
   .seo-dates :is(th, td):nth-child(n + 3), .seo-wide, .seo .site-header nav a[href='/pricing'] { display: none; }
   .seo-table td .seo-small { display: block; }
   .seo-table th, .seo-table td { padding: 11px 12px; }
@@ -2502,3 +2508,6 @@ html.voice-open { overflow: hidden; }
   .seo .site-header nav { flex-wrap: nowrap; gap: 0; }
   .seo .site-header nav a { padding: 7px 6px; }
 }
+/* A long phrase stays inside the card instead of widening the page. */
+.slot-field { min-width: 0; max-width: 100%; }
+.slot-field input#query { max-width: 100%; }

@@ -41,6 +41,8 @@ const blank = () => ({
 const prefs = blank();
 const refine = { open: false, funding: false, official: false, closed: false };
 let lastQuery = null;
+// What the last search read out of the typed words ("in Boston", "summer 2027"), so the next one starts clean.
+let fromWords = {};
 let loading = false;
 
 // ---- Sentence ------------------------------------------------------------
@@ -54,10 +56,27 @@ function placePhrase() {
   return 'anywhere';
 }
 
+const seasonPhrase = () => SEASONS.find(([v]) => v === prefs.season)?.[1] || `for ${prefs.season.toLowerCase()}`;
+
+/** Show what the server understood from the words in the sentence's own slots, where it can be changed. */
+function showUnderstood(found = {}) {
+  for (const k of ['city', 'state', 'season', 'remote'])
+    if (found[k] && !prefs[k]) prefs[k] = fromWords[k] = found[k];
+  if (lastQuery) Object.assign(lastQuery, { city: prefs.city, state: prefs.state, season: prefs.season, remote: prefs.remote });
+  renderSentence();
+}
+
+/** "internships" or "research" in the words sets what to look for, unless it was already chosen. */
+function typeFromWords(q) {
+  const job = /\b(internships?|interns?|co-?ops?)\b/i.test(q);
+  const lab = /\b(research|reus?|labs?)\b/i.test(q);
+  return job === lab ? 'all' : job ? 'internship' : 'research';
+}
+
 function renderSentence() {
   $('slot-type').textContent = TYPES.find(([v]) => v === prefs.type)[1];
   $('slot-place').textContent = placePhrase();
-  $('slot-season').textContent = (SEASONS.find(([v]) => v === prefs.season) || SEASONS[0])[1];
+  $('slot-season').textContent = seasonPhrase();
   for (const chip of document.querySelectorAll('[data-flag]'))
     chip.setAttribute('aria-pressed', String(!!prefs[chip.dataset.flag]));
   sizeQuery();
@@ -296,8 +315,19 @@ async function runWeb(input) {
   renderResults();
 }
 
-async function runSearch() {
+/** typeOnce: "internship" or "research" came with the link, so it lasts for this search only. */
+async function runSearch({ typeOnce = false } = {}) {
   if (loading) return;
+  for (const [k, v] of Object.entries(fromWords)) if (prefs[k] === v) prefs[k] = blank()[k];
+  fromWords = typeOnce && prefs.type !== 'all' ? { type: prefs.type } : {};
+  if (prefs.type === 'all' && typeFromWords($('query').value) !== 'all') prefs.type = fromWords.type = typeFromWords($('query').value);
+  // "near me" means the place in their profile, when there is one.
+  const home = getState().profile;
+  if (!prefs.city && !prefs.state && home.city && /\bnear(by| me)\b/i.test($('query').value)) {
+    prefs.city = fromWords.city = home.city;
+    prefs.state = fromWords.state = home.state || '';
+  }
+  renderSentence();
   const input = searchInput();
   if (input.q.trim().length < 2) {
     $('query').focus();
@@ -328,14 +358,20 @@ async function runSearch() {
   if (useInternships)
     jobs.push(
       getJson('/api/internships?' + params)
-        .then((d) => (listings = d.results || []))
+        .then((d) => {
+          listings = d.results || [];
+          showUnderstood(d.understood);
+        })
         .catch(() => (listings = []))
         .then(renderResults),
     );
   if (useResearch)
     jobs.push(
       getJson('/api/research?' + params)
-        .then((d) => (research = { programs: d.programs?.results || [], labs: d.labs?.results || [] }))
+        .then((d) => {
+          research = { programs: d.programs?.results || [], labs: d.labs?.results || [] };
+          showUnderstood(d.understood);
+        })
         .catch(() => (research = { programs: [], labs: [] }))
         .then(renderResults),
     );
@@ -363,7 +399,7 @@ function renderStatus() {
   const where = [
     TYPES.find(([v]) => v === lastQuery.type)[1],
     placePhrase(),
-    (SEASONS.find(([v]) => v === lastQuery.season) || SEASONS[0])[1],
+    seasonPhrase(),
   ].join(', ');
   const text = (parts.length ? parts.join(', ') + '. ' : '') + `Looking for ${where}.`;
   $('status').textContent = text.charAt(0).toUpperCase() + text.slice(1);
@@ -499,14 +535,24 @@ function applyPreset(p) {
 }
 
 /** Open Discover and run a search, e.g. from a roadmap step. */
-export function searchFor({ q = '', type = 'research', city, state } = {}) {
+export function searchFor({ q = '', type = 'research', city, state, typeOnce = false } = {}) {
   location.hash = '#discover';
   if (TYPES.some(([v]) => v === type)) prefs.type = type;
   if (city !== undefined) prefs.city = city || '';
   if (state !== undefined) prefs.state = state || '';
   $('query').value = String(q).slice(0, 240);
   renderSentence();
-  setTimeout(() => runSearch(), 60);
+  setTimeout(() => runSearch({ typeOnce }), 60);
+}
+
+/** Arriving from a list page or a shared link: /?q=computer+science+internships&type=internship#discover */
+export function searchFromAddress() {
+  const params = new URLSearchParams(location.search);
+  const q = (params.get('q') || '').trim();
+  if (q.length < 2 || !location.hash.startsWith('#discover')) return;
+  searchFor({ q, type: params.get('type') || 'all', typeOnce: true });
+  // Once is enough: a refresh after a different search shouldn't bring this one back.
+  history.replaceState(null, '', location.pathname + '#discover');
 }
 
 /** Used by shortcut tiles: open Discover set to research or internships. */
