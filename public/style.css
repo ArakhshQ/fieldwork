@@ -980,6 +980,12 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 }
 
 /* ---- Sign-in ------------------------------------------------------------ */
+/* Google's own button is drawn by Google, 400px wide at most. */
+.google-slot { display: grid; justify-items: center; min-height: 44px; margin-top: 14px; }
+.google-slot .google-button { margin-top: 0; }
+/* Until Google's styles arrive its logo is huge, so hold the space the button will take. */
+.google-slot:not(:has(.google-button)) { height: 44px; overflow: hidden; align-items: center; }
+.google-slot:not(:has(.google-button)) svg { width: 18px; height: 18px; }
 .google-button {
   width: 100%;
   margin-top: 8px;

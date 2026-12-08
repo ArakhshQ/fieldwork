@@ -1210,7 +1210,7 @@ function signInForScout(wishes) {
   });
 }
 
-/** After signing in (the page reloads), run the search the student asked for. */
+/** After signing in, run the search the student asked for. */
 export function resumePendingScout() {
   if (!signedIn()) return; // still signed out: keep it for when they are
   let pending = null;

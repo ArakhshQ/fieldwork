@@ -97,6 +97,12 @@ export function gmailClientId(env) {
   return /^[\w.-]+\.apps\.googleusercontent\.com$/.test(id) ? id : '';
 }
 
+/** Where Google's own sign-in button may be shown: the site's public address, when Google is set up. */
+export function googleButtonOrigin(env) {
+  const site = supabaseOrigin(String(env.SITE_URL || '').trim());
+  return site && gmailClientId(env) ? site : '';
+}
+
 export function securityHeaders(env) {
   const supabase = supabaseOrigin(env.SUPABASE_URL);
   // Sending from Gmail loads Google's sign-in script and talks to the Gmail API from the browser.
@@ -476,7 +482,7 @@ export function createApp({
         accessCodeRequired: !!env.SEARCH_ACCESS_CODE,
         // Publishable values only: safe for the browser by design.
         accounts:
-          supabaseUrl && supabaseKey ? { url: supabaseUrl, key: supabaseKey, ...(({ google, email }) => ({ google, email }))(await signInMethods()) } : null,
+          supabaseUrl && supabaseKey ? { url: supabaseUrl, key: supabaseKey, ...(({ google, email }) => ({ google, email, ...(google && googleButtonOrigin(env) ? { googleOrigin: googleButtonOrigin(env) } : {}) }))(await signInMethods()) } : null,
         internships: await catalog.info().catch(() => ({ size: 0, generatedAt: null })),
         research: await research.info().catch(() => ({ programs: 0, labs: 0, generatedAt: null })),
         pro: { ai: ai.enabled, preview: pro.previewEnabled, checkout: publicBilling(stripe) },

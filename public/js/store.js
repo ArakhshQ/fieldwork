@@ -343,6 +343,7 @@ export async function initAccounts(config, { onMoved } = {}) {
   });
   state.accounts = true;
   state.google = !!config.google;
+  state.googleOrigin = config.googleOrigin || '';
   // Email and password accounts are on unless the Supabase project switched the email provider off.
   state.emailAccounts = config.email !== false;
 
@@ -418,6 +419,14 @@ export async function signInWithGoogle() {
   const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo() } });
   if (error) throw error;
 }
+
+/** Finish signing in with the ID token from Google's own button (google-signin.js). No page change. */
+export async function signInWithGoogleToken(token, nonce) {
+  if (!db) throw new Error('Accounts are not available yet.');
+  const { error } = await db.auth.signInWithIdToken({ provider: 'google', token, nonce });
+  if (error) throw error;
+}
+
 // ---- Email and password accounts --------------------------------------------------------
 // Supabase emails a 6-digit code (and a link) for confirming a new account and for resetting a
 // password. Typing the code works the same on the web and in the phone app, so the app never has

@@ -108,6 +108,8 @@ Setup in Google Cloud (the same project as Google sign-in is fine):
 3. **Credentials**: open the Web client (or create one) and add your site under **Authorized JavaScript origins**, e.g. `https://internium.app` (no path).
 4. Put the client ID in Render as `GOOGLE_CLIENT_ID`.
 
+With `SITE_URL` set too, the website signs people in with Google's own button, so Google's window names your address instead of the Supabase one. Use the same client ID as in Supabase → Authentication → Google.
+
 `gmail.send` is a *sensitive* scope (not restricted), so it needs Google's app verification before the public can use it, but no paid security assessment. Until it's verified, keep the consent screen in **Testing** and add up to 100 test users' emails; everyone else still has the Open in Gmail and Outlook buttons.
 
 ## Experience roadmap (`#roadmap`)

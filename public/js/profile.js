@@ -2,10 +2,11 @@
 import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js';
 import { resumeFileCard, clearResumeFile } from './resume-file.js';
 import {
-  getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signOut, getResume, setResume,
+  getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signInWithGoogleToken, signOut, getResume, setResume,
   signUpWithEmail, signInWithEmail, verifyEmailCode, resendSignupCode, sendPasswordReset, setPassword,
 } from './store.js';
 import { squarePhoto, paintAvatar } from './photo.js';
+import { canUseGoogleButton, renderGoogleButton } from './google-signin.js';
 
 const initialOf = (profile, user) =>
   ((profile.name || (user?.email ? user.email.split('@')[0] : '') || '?').trim().charAt(0) || '?').toUpperCase();
@@ -54,13 +55,14 @@ export function renderAccountButton() {
  * `why` says what signing in is for, e.g. Local Scout. `mode` opens it on 'signup'.
  */
 export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 'signin' } = {}) {
-  const { google, accounts, emailAccounts } = getState();
+  const { google, googleOrigin, accounts, emailAccounts } = getState();
   if (!accounts) {
     openDialog('Accounts are coming soon', ['Sign-in isn’t switched on yet. Your work is saved on this device in the meantime.']);
     return;
   }
   const body = openDialog(title, [why || 'Keep your profile, saved items and applications on every device.']);
   if (google) {
+    const slot = el('div', null, 'google-slot');
     const g = el('button', null, 'button google-button');
     g.type = 'button';
     g.append(googleMark(), el('span', 'Continue with Google'));
@@ -89,7 +91,9 @@ export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 
         body.append(el('p', err.message || 'Google sign-in didn’t open. Try again.', 'form-error'));
       }
     });
-    body.append(g);
+    slot.append(g);
+    body.append(slot);
+    if (canUseGoogleButton(googleOrigin)) googleOwnButton(slot, g, body);
     if (emailAccounts) body.append(el('p', 'or use your email', 'or-rule'));
   }
   if (emailAccounts) {
@@ -97,7 +101,39 @@ export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 
     body.append(panel);
     emailPanel(panel, mode, { google });
   }
-  (body.querySelector('.google-button') || body.querySelector('input'))?.focus();
+  (body.querySelector('.google-button:not(:disabled)') || (google ? $('dialog-close') : body.querySelector('input')))?.focus();
+}
+
+/**
+ * Swap our button for Google's own, which names internium.app instead of Supabase's address.
+ * Ours waits, switched off, while Google's loads, and comes back if Google's can't be used.
+ */
+async function googleOwnButton(slot, ours, body) {
+  const label = ours.lastChild;
+  const useOurs = () => {
+    ours.disabled = false;
+    label.textContent = 'Continue with Google';
+    slot.replaceChildren(ours);
+  };
+  ours.disabled = true;
+  try {
+    await renderGoogleButton(slot, async (token, nonce) => {
+      body.querySelector('.form-error')?.remove();
+      label.textContent = 'Signing you in…';
+      slot.replaceChildren(ours);
+      try {
+        await signInWithGoogleToken(token, nonce);
+        if (slot.isConnected) closeDialog();
+        toast('Signed in.');
+      } catch (err) {
+        console.warn('Google sign-in', err);
+        useOurs();
+        slot.after(el('p', 'Google sign-in didn’t finish. Press the button to try again.', 'form-error'));
+      }
+    });
+  } catch {
+    useOurs();
+  }
 }
 
 // ---- Email and password ----------------------------------------------------------------
