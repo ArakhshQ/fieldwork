@@ -20,6 +20,7 @@ import { sendMail, accountDeletedEmail } from './lib/mailer.mjs';
 import { createVoice } from './lib/voice.mjs';
 import { createSpeech } from './lib/speech.mjs';
 import { createSeo } from './lib/seo.mjs';
+import { withPhrase } from './lib/phrase.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -312,7 +313,8 @@ export function createApp({
       catalogRates.set(ip, b);
       if (catalogRates.size > 10000) for (const [k, v] of catalogRates) if (v.until < clock()) catalogRates.delete(k);
       const param = (k, max) => (url.searchParams.get(k) || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, max);
-      const query = {
+      // Whole phrases work: "computer science internships in boston for undergrads".
+      const { query, understood } = withPhrase({
         q: param('q', 240),
         city: param('city', 80),
         state: param('state', 40),
@@ -320,13 +322,13 @@ export function createApp({
         remote: url.searchParams.get('remote') === 'true',
         season: param('season', 40),
         level: param('level', 40),
-      };
+      }, clock());
       try {
         const data =
           url.pathname === '/api/research'
             ? await research.search({ ...query, limit: 60 })
             : await catalog.search({ ...query, limit: 80 });
-        return send(200, data);
+        return send(200, { ...data, understood });
       } catch {
         return send(500, { error: 'Search failed. Try again.' });
       }

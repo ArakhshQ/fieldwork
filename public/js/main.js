@@ -1,7 +1,7 @@
 import { paintAvatar } from './photo.js';
 import { $, el, toast, closeOnBackdrop } from './ui.js';
 import { subscribe, getState, initAccounts, onSyncError } from './store.js';
-import { initDiscover, setSearchAvailability, presetType } from './discover.js';
+import { initDiscover, setSearchAvailability, presetType, searchFromAddress } from './discover.js';
 import { setVoiceConfig } from './voice.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
@@ -123,6 +123,7 @@ async function start() {
   try {
     config = await fetch('/api/config').then((r) => r.json());
     setSearchAvailability(config);
+    searchFromAddress();
   } catch {
     $('status').textContent = 'Couldn’t reach the server. Check your connection and refresh.';
   }

@@ -100,6 +100,7 @@ test('search pages have their own title, description, canonical address and vali
     // Google's rules: JobPosting only on a page about one job, and no FAQ markup for rich results.
     assert.ok(!/JobPosting|FAQPage/.test(html), p);
   }
+  assert.match(await text('/internships/spring'), /noindex/, 'no spring roles in this catalog');
   const cs = await text('/internships/computer-science');
   assert.ok(cs.includes('&lt;b&gt;') && !cs.includes('Intern 0 <b>'), 'listing text is escaped');
 });

@@ -52,7 +52,7 @@ export function trackButton(r) {
 
 const MATCH = {
   platinum: { label: 'Platinum match', why: 'Every word you searched for is in the title.' },
-  gold: { label: 'Gold match', why: 'Every word you searched for appears in this listing.' },
+  gold: { label: 'Gold match', why: 'This listing fits everything you searched for.' },
   silver: { label: 'Silver match', why: 'Matches part of your search.' },
 };
 
