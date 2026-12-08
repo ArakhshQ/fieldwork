@@ -9,13 +9,13 @@ import { startApplying, workspaceHref, seedAssist } from './workspace.js';
 import { saveResumeFile } from './resume-file.js';
 import { icon } from './icons.js';
 import { voiceButton, voiceAvailable, openTalk, unlockAudio } from './voice.js';
-import { buildConnect } from './connect.js';
+import { buildConnect, connectHandoff } from './connect.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
 
 const TOOLS = {
   local: { title: 'Local Scout', blurb: 'Searches employers’ own sites in your city, opens every posting to check it’s still open, and ranks what fits you. Plus local places worth emailing directly.', icon: 'target', tone: 'sky', action: 'scout', build: buildScout, onShow: scoutHandoff },
   coach: { title: 'Coach', blurb: 'Ask anything about finding research or internships. Your coach knows your profile, your list and your dates.', icon: 'chat', tone: 'lilac', action: 'chat', build: buildCoach },
-  connect: { title: 'Connect', blurb: 'Tell us who you want to meet. We find real professors and researchers working on it, show why each one fits you, and draft a personal first email.', icon: 'people', tone: 'mint', action: 'connect', build: buildConnect },
+  connect: { title: 'Connect', blurb: 'Tell us who you want to meet. We find real professors and researchers working on it, show why each one fits you and how to reach them, and write your first message for email and LinkedIn.', icon: 'people', tone: 'mint', action: 'connect', build: buildConnect, onShow: connectHandoff },
   resume: { title: 'Résumé review', blurb: 'A score, line-by-line fixes you can apply in one click, and tailoring for a specific listing.', icon: 'file', tone: 'sun', action: 'review', build: buildResume },
   essay: { title: 'Essay review', blurb: 'Feedback and edits for personal statements and short answers, in your own voice.', icon: 'pen', tone: 'violet', action: 'review', build: buildEssay },
   application: { title: 'Application builder', blurb: 'Give it a listing. Get eligibility, the deadline, a checklist and drafted answers.', icon: 'checklist', tone: 'mint', action: 'application', build: buildApplication, onShow: applicationHandoff },
