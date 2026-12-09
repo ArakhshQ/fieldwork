@@ -1193,7 +1193,7 @@ const placeLine = (w) => {
   return list.length > 1 ? list.map((x) => x.city).join(', ') : list[0] ? `${list[0].city}, ${list[0].state}` : 'your area';
 };
 const PENDING_KEY = 'fieldwork-scout-pending';
-/** Local Scout searches left for this account: { left, of, per, resets, open }, or null when unknown. */
+/** Local Scout for this account, or null when unknown. Free: { left, of, per: 'month', resets, open }. Pro: { used, per: 'week', resets }, used from 0 to 1. */
 const scoutLeft = () => (signedIn() && proStatus().scout) || null;
 const resetText = (s) =>
   new Date(`${s.resets}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', ...(s.per === 'week' ? { weekday: 'long' } : {}) });
@@ -1415,8 +1415,13 @@ export function createScout({ layout = 'tool' } = {}) {
     go.lastChild.textContent = extra.length ? `Scout ${extra.length + 1} cities` : 'Scout my area';
     const cost = (creditCost('scout') || 0) + extra.length * (creditCost('scout_city') || 0);
     const left = creditsLeft();
-    const week = mine ? ` ${halves(mine.left)} of ${mine.of} searches left this week${mine.left < 1 ? `; you get ${mine.of} more on ${resetText(mine)}` : extra.length ? ' (an extra city counts as half)' : ''}.` : '';
-    note.textContent = `Takes 1–2 minutes${extra.length ? ' or a little more' : ''}.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.${week}`;
+    const used = mine && mine.per === 'week' ? Math.round((Number(mine.used) || 0) * 100) : null;
+    const week =
+      used > 0 && used < 100 ? ` ${used}% of this week’s Local Scout used${extra.length ? '; more cities use more of it' : ''}. It starts again on ${resetText(mine)}.` : '';
+    note.textContent =
+      used >= 100
+        ? `You’ve used this week’s Local Scout. It starts again on ${resetText(mine)}. Your credits aren’t touched, and every other tool still works.`
+        : `Takes 1–2 minutes${extra.length ? ' or a little more' : ''}.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.${week}`;
   };
   const repaint = () => {
     if (!isPro() && extra.length) extra = [];

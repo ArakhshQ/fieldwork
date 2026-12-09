@@ -300,8 +300,21 @@ function limitsDb(world, { plan = 'free' } = {}) {
     calls.push([name, b]);
     if (name === 'consume_ai_credits') return json([{ allowed: true, remaining: 910 }]);
     assert.equal(init.headers.Authorization, 'Bearer secret', 'only the server key can change counts');
-    const u = uses.get(b.p_period) || { used: 0, tries: 0 };
+    const u = uses.get(b.p_period) || { used: 0, tries: 0, usd: 0, spent: 0 };
     uses.set(b.p_period, u);
+    const proUsed = () => Math.min(1, Math.round(((u.usd + Math.max(0, (uses.get(b.p_prev)?.usd || 0) - b.p_budget)) / b.p_budget) * 100) / 100);
+    if (name === 'claim_scout_usd') {
+      const used = proUsed();
+      if (used >= 1 || u.spent >= b.p_budget * 2) return json({ ok: false, used });
+      u.usd += b.p_reserve;
+      u.spent += b.p_reserve;
+      return json({ ok: true, used });
+    }
+    if (name === 'adjust_scout_usd') {
+      u.usd = Math.max(0, u.usd + b.p_usd);
+      u.spent = Math.max(0, u.spent + b.p_spent);
+    }
+    if (name === 'pro_scout_status') return json({ used: proUsed() });
     if (name === 'claim_scout') {
       if (u.used + b.p_amount > b.p_cap) return json({ ok: false, left: b.p_cap - u.used });
       u.used += b.p_amount;
@@ -316,7 +329,7 @@ function limitsDb(world, { plan = 'free' } = {}) {
 }
 async function limited(t, opts, discovery = DISCOVERY) {
   const db = limitsDb(fakeWorld({ discovery }).fetchImpl, opts);
-  const env = { ANTHROPIC_API_KEY: 'k', TAVILY_API_KEY: 't', SUPABASE_URL: 'https://db.test', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SECRET_KEY: 'secret' };
+  const env = { ANTHROPIC_API_KEY: 'k', TAVILY_API_KEY: 't', SUPABASE_URL: 'https://db.test', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SECRET_KEY: 'secret', ...opts?.env };
   const { fetchImpl } = db;
   const app = createApp({ env, fetchImpl, clock: () => Date.UTC(2026, 11, 8, 12), pro: createPro({ env, fetchImpl }), ai: createAi({ apiKey: 'k', fetchImpl }) });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
@@ -343,25 +356,49 @@ test('free Local Scout counts in Supabase, records the cost and settles the shar
   assert.equal((await s.status()).scout.left, 3);
 });
 
-test('Pro Local Scout: 3 searches a week, an extra city is half, and credits are untouched when it’s used up', async (t) => {
-  const s = await limited(t, { plan: 'pro' });
+test('Pro Local Scout: a weekly budget of what the searches really cost, shown only as a share used', async (t) => {
+  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUT_WEEKLY_USD: '1' } });
+  assert.deepEqual((await s.status()).scout, { used: 0, per: 'week', resets: '2026-12-14' });
   const two = { ...CAMBRIDGE, places: [{ city: 'Cambridge', state: 'MA' }, { city: 'Providence', state: 'RI' }] };
-  await (await s.run('/api/pro/scout')).text();
-  await (await s.run('/api/pro/scout', two)).text();
-  assert.deepEqual((await s.status()).scout, { left: 0.5, of: 3, per: 'week', resets: '2026-12-14' });
-  assert.equal(s.uses.get('pro:2026-12-07').used, 5);
+  let ran = 0;
+  let no;
+  for (let i = 0; i < 10 && !no; i++) {
+    const r = await s.run('/api/pro/scout', i ? CAMBRIDGE : two);
+    if (r.status === 429) no = r;
+    else ran++, await r.text();
+  }
+  assert.ok(ran >= 2 && ran < 10, `${ran} searches ran`);
+  const costs = s.calls.filter((c) => c[0] === 'log_ai_cost' && c[1].p_tool === 'scout').reduce((a, c) => a + c[1].p_usd, 0);
+  assert.ok(Math.abs(s.uses.get('pro:2026-12-07').usd - costs) < 0.001, 'the week counts the real cost, not what was set aside');
+  assert.ok(costs >= 1, 'the last search may start with a little left and go over');
+  assert.deepEqual((await s.status()).scout, { used: 1, per: 'week', resets: '2026-12-14' }, 'no dollars are sent to the page');
   s.calls.length = 0;
-  const no = await s.run('/api/pro/scout');
-  assert.equal(no.status, 429);
-  const body = await no.json();
+  const body = await (no || (await s.run('/api/pro/scout'))).json();
   assert.equal(body.code, 'scout_week');
-  assert.match(body.error, /3 more on Monday, December 14/);
-  assert.ok(!s.calls.some((c) => c[0] === 'consume_ai_credits'));
+  assert.match(body.error, /starts again on Monday, December 14/);
+  assert.ok(!s.calls.some((c) => c[0] === 'consume_ai_credits'), 'credits are untouched');
 });
 
-test('a Pro search that finds nothing doesn’t use up the week', async (t) => {
-  const s = await limited(t, { plan: 'pro' }, { postings: [], contacts: [] });
+test('what a Pro week goes over comes off the next week, and only that week', async (t) => {
+  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUT_WEEKLY_USD: '2' } });
+  s.uses.set('pro:2026-11-30', { used: 0, tries: 0, usd: 2.5, spent: 2.5 });
+  assert.equal((await s.status()).scout.used, 0.25);
+  s.uses.set('pro:2026-11-30', { used: 0, tries: 0, usd: 4.4, spent: 4.4 });
+  assert.equal((await s.status()).scout.used, 1);
+  assert.equal((await s.run('/api/pro/scout')).status, 429);
+  s.uses.set('pro:2026-11-23', { used: 0, tries: 0, usd: 9, spent: 9 });
+  s.uses.delete('pro:2026-11-30');
+  assert.equal((await s.status()).scout.used, 0, 'two weeks back doesn’t count');
+});
+
+test('a Pro search that finds nothing doesn’t use up the week, but can’t be repeated without end', async (t) => {
+  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUT_WEEKLY_USD: '1' } }, { postings: [], contacts: [] });
   await (await s.run('/api/pro/scout')).text();
-  assert.equal(s.uses.get('pro:2026-12-07').used, 0);
-  assert.equal(s.calls.find((c) => c[0] === 'release_scout')[1].p_ran, true);
+  const week = s.uses.get('pro:2026-12-07');
+  assert.equal(week.usd, 0);
+  assert.ok(week.spent > 0);
+  let runs = 1;
+  while (runs < 20 && (await s.run('/api/pro/scout').then(async (r) => (await r.text(), r.status))) === 200) runs++;
+  assert.ok(runs < 20, 'empty searches stop at twice the week');
+  assert.equal((await s.status()).scout.used, 0);
 });

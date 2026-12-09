@@ -1,19 +1,26 @@
--- Internium: Local Scout limits (free: 4 a month, Pro: 3 a week) and the real cost of each AI tool.
+-- Internium: Local Scout limits (free: 4 a month; Pro: a weekly budget of what the searches really
+-- cost) and the real cost of each AI tool.
 -- Run after 016_saved_work.sql: Supabase → SQL Editor → New query → paste → Run. Safe to re-run.
 --
--- The limits themselves (4, 3 and the $3 a day for all free searches) are settings on the server.
+-- The limits themselves (4, the $2 a week for each Pro student and the $3 a day for all free
+-- searches) are settings on the server.
 -- Only the server (secret key) can call these functions or read these tables.
 
 -- One row per student and period: 'free:2026-12' (a month) or 'pro:2026-12-07' (the week from that
--- Monday). Amounts are in half searches: a search is 2, each extra city 1. `tries` also counts
--- searches that found nothing and were given back, so they can't be repeated without end.
+-- Monday). Free amounts are in half searches (`used`, `tries`); Pro amounts are in dollars (`usd`,
+-- `spent`). `tries` and `spent` also count searches that found nothing and were given back, so
+-- they can't be repeated without end.
 create table if not exists public.scout_uses (
   user_id uuid not null references auth.users (id) on delete cascade,
   period text not null check (char_length(period) <= 20),
   used integer not null default 0,
   tries integer not null default 0,
+  usd numeric(10, 4) not null default 0,
+  spent numeric(10, 4) not null default 0,
   primary key (user_id, period)
 );
+alter table public.scout_uses add column if not exists usd numeric(10, 4) not null default 0;
+alter table public.scout_uses add column if not exists spent numeric(10, 4) not null default 0;
 alter table public.scout_uses enable row level security;
 revoke all on public.scout_uses from anon, authenticated;
 
@@ -48,6 +55,65 @@ as $$
     set used = greatest(0, used - p_amount),
         tries = case when p_ran then tries else greatest(0, tries - p_amount) end
     where user_id = p_user and period = p_period;
+$$;
+
+-- Pro: how much of the week is used (0 to 1). What last week went over its budget comes off this week.
+create or replace function public.pro_scout_used(p_user uuid, p_period text, p_prev text, p_budget numeric)
+returns numeric
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select least(1, round((
+    coalesce((select usd from public.scout_uses where user_id = p_user and period = p_period), 0)
+    + greatest(0, coalesce((select usd from public.scout_uses where user_id = p_user and period = p_prev), 0) - p_budget)
+  ) / p_budget, 2));
+$$;
+
+-- Pro: set p_reserve dollars aside for one search, if any of the week is left.
+create or replace function public.claim_scout_usd(p_user uuid, p_period text, p_prev text, p_budget numeric, p_reserve numeric)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r public.scout_uses;
+  used numeric;
+begin
+  insert into public.scout_uses (user_id, period) values (p_user, p_period) on conflict do nothing;
+  select * into r from public.scout_uses where user_id = p_user and period = p_period for update;
+  used := public.pro_scout_used(p_user, p_period, p_prev, p_budget);
+  if used >= 1 or r.spent >= p_budget * 2 then
+    return jsonb_build_object('ok', false, 'used', used);
+  end if;
+  update public.scout_uses set usd = usd + p_reserve, spent = spent + p_reserve
+    where user_id = p_user and period = p_period;
+  return jsonb_build_object('ok', true, 'used', used);
+end;
+$$;
+
+-- Pro: swap money set aside for the real cost, or give a search back.
+create or replace function public.adjust_scout_usd(p_user uuid, p_period text, p_usd numeric, p_spent numeric)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.scout_uses
+    set usd = greatest(0, usd + p_usd), spent = greatest(0, spent + p_spent)
+    where user_id = p_user and period = p_period;
+$$;
+
+create or replace function public.pro_scout_status(p_user uuid, p_period text, p_prev text, p_budget numeric)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('used', public.pro_scout_used(p_user, p_period, p_prev, p_budget));
 $$;
 
 -- The shared money for free searches. It adds up day by day (p_daily dollars a day, with a four-day
@@ -163,6 +229,8 @@ declare f text;
 begin
   foreach f in array array[
     'claim_scout(uuid, text, integer, integer)', 'release_scout(uuid, text, integer, boolean)',
+    'pro_scout_used(uuid, text, text, numeric)', 'claim_scout_usd(uuid, text, text, numeric, numeric)',
+    'adjust_scout_usd(uuid, text, numeric, numeric)', 'pro_scout_status(uuid, text, text, numeric)',
     'free_pool_room(numeric, numeric)', 'claim_free_pool(numeric, numeric)', 'settle_free_pool(date, numeric, numeric)',
     'scout_status(uuid, text, numeric, numeric)', 'log_ai_cost(uuid, text, numeric)', 'admin_ai_costs(integer)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
