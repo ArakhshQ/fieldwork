@@ -1,0 +1,78 @@
+// Everything personal that Internium keeps in the browser, in one list, so signing out, deleting a
+// workspace and deleting an account all clear the same things. Adding a new 'fieldwork-…' key
+// anywhere in public/js means adding it here too: test/private-data.test.mjs checks.
+
+/** Personal, or access to something paid for. */
+export const PRIVATE = [
+  'fieldwork-profile',
+  'fieldwork-live-saved',
+  'fieldwork-applications',
+  'fieldwork-owner',
+  'fieldwork-last-account',
+  'fieldwork-resume',
+  'fieldwork-outreach',
+  'fieldwork-employers',
+  'fieldwork-activity',
+  'fieldwork-roadmap',
+  'fieldwork-assist', // work on each application: drafts, form answers, emails
+  'fieldwork-app-checks',
+  'fieldwork-coach', // the coach chat
+  'fieldwork-scout', // the last Local Scout search and its results
+  'fieldwork-scout-pending',
+  'fieldwork-free-scout-day',
+  'fieldwork-connections', // people saved in Connect, and the emails to them
+  'fieldwork-connect-last',
+  'fieldwork-pending-checkout',
+  'fieldwork-pro-code',
+  // For one visit only (sessionStorage):
+  'fieldwork-scout-handoff',
+  'fieldwork-essay-handoff',
+  'fieldwork-app-handoff',
+  'fieldwork-connect-ask',
+];
+/** Keys that end with an application's or account's id. */
+export const PRIVATE_PREFIXES = ['fieldwork-ai-send:', 'fieldwork-voice-used:'];
+/** Stays after signing out: a date, a count or a yes, nothing about the student. */
+export const KEPT = [
+  'fieldwork-gmail-sent', // today's date and how many emails went out, so the daily limit can't be reset
+  'fieldwork-school-visit', // today's date
+  'fieldwork-signin-nudged',
+  'fieldwork-notice', // "Signed out.", shown once after the page reloads
+];
+
+const each = (store, fn) => {
+  try {
+    fn(store());
+  } catch {
+    /* storage blocked */
+  }
+};
+
+/** Remove it all from this browser. The résumé file is separate: clearResumeFile() in resume-file.js. */
+export function clearPrivateData() {
+  for (const store of [() => localStorage, () => sessionStorage])
+    each(store, (s) => {
+      const keys = Array.from({ length: s.length }, (_, i) => s.key(i));
+      for (const k of keys) if (PRIVATE.includes(k) || PRIVATE_PREFIXES.some((p) => k.startsWith(p))) s.removeItem(k);
+    });
+}
+
+// What lives only in this browser, so signing out really deletes it.
+const ONLY_HERE = [
+  ['fieldwork-resume', 'your résumé text'],
+  ['fieldwork-connections', 'people you saved in Connect'],
+  ['fieldwork-assist', 'your application drafts'],
+  ['fieldwork-outreach', 'your professor emails'],
+  ['fieldwork-coach', 'your coach chat'],
+];
+/** The browser-only things this student has, in words, for the question before signing out. */
+export function onlyInThisBrowser() {
+  const found = [];
+  each(
+    () => localStorage,
+    (s) => {
+      for (const [key, words] of ONLY_HERE) if (!['', 'null', '[]', '{}', '""'].includes(s.getItem(key) ?? '')) found.push(words);
+    },
+  );
+  return found;
+}

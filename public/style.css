@@ -980,6 +980,8 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 }
 
 /* ---- Sign-in ------------------------------------------------------------ */
+.sign-out-list { margin: 10px 0 20px; padding-left: 20px; }
+.sign-out-list li { margin: 4px 0; }
 /* Google's own button is drawn by Google, 400px wide at most. */
 .google-slot { display: grid; justify-items: center; min-height: 44px; margin-top: 14px; }
 .google-slot .google-button { margin-top: 0; }
