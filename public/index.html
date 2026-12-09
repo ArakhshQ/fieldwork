@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="/style.css" />
     <script src="/vendor/supabase-2.119.0.js" defer></script>
     <script src="/js/main.js" type="module"></script>
-    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"19","priceCurrency":"USD"}]}]</script>
+    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"25","priceCurrency":"USD"}]}]</script>
   </head>
   <body class="app-body">
     <a class="skip" href="#main">Skip to content</a>
@@ -89,6 +89,7 @@
         </section>
 
         <section class="home-nudges" id="home-nudges" hidden></section>
+        <section class="pilot-ask card-surface" id="home-pilot" aria-label="Pilot feedback" hidden></section>
         <section class="school-invite" id="school-invite" hidden></section>
         <section class="home-roadmap" id="home-roadmap"></section>
         <section class="campus-strip home-campus" id="home-campus" hidden></section>
@@ -349,7 +350,7 @@
         <div id="billing-banner" class="billing-banner" role="status" hidden></div>
         <div class="cycle-toggle" id="cycle-toggle" role="group" aria-label="Billing period">
           <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
-          <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Save 22%</span></button>
+          <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Save 21%</span></button>
         </div>
         <div class="plans price-plans two">
           <article class="plan plan-free spot">
@@ -358,7 +359,7 @@
             <p class="plan-lead">Find opportunities and keep track of them.</p>
             <ul>
               <li>Search research programs, labs and internships, with sources for every result</li>
-              <li>One Local Scout search a day with a free account</li>
+              <li>4 Local Scout searches a month with a free account</li>
               <li>A step-by-step guide for every application</li>
               <li>Save, compare and track applications, with reminders</li>
               <li>Your 12-month roadmap</li>
@@ -367,11 +368,11 @@
           </article>
           <article class="plan plan-pro">
             <h3>Pro <span class="tag" id="pro-tag">Available</span></h3>
-            <p class="price when-monthly"><strong>$19</strong><span>a month</span></p>
-            <p class="price when-season"><strong>$59</strong><span>every 4 months, about $14.75 a month</span></p>
+            <p class="price when-monthly"><strong>$25</strong><span>a month</span></p>
+            <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
             <p class="plan-lead">AI that does the applying work with you. 1,000 credits every month.</p>
             <ul>
-              <li>Local Scout: open internships on employers’ own sites near you, as often as your credits allow</li>
+              <li>Local Scout: deep searches of employers’ own sites near you, ranked by fit, with a weekly allowance</li>
               <li>Reads every listing: whether you qualify, the deadline, what they want, how to apply</li>
               <li>Fills out application forms field by field, and writes the cover letter</li>
               <li>Tailors your résumé to each listing, line by line</li>
@@ -414,7 +415,7 @@
           <span class="avatar" id="account-avatar" aria-hidden="true">?</span>
           <div class="account-text">
             <strong id="account-title">You’re not signed in</strong>
-            <small id="account-detail">Sign in to keep your profile, saved items and applications on every device.</small>
+            <small id="account-detail">Sign in to keep your résumé, applications and drafts on every device.</small>
           </div>
           <button type="button" class="button ghost" id="account-password" hidden>Change password</button>
           <button type="button" class="button ghost" id="account-action">Sign in</button>
@@ -474,7 +475,7 @@
           <div class="full resume-file-slot" id="profile-resume-file"><span class="field-title">Your résumé file</span></div>
           <label class="full">Résumé text (what the AI reads)
             <textarea id="resume" maxlength="6000" rows="8" placeholder="Paste your résumé here. Pro uses it to write emails that sound like you."></textarea>
-            <span class="fine">Both stay on this device. The text is only sent when you use a Pro writing tool, and the file only when you send an email with it attached.</span>
+            <span class="fine">Saved in your account when you’re signed in, otherwise only in this browser. AI reads the text only when you use a Pro tool. The file goes out only when you attach it to an email.</span>
           </label>
           <div class="full form-actions">
             <button class="button">Save profile</button>
@@ -484,7 +485,7 @@
         <p id="profile-status" class="status" role="status"></p>
         <section class="danger-zone" id="danger-zone" aria-labelledby="danger-title" hidden>
           <h2 id="danger-title">Delete your account</h2>
-          <p>This removes your Internium account and everything in it: profile, photo, saved items, applications and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
+          <p>This removes your Internium account and everything in it: profile, photo, résumé, saved items, applications, drafts, chats and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
           <button type="button" class="button ghost danger" id="delete-account">Delete account</button>
         </section>
         <p class="legal-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Subscriptions</a><a href="mailto:support@internium.app">Contact support</a></p>

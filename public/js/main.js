@@ -18,6 +18,7 @@ import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 import { initBilling, showPlans } from './billing.js';
 import { inApp } from './platform.js';
+import { initPilot, readInvite } from './pilot.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', connect: 'Connect', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -74,6 +75,8 @@ function renderAll() {
 }
 
 async function start() {
+  readInvite();
+  const pilotReady = initPilot();
   hydrateIcons();
   mountBrandMarks();
   mountNavMarker();
@@ -117,6 +120,11 @@ async function start() {
     if (route().view !== 'discover') scrollTo({ top: 0 });
   });
   window.addEventListener('fieldwork:plan', renderMe);
+  // Drafts from another device: redraw the open application, unless they're typing in it.
+  window.addEventListener('fieldwork:synced', (e) => {
+    const typing = document.activeElement?.matches?.('textarea, input');
+    if (route().view === 'applications' && e.detail.includes('assist') && !typing) showApplications(route().sub);
+  });
   lastView = route().view;
   show();
   renderAll();
@@ -151,13 +159,15 @@ async function start() {
     show();
     if (wasSignedIn && getState().user) toast(`Signed in as ${getState().user.email}.`);
   }
-  if (proReady && getState().user) refreshStatus();
+  if (proReady && getState().user) await refreshStatus();
   renderMe();
   resumePendingScout();
+  pilotReady();
   // Signing in or out without leaving the page: show the right plan, and run a search that was waiting.
   window.addEventListener('fieldwork:account', async () => {
     if (proReady) await refreshStatus();
     resumePendingScout();
+    if (getState().user) pilotReady();
   });
 }
 

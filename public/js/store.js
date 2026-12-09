@@ -3,10 +3,12 @@
 // Signed out: everything lives in this browser's localStorage (same keys as the
 // original beta, so nobody loses data in the upgrade).
 // Signed in: Supabase is the source of truth and localStorage is a cache. On the
-// first sign-in, anything saved in this browser is moved into the account.
+// first sign-in, anything saved in this browser is moved into the account. The résumé, chats, drafts
+// and results are saved to the account by cloud-save.js.
 
 import { clearPrivateData } from './private-data.js';
-import { clearResumeFile } from './resume-file.js';
+import { clearResumeFile, readResumeFile, putResumeFile } from './resume-file.js';
+import { createCloudSave, SAVED_KINDS } from './cloud-save.js';
 
 const KEYS = {
   profile: 'fieldwork-profile',
@@ -82,7 +84,7 @@ function emit() {
 
 export const getState = () => state;
 
-// The résumé never leaves this device except inside a Pro request the student starts.
+// Kept here and, when signed in, in the account. AI reads it only in a Pro request the student starts.
 const RESUME_KEY = 'fieldwork-resume';
 const OUTREACH_KEY = 'fieldwork-outreach';
 export const getResume = () => read(RESUME_KEY, '') || '';
@@ -222,6 +224,26 @@ export const getDb = () => db;
 
 // ---- Cloud ---------------------------------------------------------------
 let db = null;
+let work = null; // saves résumé, chats, drafts and results to the account (cloud-save.js)
+
+async function saveWork(user) {
+  work?.stop();
+  work = createCloudSave({
+    db,
+    userId: user.id,
+    files: { get: readResumeFile, put: putResumeFile, clear: clearResumeFile },
+    // Something came from another device: redraw the pages that show it.
+    onChange: (kinds) => {
+      emit();
+      window.dispatchEvent(new CustomEvent('fieldwork:synced', { detail: kinds }));
+    },
+  });
+  await work.start();
+}
+window.addEventListener('fieldwork:resume-file', (e) => work?.fileChanged(e.detail?.removed));
+document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? work?.nudge() : work?.refresh()));
+/** Save everything now. Resolves what couldn't be saved: [] when the account has it all. */
+export const saveEverything = async () => (work ? work.flush() : [...SAVED_KINDS, 'file']);
 
 async function cloud(label, run) {
   if (!db || !state.user) return;
@@ -290,7 +312,7 @@ async function loadAccount(user) {
   const owner = read(KEYS.owner, null);
   // Someone else used this browser and their session ended without signing out: their résumé, chats
   // and drafts aren't this student's to see.
-  const last = read(LAST_ACCOUNT, null);
+  const last = read(LAST_ACCOUNT, owner);
   if (last && last !== user.id) {
     clearPrivateData();
     await clearResumeFile();
@@ -326,6 +348,8 @@ async function loadAccount(user) {
   state.profile = profile;
   write(KEYS.owner, user.id);
   write(LAST_ACCOUNT, user.id);
+  // In the background: a slow connection shouldn't hold up the rest.
+  saveWork(user);
   // The roadmap: the account's copy wins; a roadmap made before signing in moves up.
   const remoteRoadmap = await db.from('roadmaps').select('data').eq('user_id', user.id).maybeSingle().then((r) => (r.error ? undefined : (r.data?.data ?? null)), () => undefined);
   if (remoteRoadmap) write(ROADMAP_KEY, remoteRoadmap);
@@ -365,14 +389,16 @@ export async function initAccounts(config, { onMoved } = {}) {
     if (!first && user?.id === state.user?.id) return;
     first = false;
     state.user = user;
-    if (!user) (state.school = null), (state.schoolInvite = null);
+    if (!user) (state.school = null), (state.schoolInvite = null), work?.stop();
     if (!user && read(KEYS.owner, null)) {
       // A cached copy of an account whose session has ended: don't show it to
       // whoever is using this browser now.
       state.profile = {};
       state.saved = [];
       state.applications = [];
-      localStorage.removeItem(KEYS.owner);
+      // Their account has everything: leave nothing behind. Otherwise it waits for them to sign in again.
+      if (work?.saved()) clearPrivateData();
+      else localStorage.removeItem(KEYS.owner);
     }
     if (user) {
       try {
@@ -501,6 +527,8 @@ export async function setPassword(password, nonce) {
 }
 
 export async function signOut({ local = false } = {}) {
+  work?.stop(); // first, so clearing this browser never reaches the account
+  work = null;
   if (db) await db.auth.signOut(local ? { scope: 'local' } : undefined).catch(() => {});
   // The data lives in the account now; don't leave a copy on a shared computer.
   state.user = null;
@@ -581,14 +609,23 @@ export function saveProfile(p) {
 
 /** Delete everything: this browser's copy and, when signed in, the account's rows. */
 export async function deleteWorkspace() {
+  work?.stop();
   if (db && state.user) {
     const results = await Promise.all([
       db.from('saved_opportunities').delete().eq('user_id', state.user.id),
       db.from('applications').delete().eq('user_id', state.user.id),
       db.from('profiles').delete().eq('id', state.user.id),
+      db.from('roadmaps').delete().eq('user_id', state.user.id),
+      // Emptied, not removed, so their other devices clear their copies too.
+      db.from('saved_work').update({ data: null }).eq('user_id', state.user.id),
+      db.from('resume_files').delete().eq('user_id', state.user.id),
     ]);
-    const failed = results.find((r) => r.error);
-    if (failed) throw failed.error;
+    // A table that isn't there yet (its SQL file hasn't been run) has nothing to delete.
+    const failed = results.find((r) => r.error && !['42P01', 'PGRST205'].includes(r.error.code));
+    if (failed) {
+      saveWork(state.user);
+      throw failed.error;
+    }
   }
   state.profile = {};
   state.saved = [];
@@ -596,7 +633,11 @@ export async function deleteWorkspace() {
   const keep = state.user?.id;
   clearPrivateData();
   await clearResumeFile();
-  if (keep) write(KEYS.owner, keep), write(LAST_ACCOUNT, keep); // still signed in
+  if (keep) {
+    write(KEYS.owner, keep); // still signed in
+    write(LAST_ACCOUNT, keep);
+    saveWork(state.user);
+  }
   emit();
 }
 
@@ -622,5 +663,7 @@ export function exportData() {
     profile: state.profile,
     saved: state.saved,
     applications: state.applications,
+    roadmap: getRoadmap(),
+    ...Object.fromEntries(SAVED_KINDS.map((k) => [k, read(`fieldwork-${k}`, null)])),
   };
 }

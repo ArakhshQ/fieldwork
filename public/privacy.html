@@ -44,7 +44,7 @@
       <h3>How it’s stored and protected</h3>
       <ul>
         <li>Your name, email address and the link to your picture are stored with your account by Supabase, our sign-in and database provider. Connections are encrypted, and database rules let only your signed-in account read your records.</li>
-        <li>Gmail access is a temporary key that stays in your browser’s memory, expires within about an hour, and is never sent to or saved on our servers. Your browser hands the email straight to Google; it doesn’t pass through our servers when it’s sent. A record of the emails you sent is kept in your browser so you can follow up.</li>
+        <li>Gmail access is a temporary key that stays in your browser’s memory, expires within about an hour, and is never sent to or saved on our servers. Your browser hands the email straight to Google; it doesn’t pass through our servers when it’s sent. A copy of the text you sent is kept with your application, so you can follow up. What Gmail gives back about the conversation stays in your browser.</li>
       </ul>
       <h3>Who it’s shared with</h3>
       <p>Only the providers that run these features: Supabase (your account), Brevo (your email address, to deliver account emails) and ElevenLabs (your first name, only if Internium greets you aloud). We don’t share Gmail access with anyone. We don’t sell Google user data, use it for advertising, or use it to train AI models, and people don’t read it unless you ask us for help, it’s needed for security, or the law requires it.</p>
@@ -60,26 +60,31 @@
       </p>
       <h2>If you don’t sign in</h2>
       <p>
-        Your profile, saved opportunities, application statuses, notes and deadlines are stored in
-        your browser’s local storage. Other people using the same browser may be able to see this
-        information.
+        Everything you save or write is stored only in your browser, not on our servers. It stays there after
+        you close the page, until you choose “Delete my workspace” in Profile, clear your browser’s data, or
+        your browser removes it (Safari can after 7 days without a visit). Other people using the same browser
+        may be able to see it, so use “Delete my workspace” on a shared computer.
       </p>
       <h2>If you sign in</h2>
       <p>
-        Signing in is optional for browsing and saving; the free daily Local Scout search needs an
+        Signing in is optional for browsing and saving; free Local Scout searches need an
         account. You can sign in with Google, or with your email address and a password. A password is stored
         only as a secure hash by our sign-in provider (Supabase); we never see it, and we email a 6-digit
         code to confirm your address or reset your password. With Google, we receive
         your name, email address and profile picture from Google and nothing else; we never see your
         Google password. When you sign in, we store your email address and your profile,
-        saved opportunities, applications, notes and deadlines in our database so they sync across
-        your devices. Anything you had saved in that browser before signing in is moved into your
+        saved opportunities, applications, notes and deadlines in our database, along with the work you do in
+        Internium: your résumé (the text and the file), coach chat, application drafts and answers, the emails
+        you drafted or sent, the people you save in Connect, and your latest Local Scout and Connect results.
+        This is how it all appears on every device where you sign in. Anything you had saved in that browser before signing in is moved into your
         account. Database rules allow only your signed-in account to read or change these records.
-        When you sign out, everything personal is removed from that browser; your account keeps the items above.
+        When you sign out, everything personal is removed from that browser; your account keeps it for when you
+        sign in again.
       </p>
       <p>
-        To keep the free Local Scout search to one a day, we record which day each account used it.
-        That record holds only your account ID and the date, and is deleted with your account.
+        To keep to the limits on Local Scout and to know what our AI tools cost, we record how many times a day
+        each account used each tool and what that cost us, not what you typed or what came back. These
+        records are deleted with your account.
       </p>
       <h2>If your school has an Internium plan</h2>
       <p>
@@ -98,6 +103,14 @@
         Your school’s office can also send messages to groups of students, chosen by class year, major
         and whether they’ve taken steps like applying or making a roadmap. A group must have at least 5
         students. The office sees how many students a message reached, read or opened, never who.
+      </p>
+      <h2 id="pilot">If you join the student pilot</h2>
+      <p>
+        The pilot gives invited students free AI credits in return for feedback. If you join, we record when you
+        joined, how many credits you used, which AI tools you used and what they cost us, and the feedback you
+        send. The Internium team sees this with your email address, and uses it to improve Internium and decide its
+        price. We ask for feedback in Internium and may send you one email about it, through Brevo. We never look
+        at your résumé, drafts or chats for the pilot. These records are deleted with your account.
       </p>
       <h2>Your roadmap</h2>
       <p>
@@ -123,11 +136,10 @@
         or paste (an essay, a listing, an interview answer, a coach message) and, for the coach, the
         names and dates of items you saved or are applying to. If you upload a PDF résumé, the file is
         sent to Anthropic to be read; a Word file is read on our server and is not stored. If you give the
-        application builder a link, we fetch that page’s text through Tavily. When you use Connect, we search OpenAlex’s public research records for the topic and schools you describe (nothing about you is sent to OpenAlex), look up each suggested person’s public page and work profiles (such as LinkedIn) through Tavily and ORCID’s public records, and Anthropic’s Claude uses your request, profile and résumé to explain who fits you and draft your email. People you save or write to in Connect are kept on your device. Internium never signs in to LinkedIn or sends anything there: you copy the message and send it yourself. When you run Local Scout, Anthropic searches the web for internships near the city you enter; the Pro search also uses your profile and résumé to judge fit (the free daily search sends only what you type into the search), and we fetch each result page through Tavily to check it’s real and open. If you answer a practice interview question by voice, your browser’s built-in speech recognition turns it into text; in Chrome and Edge that audio is processed by Google or Microsoft, and Internium never receives the recording, only the text you choose to submit.
+        application builder a link, we fetch that page’s text through Tavily. When you use Connect, we search OpenAlex’s public research records for the topic and schools you describe (nothing about you is sent to OpenAlex), look up each suggested person’s public page and work profiles (such as LinkedIn) through Tavily and ORCID’s public records, and Anthropic’s Claude uses your request, profile and résumé to explain who fits you and draft your email. People you save or write to in Connect are kept in your account, or only in your browser if you aren’t signed in. Internium never signs in to LinkedIn or sends anything there: you copy the message and send it yourself. When you run Local Scout, Anthropic searches the web for internships near the city you enter; the Pro search also uses your profile and résumé to judge fit (the free search sends only what you type into the search), and we fetch each result page through Tavily to check it’s real and open. If you answer a practice interview question by voice, your browser’s built-in speech recognition turns it into text; in Chrome and Edge that audio is processed by Google or Microsoft, and Internium never receives the recording, only the text you choose to submit.
         To prepare the briefing we also look up the lab’s public grant record (NIH or NSF), its recent
-        papers (OpenAlex) and its public web pages (Tavily). Internium does not keep your résumé, uploads,
-        essays, chats or drafts on its servers; your résumé and coach chat stay in your browser, and
-        drafts appear only on your screen. Emails open in your own email app or, if you connect Gmail, are sent from your Gmail only when you press Send (or Start, in Apply with AI, when you chose to have the email sent). Internium can’t read your inbox; see <a href="#google">Google user data</a>. Anthropic
+        papers (OpenAlex) and its public web pages (Tavily). When you’re signed in, your résumé, coach chat and drafts are
+        saved in your account, and database rules let only your signed-in account open them. Essays you paste for a review and interview answers aren’t saved. Emails open in your own email app or, if you connect Gmail, are sent from your Gmail only when you press Send (or Start, in Apply with AI, when you chose to have the email sent). Internium can’t read your inbox; see <a href="#google">Google user data</a>. Anthropic
         processes this data under its commercial terms and does not use it to train its models; see
         <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a>.
       </p>
@@ -151,7 +163,7 @@
         Internium’s own spoken lines (the greeting, its questions and, in Pro, the coach’s spoken
         answers) are read aloud by ElevenLabs. We send ElevenLabs only the words to be spoken, which
         can include your first name and what your coach says to you; never your voice. When you talk
-        with the coach, what you say and the coach’s answers are saved in your chat on your device,
+        with the coach, what you say and the coach’s answers are saved in your coach chat,
         like typed messages. See <a href="https://elevenlabs.io/privacy-policy">ElevenLabs’ privacy policy</a>.
       </p>
       <h2>Service providers and technical information</h2>
@@ -172,16 +184,14 @@
       </p>
       <h2>Retention and controls</h2>
       <p>
-        Your résumé, coach chat, application drafts, Local Scout results, the people you save in Connect and
-        the emails you draft are kept only in your browser. They are removed when you sign out, delete your
-        workspace or delete your account, or when a different account signs in to that browser. They can’t be
-        recovered, so Internium tells you what will be deleted before you sign out.
+        What’s saved in your account stays until you delete it. “Delete my saved data” in Profile deletes your
+        profile, résumé, saved items, applications, drafts, chats and roadmap and keeps the account; “Delete
+        account” deletes the account and everything in it. The copy in a browser is removed when you sign
+        out or when a different account signs in there. If something couldn’t be saved before you sign out,
+        Internium tells you first.
       </p>
       <p>
-        Local information remains until you delete it or your browser clears it. Account
-        information remains until you delete it. In Profile, “Delete my workspace” (or “Delete my
-        saved data” when signed in) removes your profile, saved opportunities and applications. To
-        remove your account and sign-in email entirely, use “Delete account” in Profile, or email
+        To remove your account and sign-in email entirely, use “Delete account” in Profile, or email
         <a href="mailto:support@internium.app">support@internium.app</a>. Export a copy
         from Applications first if you want one. Deleting does not erase independent provider logs
         or copies you exported.

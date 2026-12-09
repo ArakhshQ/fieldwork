@@ -979,6 +979,32 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
   .scout-band-row > :nth-child(4) { grid-column: 1 / -1; }
 }
 
+/* ---- The student pilot --------------------------------------------------- */
+.pilot-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin: 18px 0; }
+.pilot-ask[hidden] { display: none; }
+.pilot-ask > div { flex: 1 1 260px; }
+.pilot-ask h2 { margin: 0; font-size: 1.2rem; }
+.pilot-ask p { margin: 4px 0 0; color: var(--ink-2); }
+#dialog .pilot-join { margin-top: 18px; }
+.pilot-quick { display: grid; gap: 12px; margin-top: 18px; }
+.pilot-quick h3, .pilot-quick p { margin: 0; }
+.pilot-form { gap: 18px; }
+.pilot-choices { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pilot-choices legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
+.pilot-choices label, .pilot-check { display: flex; align-items: center; gap: 10px; min-height: 32px; font-weight: 400; cursor: pointer; }
+.pilot-choices input, .pilot-check input { flex: none; width: 20px; height: 20px; margin: 0; }
+.scout-listed { margin-bottom: 18px; }
+.scout-listed-more { justify-self: start; margin-top: 14px; }
+.scout-listed h3, .scout-listed p { margin: 0; }
+.scout-listed p { margin-top: 6px; color: var(--ink-2); }
+.adm-table-wrap { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.adm-table th, .adm-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.adm-table th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+.adm-table td.num, .adm-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.adm-mail { display: grid; gap: 8px; padding: 14px 18px; border-radius: var(--r-lg); background: var(--bg); }
+.adm-mail p { margin: 0; }
+
 /* ---- Sign-in ------------------------------------------------------------ */
 .sign-out-list { margin: 10px 0 20px; padding-left: 20px; }
 .sign-out-list li { margin: 4px 0; }

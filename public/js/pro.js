@@ -44,13 +44,15 @@ export async function refreshStatus() {
 export const isPro = () => status.plan === 'pro' || status.plan === 'preview';
 export const proStatus = () => status;
 export const aiAvailable = () => !!config.ai;
-/** Credits left this month, or null when unknown. */
+/** When credits come back, as a sentence to add, or '' for the pilot (they don't). */
+export const refillText = () => (status.pilot ? '' : ' They refill on the 1st.');
+/** Credits left this month (pilot: in all), or null when unknown. */
 export const creditsLeft = () => (typeof status.remaining?.credits === 'number' ? status.remaining.credits : null);
 /** What one use of a tool costs in credits. */
 export const creditCost = (action) => status.costs?.[action] ?? null;
 /** Headers that carry Pro access (preview code or session). */
 export { proHeaders };
-export const planLabel = () => (status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
+export const planLabel = () => (status.pilot ? 'Pilot' : status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
 
 /** True when Pro tools can run; otherwise shows the upgrade dialog and returns false. */
 export async function ensurePro(title = 'This is a Pro tool') {
@@ -70,11 +72,11 @@ function paintPlans() {
   const tag = $('pro-tag');
   if (!tag) return;
   if (isPro()) {
-    tag.textContent = status.plan === 'preview' ? 'Preview active' : 'Active';
+    tag.textContent = status.pilot ? 'On with the pilot' : status.plan === 'preview' ? 'Preview active' : 'Active';
     const r = status.remaining;
     $('pro-note').textContent =
       r && typeof r.credits === 'number'
-        ? `${r.credits.toLocaleString()} of ${r.cap.toLocaleString()} credits left this month. They refill on the 1st.`
+        ? `${r.credits.toLocaleString()} of ${r.cap.toLocaleString()} credits left${status.pilot ? ` in the pilot, until ${shortDate(status.pilot.endsAt)}.` : ' this month. They refill on the 1st.'}`
         : 'Pro is active on this device.';
   } else {
     tag.textContent = config.checkout ? (config.checkout.mode === 'test' ? 'Test mode' : 'Available') : 'Coming soon';
@@ -135,7 +137,7 @@ function upsell(title) {
   ]);
   const actions = el('div', null, 'form-actions');
   if (config.checkout) {
-    const a = el('a', 'Get Pro for $19 a month', 'button');
+    const a = el('a', 'Get Pro for $25 a month', 'button');
     a.href = '#plans/monthly';
     a.addEventListener('click', () => closeDialog());
     const see = el('a', 'See plans', 'button ghost');
@@ -163,6 +165,7 @@ export async function proPost(path, payload) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (data.code === 'pro_required') upsell('This is a Pro tool');
+    if (data.code === 'pilot_feedback') window.dispatchEvent(new CustomEvent('fieldwork:pilot-limit', { detail: data.error }));
     throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { code: data.code });
   }
   afterUse(data);
@@ -175,6 +178,7 @@ export async function proStream(path, payload, onText = () => {}, onEvent = () =
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     if (data.code === 'pro_required') upsell('This is a Pro tool');
+    if (data.code === 'pilot_feedback') window.dispatchEvent(new CustomEvent('fieldwork:pilot-limit', { detail: data.error }));
     throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { code: data.code });
   }
   const reader = res.body.getReader();

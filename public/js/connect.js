@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { getResume } from './store.js';
 import { mailEditor } from './mail-editor.js';
 import { openDraftCoach } from './draft-coach.js';
+import { quickCard } from './pilot.js';
 import { creditCost, creditsLeft, ensurePro, proPost, profilePayload } from './pro.js';
 
 const KEY = 'fieldwork-connections';
@@ -509,6 +510,8 @@ export function buildConnect({ chipSlot } = {}) {
       const data = await proPost('/api/pro/connect', { ask: text, profile: profilePayload(), resume: getResume() });
       store(LAST, { plan: data.plan, people: data.people, tips: data.tips });
       renderResults(right, data);
+      const asking = quickCard('connect', 'Were these the right people?');
+      if (asking) right.append(asking);
       right.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     } catch (e) {
       right.replaceChildren(errorBox(e.message));
@@ -516,6 +519,12 @@ export function buildConnect({ chipSlot } = {}) {
       running = false;
       go.disabled = false;
     }
+  });
+  // People or results from another device.
+  window.addEventListener('fieldwork:synced', (e) => {
+    if (e.detail.includes('connections')) window.dispatchEvent(new Event('fieldwork:connections'));
+    const s = e.detail.includes('connect-last') && !running && load(LAST, null);
+    if (s?.people?.length) renderResults(right, s);
   });
   start = (text) => {
     ask.value = text;

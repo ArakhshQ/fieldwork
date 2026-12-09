@@ -10,7 +10,9 @@ import { saveResumeFile } from './resume-file.js';
 import { icon } from './icons.js';
 import { voiceButton, voiceAvailable, openTalk, unlockAudio } from './voice.js';
 import { buildConnect, connectHandoff } from './connect.js';
-import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost } from './pro.js';
+import { opportunityCard } from './cards.js';
+import { pilotLine, quickCard } from './pilot.js';
+import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost, refreshStatus } from './pro.js';
 
 const TOOLS = {
   local: { title: 'Local Scout', blurb: 'Searches employers’ own sites in your city, opens every posting to check it’s still open, and ranks what fits you. Plus local places worth emailing directly.', icon: 'target', tone: 'sky', action: 'scout', build: buildScout, onShow: scoutHandoff },
@@ -35,6 +37,7 @@ function paintPlanBar() {
   }
   if (isPro()) {
     const s = proStatus();
+    if (s.pilot) return bar.append(...pilotLine());
     bar.append(el('span', s.plan === 'preview' ? 'Pro preview is on' : 'Pro is on', 'plan-chip on'));
     return;
   }
@@ -291,6 +294,12 @@ function buildCoach() {
     }
   });
   let sending = false;
+  // The chat came from another device.
+  window.addEventListener('fieldwork:synced', (e) => {
+    if (sending || !e.detail.includes('coach')) return;
+    messages.splice(0, messages.length, ...loadChat());
+    render();
+  });
   /** One turn with the coach: adds both messages to the chat and resolves with the answer. */
   async function ask(text, voice = false) {
     sending = true;
@@ -1183,17 +1192,16 @@ const placeLine = (w) => {
   const list = scoutPlaces(w);
   return list.length > 1 ? list.map((x) => x.city).join(', ') : list[0] ? `${list[0].city}, ${list[0].state}` : 'your area';
 };
-const FREE_DAY_KEY = 'fieldwork-free-scout-day';
 const PENDING_KEY = 'fieldwork-scout-pending';
-const todayKey = () => new Date().toISOString().slice(0, 10);
-// Remembered per account, so a shared laptop doesn't block the next student.
-const freeDayMark = () => `${getState().user?.id || ''}:${todayKey()}`;
-const freeUsedToday = () => {
-  try {
-    return !!getState().user && localStorage.getItem(FREE_DAY_KEY) === freeDayMark();
-  } catch {
-    return false;
-  }
+/** Local Scout for this account, or null when unknown. Free: { left, of, per: 'month', resets, open }. Pro: { used, per: 'week', resets }, used from 0 to 1. */
+const scoutLeft = () => (signedIn() && proStatus().scout) || null;
+const resetText = (s) =>
+  new Date(`${s.resets}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', ...(s.per === 'week' ? { weekday: 'long' } : {}) });
+/** 2 -> "2", 1.5 -> "1½", 0.5 -> "½" */
+const halves = (n) => `${Math.floor(n) || (n % 1 ? '' : 0)}${n % 1 ? '½' : ''}`;
+export const freeScoutBadge = () => {
+  const s = scoutLeft();
+  return !signedIn() ? 'Free with an account' : s ? `${halves(s.left)} of ${s.of} free searches left` : '4 free searches a month';
 };
 const signedIn = () => !!getState().user || isPro();
 
@@ -1206,7 +1214,7 @@ function signInForScout(wishes) {
   }
   signInDialog({
     title: 'Sign in to run Local Scout',
-    why: 'Local Scout is free with an Internium account: one search a day, checked on employers’ own websites. Sign in and your search starts right away.',
+    why: 'Local Scout is free with an Internium account: 4 searches a month, checked on employers’ own websites. Sign in and your search starts right away.',
   });
 }
 
@@ -1286,7 +1294,7 @@ function buildScout() {
 /**
  * A Local Scout search box with its results. layout 'tool' is the AI Studio
  * page (form beside results); 'band' is the full-width version for Discover.
- * Free visitors get the daily free search; Pro gets the full one.
+ * Free accounts get a few smaller searches a month; Pro gets the full one.
  */
 export function createScout({ layout = 'tool' } = {}) {
   const band = layout === 'band';
@@ -1391,20 +1399,29 @@ export function createScout({ layout = 'tool' } = {}) {
   const badge = el('em', '', 'free-badge');
   const paintNote = () => {
     badge.hidden = isPro();
-    badge.textContent = signedIn() ? 'One free search a day' : 'Free with an account';
+    badge.textContent = freeScoutBadge();
+    const mine = scoutLeft();
     if (!isPro()) {
       note.textContent = !signedIn()
-        ? 'Free with an Internium account: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.'
-        : freeUsedToday()
-          ? 'You’ve used today’s free search. You get another tomorrow — or go Pro for full searches with fit ranking and places to email.'
-          : 'Free: one search a day, up to 8 postings, each checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.';
+        ? 'Free with an Internium account: 4 searches a month, up to 8 postings each, all checked on the employer’s own page. Pro searches wider, ranks every posting by fit, and finds local places to email.'
+        : mine && mine.left < 1
+          ? `You’ve used this month’s free searches. You get ${mine.of} more on ${resetText(mine)}. Until then, we’ll show you matches from our own list.`
+          : mine && !mine.open
+            ? 'Local Scout has had a busy day and opens again tomorrow. Until then, we’ll show you matches from our own list. They don’t use up your free searches.'
+            : 'Up to 8 postings, each checked on the employer’s own page. If nothing turns up, the search isn’t counted. Pro searches wider, ranks every posting by fit, and finds local places to email.';
       go.lastChild.textContent = signedIn() ? 'Scout my area' : 'Sign in and scout';
       return;
     }
     go.lastChild.textContent = extra.length ? `Scout ${extra.length + 1} cities` : 'Scout my area';
     const cost = (creditCost('scout') || 0) + extra.length * (creditCost('scout_city') || 0);
     const left = creditsLeft();
-    note.textContent = `Takes 1–2 minutes${extra.length ? ' or a little more' : ''}.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.`;
+    const used = mine && mine.per === 'week' ? Math.round((Number(mine.used) || 0) * 100) : null;
+    const week =
+      used > 0 && used < 100 ? ` ${used}% of this week’s Local Scout used${extra.length ? '; more cities use more of it' : ''}. It starts again on ${resetText(mine)}.` : '';
+    note.textContent =
+      used >= 100
+        ? `You’ve used this week’s Local Scout. It starts again on ${resetText(mine)}. Your credits aren’t touched, and every other tool still works.`
+        : `Takes 1–2 minutes${extra.length ? ' or a little more' : ''}.${cost ? ` Uses ${cost} credits${left !== null ? ` of your ${left.toLocaleString()}` : ''}.` : ''} If nothing turns up, the credits come back.${week}`;
   };
   const repaint = () => {
     if (!isPro() && extra.length) extra = [];
@@ -1459,6 +1476,11 @@ export function createScout({ layout = 'tool' } = {}) {
   } else if (last?.result) out.replaceChildren(...renderScout(last.result, last.wishes, last.at, () => form.requestSubmit()));
   else if (!band)
     out.append(emptyResult('target', 'Internships near you show up here', 'We search employers’ own websites around your city — hospitals, labs, local companies, nonprofits, city offices — then open every posting to make sure it’s real and still open.'));
+  // Results from another device: show them unless a search is running here.
+  window.addEventListener('fieldwork:synced', (e) => {
+    const s = e.detail.includes('scout') && !go.disabled && loadScout();
+    if (s?.result) out.replaceChildren(...renderScout(s.result, s.wishes, s.at, () => form.requestSubmit()));
+  });
   // Another Local Scout box (Studio or Discover) finished a search: show it here too.
   window.addEventListener('fieldwork:scout-results', (e) => {
     if (e.detail?.from !== wrap && e.detail?.saved) out.replaceChildren(...renderScout(e.detail.saved.result, e.detail.saved.wishes, e.detail.saved.at, () => form.requestSubmit()));
@@ -1469,10 +1491,6 @@ export function createScout({ layout = 'tool' } = {}) {
     if (!city.value.trim() || !state.value) return toast('Add your city and state.');
     if (what.value.trim().length < 2) return toast('Say what kind of internship you want.');
     const full = isPro();
-    if (!full && freeUsedToday()) {
-      paintNote();
-      return toast('You’ve used today’s free search. Go Pro to search again now.');
-    }
     const wishes = {
       city: city.value.trim(),
       state: state.value,
@@ -1487,6 +1505,9 @@ export function createScout({ layout = 'tool' } = {}) {
       avoid: avoid.value.trim(),
     };
     if (!signedIn()) return signInForScout(wishes);
+    // No free search to run right now: go straight to the openings we already have.
+    const s = scoutLeft();
+    if (!full && s && (s.left < 1 || !s.open)) return showListed(out, wishes, s.left < 1 ? 'used' : 'busy', s);
     const steps = scoutProgress(wishes);
     out.replaceChildren(steps.node);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1497,13 +1518,6 @@ export function createScout({ layout = 'tool' } = {}) {
           ? await proStream('/api/pro/scout', { wishes, profile: profilePayload(), resume: getResume() }, undefined, progress)
           : await proStream('/api/scout/lite', { wishes }, undefined, progress);
         if (!done) throw new Error('The search was cut off. Try again.');
-        if (!full && !done.refunded) {
-          try {
-            localStorage.setItem(FREE_DAY_KEY, freeDayMark());
-          } catch {
-            /* storage blocked */
-          }
-        }
         if (done.dropped?.length) toast(`Free searches cover one city, so this searched ${wishes.city} only. Pro searches several cities at once.`);
         const result = { postings: done.postings || [], contacts: done.contacts || [], stats: done.stats || {}, refunded: !!done.refunded, lite: !!done.lite };
         const saved = { wishes, result, at: new Date().toISOString() };
@@ -1515,14 +1529,18 @@ export function createScout({ layout = 'tool' } = {}) {
         }
         out.replaceChildren(...renderScout(result, wishes, saved.at, () => form.requestSubmit()));
         window.dispatchEvent(new CustomEvent('fieldwork:scout-results', { detail: { from: wrap, saved } }));
+        const ask = quickCard('scout', 'Were these results useful?');
+        if (ask) out.append(ask);
         if (result.postings.length) celebrate();
       } catch (err) {
         if (err.code === 'signin_required') {
           out.replaceChildren();
           signInForScout(wishes);
-        } else out.replaceChildren(errorBox(err.message));
+        } else if (['free_busy', 'free_used', 'scout_week'].includes(err.code)) await showListed(out, wishes, err.code, null, err.message);
+        else out.replaceChildren(errorBox(err.message));
       } finally {
         paintNote();
+        refreshStatus(); // searches left
       }
     });
   });
@@ -1561,6 +1579,41 @@ export function createScout({ layout = 'tool' } = {}) {
     },
   };
   return api;
+}
+
+/**
+ * Local Scout can't run right now (this month's or this week's searches are used, or the free ones are
+ * full for today): say so plainly and show openings from our own list, which costs nothing.
+ */
+async function showListed(out, w, why, s, message = '') {
+  const busyDay = why === 'busy' || why === 'free_busy';
+  const text = message || (busyDay ? 'Local Scout has had a busy day and opens again tomorrow. This search wasn’t counted.' : `You’ve used this month’s free searches. You get ${s.of} more on ${resetText(s)}.`);
+  const head = el('div', null, 'scout-listed card-surface');
+  head.append(el('h3', busyDay ? 'Local Scout is full for today' : 'No Local Scout searches left right now'), el('p', text));
+  const list = el('div', null, 'cards');
+  const more = el('a', 'See everything in Discover', 'button ghost scout-listed-more');
+  more.href = `/?${new URLSearchParams({ q: `${w.field} internships in ${w.city}, ${w.state}`, type: 'internship' })}#discover`;
+  out.replaceChildren(head, el('p', 'Looking through our own list…', 'fine'));
+  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Close by first, then within 100 miles, then anywhere in the US.
+  const near = { city: w.city, state: w.state };
+  const radius = Number(w.radius) || 25;
+  let found = [];
+  let where = '';
+  for (const [area, words] of [[{ ...near, radius }, `near ${w.city}`], [{ ...near, radius: 100 }, `within 100 miles of ${w.city}`], [{}, 'anywhere in the US']]) {
+    const params = new URLSearchParams({ q: w.field, season: w.season || '', remote: String(!!w.remote), level: w.level || getState().profile.level || 'Undergraduate', ...area });
+    found = await fetch(`/api/internships?${params}`).then((r) => r.json()).then((d) => d.results || [], () => []);
+    where = words;
+    if (found.length) break;
+  }
+  list.append(...found.slice(0, 8).map((r) => opportunityCard(r)));
+  out.replaceChildren(
+    head,
+    el('h3', found.length ? `From our list, ${where}` : 'Nothing in our list matches today', 'scout-listed-title'),
+    el('p', found.length ? 'These come from the internship list we update ourselves. Local Scout also checks local employers that aren’t on it.' : 'Try a broader field in Discover.', 'fine'),
+    list,
+    more,
+  );
 }
 
 function scoutProgress(w) {
