@@ -144,6 +144,23 @@ async function billingServer(t, { rows = [], stripeReply, env = ENV } = {}) {
 }
 const post = (base, p, body, headers = {}) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
+test('a new API key never trips over idempotency keys the old key used', async () => {
+  const { keyTag } = await import('../lib/stripe.mjs');
+  const { ensureProduct } = await import('../lib/stripe-setup.mjs');
+  const keys = [];
+  const fetchImpl = async (url, init = {}) => {
+    if (init.headers?.['Idempotency-Key']) keys.push(init.headers['Idempotency-Key']);
+    if (String(url).includes('/products?')) return new Response(JSON.stringify({ data: [], has_more: false }), { status: 200 });
+    return new Response(JSON.stringify({ id: 'prod_1' }), { status: 200 });
+  };
+  await ensureProduct({ key: 'rk_live_one' }, fetchImpl);
+  await ensureProduct({ key: 'rk_live_two' }, fetchImpl);
+  assert.notEqual(keyTag({ key: 'rk_live_one' }), keyTag({ key: 'rk_live_two' }));
+  assert.equal(keys.length, 2);
+  assert.notEqual(keys[0], keys[1]);
+  assert.ok(!keys[0].includes('rk_live'), 'the key itself is never sent as part of an idempotency key');
+});
+
 test('checkout: signed-in students only, one Pro at a time, returns Stripe’s page', async (t) => {
   const { base, calls } = await billingServer(t);
   assert.equal((await post(base, '/api/billing/checkout', { plan: 'monthly' })).status, 401);
