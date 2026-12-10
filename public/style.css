@@ -2646,6 +2646,47 @@ html.voice-open { overflow: hidden; }
 .button.coach-edit { justify-self: start; background: var(--sapphire-50); color: var(--sapphire-ink); box-shadow: none; }
 .button.coach-edit:hover { box-shadow: inset 0 0 0 1px var(--sapphire); }
 .connect .tool-result { scroll-margin-top: 84px; }
+/* ---- Local Scout in AI Studio: the blue search on top, like Connect, results below ---------- */
+.tool-body.scout.scout-page { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.scout-hero .connect-hero-title .free-badge { background: rgba(255, 255, 255, 0.12); color: #cfe9dc; box-shadow: none; }
+.scout-hero .field-label { color: #cfd4e0; font-weight: 500; }
+.scout-hero input, .scout-hero select { background: #fff; color: var(--ink); border-color: transparent !important; }
+.scout-what-row .voice-button { flex: none; min-height: 54px; padding-inline: 18px; }
+.scout-hero-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: end; }
+.scout-hero-row .button { min-height: 48px; padding: 12px 24px; background: var(--sapphire); color: #fff; box-shadow: none; }
+.scout-hero-row .button:hover:not(:disabled) { background: #3a57e6; }
+.scout-hero .segmented { flex-wrap: nowrap; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.scout-hero .seg { padding: 9px 10px; color: #cfd4e0; }
+.scout-hero .seg:hover { color: #fff; }
+.scout-hero .seg[aria-checked='true'] { background: #fff; color: var(--ink); box-shadow: none; }
+.scout-hero .switch { color: #eef0f6; }
+.scout-hero .switch-track { background: rgba(255, 255, 255, 0.22); }
+.scout-hero .switch input:checked + .switch-track { background: var(--sapphire); }
+.scout-hero .scout-more summary { color: #9db0ff; }
+.scout-hero .scout-places { margin-top: 0; }
+.scout-hero .scout-places:empty { display: none; }
+.scout-hero .scout-places-label { color: #a9b4d6; }
+.scout-hero .place-chip { background: rgba(157, 176, 255, 0.16); color: #dfe5ff; }
+.scout-hero .link-button { color: #9db0ff; }
+.scout-hero .link-button .pro-tag { color: #303a55; }
+.scout-hero .scout-note { margin: 0; max-width: 72ch; color: #a9b4d6; }
+.scout-page .tool-result { scroll-margin-top: 84px; }
+.scout-page .scout-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; }
+@media (max-width: 900px) {
+  .scout-hero-row { grid-template-columns: 1fr 1fr; }
+  .scout-hero-row > :nth-child(3), .scout-hero-row .button { grid-column: 1 / -1; }
+  .scout-hero-row .button { justify-content: center; }
+}
+/* Phones: Connect's search stacks; here the voice button goes full width under the box. */
+.scout-what-row input { flex-basis: auto; }
+@media (max-width: 760px) {
+  .scout-what-row { flex-wrap: nowrap; }
+  .scout-what-row .voice-button { align-self: stretch; justify-content: center; min-height: 48px; }
+}
+.scout-hero-row input, .scout-hero-row select { height: 48px; min-height: 48px; padding-block: 0; }
+.scout-hero-row .segmented { height: 48px; align-items: center; }
+.scout-hero .connect-hero-title { flex-wrap: wrap; row-gap: 6px; }
+
 .draft-coach { width: min(1040px, calc(100vw - 24px)); padding: 24px; }
 .draft-coach h2 { margin: 0 0 14px; }
 .dc-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; }

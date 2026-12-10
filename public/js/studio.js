@@ -15,7 +15,7 @@ import { pilotLine, quickCard } from './pilot.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost, refreshStatus } from './pro.js';
 
 const TOOLS = {
-  local: { title: 'Local Scout', blurb: 'Searches employers’ own sites in your city, opens every posting to check it’s still open, and ranks what fits you. Plus local places worth emailing directly.', icon: 'target', tone: 'sky', action: 'scout', build: buildScout, onShow: scoutHandoff },
+  local: { title: 'Local Scout', blurb: 'Searches employers’ own sites in your city, opens every posting to check it’s still open, and ranks what fits you. Plus local places worth emailing directly.', icon: 'target', tone: 'sky', action: 'scout', build: buildScout, ownHead: true, onShow: scoutHandoff },
   coach: { title: 'Coach', blurb: 'Ask anything about finding research or internships. Your coach knows your profile, your list and your dates.', icon: 'chat', tone: 'lilac', action: 'chat', build: buildCoach },
   connect: { title: 'Connect', blurb: 'Tell us who you want to meet. We find real professors and researchers working on it, show why each one fits you and how to reach them, and write your first message for email and LinkedIn.', icon: 'people', tone: 'mint', action: 'connect', build: buildConnect, ownHead: true, onShow: connectHandoff },
   resume: { title: 'Résumé review', blurb: 'A score, line-by-line fixes you can apply in one click, and tailoring for a specific listing.', icon: 'file', tone: 'sun', action: 'review', build: buildResume },
@@ -89,7 +89,7 @@ export function showStudio(sub) {
     title.append(icon(meta.icon, 'icon tool-icon'), h);
     const chipSlot = el('div', null, 'chip-slot');
     head.append(back, title, el('p', meta.blurb), chipSlot);
-    // Connect has its own blue header with the search inside it.
+    // Connect and Local Scout have their own blue header with the search inside it.
     if (meta.ownHead) wrap.append(meta.build({ chipSlot }));
     else wrap.append(head, meta.build());
     built.set(sub, { wrap, chipSlot, action: meta.action });
@@ -1285,18 +1285,25 @@ function toggle(label) {
   return { node: l, box };
 }
 
-function buildScout() {
-  const scout = createScout({ layout: 'tool' });
+function buildScout({ chipSlot } = {}) {
+  const scout = createScout({ layout: 'tool', chipSlot });
   scoutForm = scout;
   return scout.node;
 }
 
+// Ideas to tap on the Local Scout page: the student's own field first, then common ones.
+const SCOUT_IDEAS = ['Research assistant at a hospital or lab', 'Marketing at a local startup', 'Data analysis', 'Software engineering', 'Nonprofits and city government', 'Engineering and manufacturing'];
+function scoutIdeas(p = {}) {
+  const mine = [p.major, ...String(p.interests || '').split(/[,;]/)].map((s) => String(s || '').trim()).filter((s) => s.length > 2 && s.length < 60);
+  return [...new Set([...mine.slice(0, 2), ...SCOUT_IDEAS])].slice(0, 6);
+}
+
 /**
  * A Local Scout search box with its results. layout 'tool' is the AI Studio
- * page (form beside results); 'band' is the full-width version for Discover.
+ * page (the blue search with results below, like Connect); 'band' is the full-width version for Discover.
  * Free accounts get a few smaller searches a month; Pro gets the full one.
  */
-export function createScout({ layout = 'tool' } = {}) {
+export function createScout({ layout = 'tool', chipSlot = null } = {}) {
   const band = layout === 'band';
   const wrap = el(band ? 'section' : 'div', null, band ? 'scout-band' : 'tool-body scout');
   const form = el('form', null, band ? 'scout-band-form' : 'tool-form card-surface scout-form');
@@ -1456,13 +1463,49 @@ export function createScout({ layout = 'tool' } = {}) {
     form.append(row, placesRow, more, note);
     wrap.append(head);
   } else {
-    const where = el('div', null, 'inline-fields');
-    where.append(field('City', city), field('State', state));
-    const prefs = el('div', null, 'inline-fields');
-    prefs.append(field('Year', year), field('When', season));
-    const goWrap = el('div', null, 'scout-go');
-    goWrap.append(go, voice);
-    form.append(field('What kind of internship?', what), where, placesRow, field('How far you’ll travel', radii.row), prefs, field('Hours', hoursSeg.row), switches, field('Skip', avoid), goWrap, note);
+    // AI Studio: one column like Connect. The blue search on top (type it, pick an idea, or say it),
+    // then the results with room to read.
+    wrap.classList.add('scout-page');
+    form.className = 'connect-hero scout-hero';
+    const title = el('div', null, 'connect-hero-title');
+    title.append(icon('target'), el('h1', 'Local Scout'), badge);
+    const ideas = el('div', null, 'connect-ideas');
+    for (const x of scoutIdeas(p)) {
+      const c = el('button', x, 'connect-idea');
+      c.type = 'button';
+      c.addEventListener('click', () => {
+        what.value = x;
+        what.focus();
+      });
+      ideas.append(c);
+    }
+    what.id = 'scout-what';
+    const label = el('label', 'What kind of internship?', 'connect-hero-label');
+    label.htmlFor = 'scout-what';
+    voice.classList.add('on-dark');
+    voice.querySelector('.voice-button-text').textContent = 'Speak your search';
+    const search = el('div', null, 'connect-search scout-what-row');
+    search.append(what, voice);
+    const where = el('div', null, 'scout-hero-row');
+    where.append(field('City', city), field('State', state), field('How far', radii.row), go);
+    const more = el('details', null, 'scout-more');
+    more.append(el('summary', 'More options: year, season, hours, pay'));
+    const grid = el('div', null, 'scout-more-grid');
+    grid.append(field('Year', year), field('When', season), field('Hours', hoursSeg.row), field('Skip', avoid), switches);
+    more.append(grid);
+    const foot = el('div', null, 'connect-hero-foot');
+    foot.append(note, ...(chipSlot ? [chipSlot] : []));
+    form.append(
+      title,
+      el('p', 'Searches hospitals, labs, local companies, nonprofits and city offices near you, on their own websites. Every posting is opened to check it’s still open, then ranked by how well it fits you.', 'connect-hero-lead'),
+      ideas,
+      label,
+      search,
+      where,
+      placesRow,
+      more,
+      foot,
+    );
   }
 
   const out = el('div', null, band ? 'scout-band-results' : 'tool-result');
