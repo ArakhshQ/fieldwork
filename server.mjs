@@ -452,6 +452,7 @@ export function createApp({
 
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
 
+    if (url.pathname === '/api/pilot/open' && req.method === 'GET') return send(200, await pilot.open());
     if (url.pathname.startsWith('/api/pilot/') && req.method === 'POST') return pilot.handle(req, res, url, { send, pro, readBody });
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });

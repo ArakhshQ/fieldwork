@@ -2686,3 +2686,38 @@ html.voice-open { overflow: hidden; }
   .dc-foot { position: sticky; bottom: -18px; margin: 14px -14px -18px; padding: 12px 14px; background: var(--surface); border-top: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) { .dc-flash { animation: none; } }
+
+/* The pilot: the badge by a pilot student's name, the pop-up and the Pilot card on the Plans page. */
+.plan-badge { display: inline-block; width: fit-content; padding: 1px 9px; border-radius: 999px; background: var(--gilt); color: var(--on-foil); font: 600 0.7rem/1.5 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.plan-badge[hidden] { display: none; }
+.top-me { display: flex; align-items: center; gap: 10px; }
+.pilot-spots { display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 4px 12px; border-radius: 999px; background: var(--emerald-50); color: var(--emerald-ink); font-weight: 600; font-size: 0.88rem; }
+.pilot-spots::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pilot-pulse 2s ease-in-out infinite; }
+@keyframes pilot-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .pilot-spots::before { animation: none; } }
+#dialog .pilot-spots { margin-bottom: 12px; }
+#dialog h3 { margin: 18px 0 6px; font-size: 1.05rem; }
+.pilot-steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+.pilot-steps li { padding-left: 4px; line-height: 1.5; }
+.plans.has-pilot { max-width: 1260px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.plan-pilot[hidden] { display: none; }
+.plan-pilot .fine { margin: 0; }
+.plan-pilot.is-picked { animation: pilot-picked 1.6s ease-out 0.3s 2; }
+@keyframes pilot-picked { 30% { box-shadow: 0 0 0 4px var(--silver-hi), var(--shadow-lift); } }
+@media (prefers-reduced-motion: reduce) { .plan-pilot.is-picked { animation: none; box-shadow: 0 0 0 3px var(--silver-hi), var(--shadow-lift); } }
+.me-text small.plan-badge { color: var(--on-foil); }
+
+/* Admin: the pilot's daily use, one bar a day. */
+.adm-bars-wrap { position: relative; margin-top: 18px; padding-top: 18px; border-bottom: 1px solid var(--line); }
+.adm-bars-max { position: absolute; top: 0; left: 0; color: var(--muted); font-size: 0.78rem; }
+.adm-bars { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; align-items: end; height: 160px; background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat; }
+.adm-bar { display: flex; align-items: flex-end; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.adm-bar span { display: block; width: 100%; max-width: 22px; margin: 0 auto; border-radius: 4px 4px 0 0; background: var(--sapphire); transition: background 0.15s; }
+.adm-bar:hover span, .adm-bar:focus-visible span { background: var(--sapphire-ink); }
+.adm-bar:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.adm-bars-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 0.78rem; }
+.adm-readout { min-height: 1.5em; }
+.adm-bars-table summary { cursor: pointer; color: var(--ink-2); font-size: 0.9rem; }
+/* Where the profile button shrinks to a photo, a pilot student still sees "Pilot" beside it. */
+@media (min-width: 901px) { .sidebar .me-text small.plan-badge { display: inline-block; font-size: 0.66rem; } }
+@media (min-width: 901px) and (max-width: 1179px) { .sidebar .me-text:has(.plan-badge) { display: flex; } .sidebar .me-text:has(.plan-badge) strong { display: none; } .sidebar .me:has(.plan-badge) { padding: 3px 10px 3px 3px; } }

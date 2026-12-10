@@ -535,7 +535,7 @@ async function renderPilot(body) {
     return;
   }
   const again = () => renderPilot(body);
-  const nodes = [...pilots.pilots.map((p) => pilotCard(p, again)), newPilot(again)];
+  const nodes = [...pilots.pilots.map((p) => pilotCard(p, again)), newPilot(again), dailyUse(pilots.daily)];
   if (pilots.members.length)
     nodes.push(
       block(
@@ -578,13 +578,68 @@ async function renderPilot(body) {
   body.replaceChildren(...nodes);
 }
 
+/** One bar a day for the last 30 days: how many times pilot students used an AI tool. */
+function dailyUse(daily) {
+  if (!Array.isArray(daily)) return block('Daily use by pilot students', el('p', 'Run 019_pilot_open.sql in Supabase to see this.', 'adm-sub'));
+  const byDay = new Map(daily.map((d) => [String(d.day).slice(0, 10), d]));
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const key = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    days.push(byDay.get(key) || { day: key, students: 0, uses: 0, usd: 0, tools: {} });
+  }
+  const total = days.reduce((a, d) => a + Number(d.uses), 0);
+  if (!total) return block('Daily use by pilot students', el('p', 'Nothing in the last 30 days yet. Each AI use by a pilot student shows up here the same day.', 'adm-sub'));
+  const top = Math.max(...days.map((d) => Number(d.uses)));
+  const active = days.filter((d) => d.uses > 0).length;
+  const cost = days.reduce((a, d) => a + Number(d.usd), 0);
+  const busiest = days.find((d) => Number(d.uses) === top);
+  const short = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const toolList = (d) => Object.entries(d.tools || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${num(n)}`).join(', ');
+  const say = (d) => (d.uses ? `${short(d.day)}: ${num(d.uses)} uses by ${num(d.students)} student${d.students === 1 ? '' : 's'}, ${usd(d.usd)}. ${toolList(d)}.` : `${short(d.day)}: no use.`);
+  const readout = el('p', 'Point at a day to see who used what.', 'adm-sub adm-readout');
+  readout.setAttribute('aria-live', 'polite');
+  const chart = el('div', null, 'adm-bars');
+  chart.setAttribute('role', 'list');
+  for (const d of days) {
+    const bar = el('button', null, 'adm-bar');
+    bar.type = 'button';
+    bar.setAttribute('role', 'listitem');
+    bar.setAttribute('aria-label', say(d));
+    const fill = el('span');
+    fill.style.setProperty('height', `${d.uses ? Math.max(3, (Number(d.uses) / top) * 100) : 0}%`);
+    bar.append(fill);
+    const show = () => (readout.textContent = say(d));
+    bar.addEventListener('mouseenter', show);
+    bar.addEventListener('focus', show);
+    bar.addEventListener('click', show);
+    chart.append(bar);
+  }
+  const axis = el('div', null, 'adm-bars-axis');
+  axis.append(el('span', short(days[0].day)), el('span', short(days[15].day)), el('span', 'Today'));
+  const scale = el('div', null, 'adm-bars-wrap');
+  scale.append(el('span', num(top), 'adm-bars-max'), chart);
+  const table_ = el('details', null, 'adm-bars-table');
+  table_.append(el('summary', 'Show as a table'), table(['Day', '#Students', '#Uses', '#AI cost', 'Tools'], days.filter((d) => d.uses).reverse().map((d) => [day(d.day), num(d.students), num(d.uses), usd(d.usd), toolList(d)])));
+  return block(
+    'Daily use by pilot students',
+    el('p', `Last 30 days: ${num(total)} AI uses on ${active} of 30 days, costing ${usd(cost)}. Busiest: ${short(busiest.day)}, with ${num(top)}.`, 'adm-sub'),
+    scale,
+    axis,
+    readout,
+    table_,
+  );
+}
+
 function pilotCard(p, again) {
   const joined = pilots.members.filter((m) => m.pilot_id === p.id).length;
   const card = el('article', null, 'adm-card');
   const top = el('div', null, 'adm-card-top');
   const title = el('div');
   title.append(el('h3', p.name), el('p', `${joined} of ${p.seats} students joined. ${num(p.credits)} credits each, ${num(p.bonus)} more for feedback, ${p.days} days from joining.`, 'adm-sub'));
-  top.append(title, el('span', p.joining ? 'Open' : 'Closed to new students', `adm-chip ${p.joining ? 'active' : ''}`));
+  const chips = el('div', null, 'row-actions');
+  chips.append(el('span', p.joining ? 'Open' : 'Closed to new students', `adm-chip ${p.joining ? 'active' : ''}`));
+  if (p.open) chips.append(el('span', 'On the site', 'adm-chip signed'));
+  top.append(title, chips);
   const link = Object.assign(el('input', null, 'adm-link'), { readOnly: true, value: pilotLink(p) });
   link.setAttribute('aria-label', 'Invite link');
   const actions = el('div', null, 'row-actions');
@@ -604,11 +659,15 @@ function pilotCard(p, again) {
     toast('Link copied.');
   });
   act(p.joining ? 'Stop new students' : 'Let students join again', 'ghost', () => patch({ joining: !p.joining }));
+  act(p.open ? 'Take it off the site' : 'Offer it on the site', 'ghost', async () => {
+    if (p.open || confirm('Offer this pilot to everyone who visits Internium? They see a pop-up and a Pilot card on the Plans page, with the number of places left, until it’s full. Only one pilot can be on the site.')) await patch({ open: !p.open });
+  });
   act(p.emails ? 'Turn off the feedback email' : 'Turn on the feedback email', 'ghost', async () => {
     if (p.emails || confirm(`Send this email once to each student, after they’ve used more than three AI tools or half their credits?\n\n${emailLines().join('\n\n')}`)) await patch({ emails: !p.emails });
   });
   const mail = !p.emails ? 'off' : pilots.email.on ? 'on' : 'on, but nothing is sent until BREVO_API_KEY is set in Render';
-  card.append(top, link, el('p', `Feedback email: ${mail}. If every student uses every credit, AI should cost about ${usd((p.seats * (p.credits + p.bonus)) / 100)}.`, 'fine'), actions);
+  const site = p.open ? (p.joining && joined < p.seats ? `On the site: visitors see “${p.seats - joined} spots left”. ` : 'On the site, but hidden because it’s full or closed. ') : '';
+  card.append(top, link, el('p', `${site}Feedback email: ${mail}. If every student uses every credit, AI should cost about ${usd((p.seats * (p.credits + p.bonus)) / 100)}.`, 'fine'), actions);
   return card;
 }
 
@@ -627,6 +686,10 @@ function newPilot(again) {
     l.append(el('span', label, 'field-label'), fields[k]);
     form.append(l);
   }
+  const site = el('label', null, 'field wide');
+  const onSite = Object.assign(el('input'), { type: 'checkbox', checked: true });
+  site.append(el('span', 'Offer it on the site: a pop-up for visitors and a Pilot card on the Plans page, until it’s full', 'field-label'), onSite);
+  form.append(site);
   const mail = el('label', null, 'field wide');
   const on = Object.assign(el('input'), { type: 'checkbox' });
   mail.append(el('span', 'Send this email once to each student, after they’ve used more than three AI tools or half their credits', 'field-label'), on);
@@ -644,7 +707,7 @@ function newPilot(again) {
     e.preventDefault();
     go.disabled = true;
     try {
-      await api('pilots', { method: 'POST', body: { ...Object.fromEntries(Object.entries(fields).map(([k, i]) => [k, i.value])), emails: on.checked } });
+      await api('pilots', { method: 'POST', body: { ...Object.fromEntries(Object.entries(fields).map(([k, i]) => [k, i.value])), emails: on.checked, open: onSite.checked } });
       toast('Pilot made. Copy its invite link and send it to your students.');
       await again();
     } catch (err) {

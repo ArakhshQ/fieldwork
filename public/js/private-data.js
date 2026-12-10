@@ -26,6 +26,8 @@ export const PRIVATE = [
   'fieldwork-pending-checkout',
   'fieldwork-pro-code',
   'fieldwork-pilot-code', // an invite that hasn't been used yet
+  'fieldwork-pilot-join', // they chose to join the pilot and are making an account
+  'fieldwork-pilot-welcome', // accounts already shown the Pilot card once
   // For one visit only (sessionStorage):
   'fieldwork-scout-handoff',
   'fieldwork-essay-handoff',
@@ -39,6 +41,7 @@ export const KEPT = [
   'fieldwork-gmail-sent', // today's date and how many emails went out, so the daily limit can't be reset
   'fieldwork-school-visit', // today's date
   'fieldwork-signin-nudged',
+  'fieldwork-pilot-offer', // when the pilot pop-up was last turned down
   'fieldwork-notice', // "Signed out.", shown once after the page reloads
 ];
 

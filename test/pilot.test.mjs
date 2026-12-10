@@ -11,20 +11,25 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const NOW = Date.UTC(2027, 0, 10, 12);
 
 /** Supabase, Claude and Brevo stand-ins. `member` is the student's pilot_members row, or null. */
-async function site(t, { member = null, rpc = {}, brevo = 201, env: more = {} } = {}) {
+async function site(t, { member = null, rpc = {}, brevo = 201, env: more = {}, subscribed = false } = {}) {
   const calls = [];
   const mails = [];
+  const tables = []; // [method, url, body] for direct table writes
   const state = { member };
   const fetchImpl = async (url, init = {}) => {
     url = String(url);
     const body = init.body ? JSON.parse(init.body) : {};
+    if (url.includes('/rest/v1/student_pilots')) {
+      tables.push([init.method || 'GET', url.split('/rest/v1/')[1], body]);
+      return json([{ id: 'p1', ...body }]);
+    }
     if (url === 'https://api.brevo.com/v3/smtp/email') {
       mails.push(body);
       return json({}, brevo);
     }
     if (url.includes('api.anthropic.com')) return json({ content: [{ type: 'text', text: '{"ask":"Dear Dr. Lee","email":{"subject":"Letter","body":"Dear Dr. Lee, could you write me a letter? Thank you so much."},"brag":[]}' }], usage: { input_tokens: 1000, output_tokens: 1000 } });
     if (url.endsWith('/auth/v1/user')) return init.headers.Authorization === 'Bearer good' ? json({ id: 'u1', email: 'sam@state.edu' }) : json({}, 401);
-    if (url.includes('/rest/v1/subscriptions')) return json([]);
+    if (url.includes('/rest/v1/subscriptions')) return json(subscribed ? [{ status: 'active', plan: 'monthly', current_period_end: '2027-02-01T00:00:00Z' }] : []);
     if (url.includes('/rest/v1/pilot_members')) return json(state.member ? [state.member] : []);
     const name = url.split('/rpc/')[1];
     calls.push([name, body, init.headers.Authorization]);
@@ -41,7 +46,10 @@ async function site(t, { member = null, rpc = {}, brevo = 201, env: more = {} } 
   return {
     calls,
     mails,
+    tables,
     state,
+    get: (path, token = 'good') => fetch(base + path, { headers: { Authorization: `Bearer ${token}` } }),
+    send: (method, path, body) => fetch(base + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer good', Origin: base }, body: JSON.stringify(body) }),
     post: (path, body, token = 'good', origin = base) =>
       fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, Origin: origin }, body: JSON.stringify(body) }),
     status: () => fetch(base + '/api/pro/status', { headers: { Authorization: 'Bearer good' } }).then((r) => r.json()),
@@ -149,4 +157,67 @@ test('every Pro tool except the résumé import counts as a tool', async () => {
   const paths = [...routes.slice(0, routes.indexOf('const PRO_ERRORS')).matchAll(/'(\/api\/pro\/[^']+)'/g)].map((m) => m[1]);
   assert.ok(paths.length > 12);
   for (const p of paths) assert.equal(!!toolFor(p), p !== '/api/pro/resume-import', p);
+});
+
+test('the pilot on the site: anyone can see how many places are left, and nothing more', async (t) => {
+  let left = 30;
+  const s = await site(t, { rpc: { pilot_open: () => ({ left, seats: 30, credits: 500, bonus: 500, days: 28 }) } });
+  const open = await s.get('/api/pilot/open', '').then((r) => r.json());
+  assert.deepEqual(open, { open: true, left: 30, credits: 500, bonus: 500, days: 28 });
+  assert.ok(!('seats' in open), 'the number of places in all is not shown');
+  left = 0;
+  // Read again only after 30 seconds, or after someone joins.
+  assert.equal((await s.get('/api/pilot/open').then((r) => r.json())).left, 30);
+  await s.post('/api/pilot/join', { open: true });
+  assert.deepEqual(await s.get('/api/pilot/open').then((r) => r.json()), { open: false, left: 0 });
+});
+
+test('the pilot on the site: no database means no pilot', async (t) => {
+  const s = await site(t, { env: { SUPABASE_SECRET_KEY: '' } });
+  assert.deepEqual(await s.get('/api/pilot/open').then((r) => r.json()), { open: false, left: 0 });
+});
+
+test('joining the pilot on the site needs an account, and isn’t for students who already pay', async (t) => {
+  const s = await site(t, { rpc: { join_open_pilot: { ok: true } } });
+  assert.equal((await s.post('/api/pilot/join', { open: true }, 'bad')).status, 401);
+  assert.equal((await s.post('/api/pilot/join', { open: true }, 'good', 'https://evil.test')).status, 403);
+  const r = await s.post('/api/pilot/join', { open: true });
+  assert.equal(r.status, 200);
+  assert.deepEqual(s.calls.find((c) => c[0] === 'join_open_pilot')[1], { p_user: 'u1' });
+  assert.ok(!s.calls.some((c) => c[0] === 'join_pilot'));
+
+  const paid = await site(t, { subscribed: true, rpc: { join_open_pilot: { ok: true }, join_pilot: { ok: true } } });
+  for (const body of [{ open: true }, { code: '7F3A-90C2' }]) {
+    const no = await paid.post('/api/pilot/join', body);
+    assert.equal(no.status, 409);
+    assert.equal((await no.json()).code, 'paid');
+  }
+  assert.ok(!paid.calls.some((c) => /join_(open_)?pilot/.test(c[0])), 'a paying student never takes a place');
+});
+
+test('admin: only one pilot is on the site, and the daily use comes with the report', async (t) => {
+  const daily = [{ day: '2027-01-09', students: 2, uses: 7, usd: 0.42, tools: { Connect: 5, Coach: 2 } }];
+  const s = await site(t, { env: { ADMIN_EMAILS: 'sam@state.edu' }, rpc: { admin_pilots: { pilots: [], members: [], feedback: [] }, admin_ai_costs: [], admin_pilot_daily: daily } });
+  const report = await s.get('/api/admin/pilots').then((r) => r.json());
+  assert.deepEqual(report.daily, daily);
+
+  assert.equal((await s.send('PATCH', '/api/admin/pilots/11111111-1111-4111-8111-111111111111', { open: true })).status, 200);
+  assert.deepEqual(s.tables.map(([m, u, b]) => [m, u, b]), [
+    ['PATCH', 'student_pilots?open=eq.true&id=neq.11111111-1111-4111-8111-111111111111', { open: false }],
+    ['PATCH', 'student_pilots?id=eq.11111111-1111-4111-8111-111111111111', { open: true }],
+  ]);
+  s.tables.length = 0;
+  assert.equal((await s.send('PATCH', '/api/admin/pilots/11111111-1111-4111-8111-111111111111', { open: false })).status, 200);
+  assert.equal(s.tables.length, 1, 'taking it off the site touches no other pilot');
+  s.tables.length = 0;
+  assert.equal((await s.send('POST', '/api/admin/pilots', { name: 'Spring', seats: 30, credits: 500, bonus: 500, days: 28, open: true })).status, 201);
+  assert.equal(s.tables[0][1], 'student_pilots?open=eq.true');
+  assert.equal(s.tables[1][2].open, true);
+});
+
+test('admin: before 019 is run, the report still loads, without the daily use', async (t) => {
+  const s = await site(t, { env: { ADMIN_EMAILS: 'sam@state.edu' }, rpc: { admin_pilots: { pilots: [], members: [], feedback: [] }, admin_ai_costs: [], admin_pilot_daily: () => { throw new Error('missing'); } } });
+  const r = await s.get('/api/admin/pilots');
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).daily, null);
 });
