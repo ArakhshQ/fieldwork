@@ -41,6 +41,7 @@ The product was called **Fieldwork** until 5 December 2026, when it was renamed 
   - match only Internium's own metadata and lookup keys
   - never change the account's default portal configuration
   - the webhook saves only subscriptions on Internium's prices or tagged `app=fieldwork`, and answers 200 to all others
+- **No refunds (owner, 10 Dec 2026).** Payments aren’t refunded; cancelling keeps Pro to the end of the paid period. Checkout has a required box (`checkoutConsent`): terms, an immediate start, no refunds, and the EU/UK 14-day withdrawal (by law they can still withdraw, and pay for the days they had). Stripe needs a Terms of service URL in Settings → Public details for the box; without it checkout opens without the box and the log says so. The policy page is `/subscriptions` ("Billing and cancelling").
 - **Test mode.** Only `STRIPE_TEST_EMAILS` (or `ADMIN_EMAILS`) can check out, so a test card can't unlock real AI credits.
 - **Invoices.** `STRIPE_SMALL_BUSINESS=on` adds the German § 19 UStG line (the Stripe account belongs to a German sole trader).
 - **Deleting an account** (`lib/account.mjs`) stops live Stripe subscriptions first. If that fails, nothing is deleted. Then it deletes the Supabase user, and all tables cascade.
