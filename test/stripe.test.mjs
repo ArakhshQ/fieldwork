@@ -121,7 +121,7 @@ test('return links use SITE_URL or the request’s own host', () => {
   assert.equal(siteOrigin({}, { headers: { host: 'evil.com/<script>' } }), '');
 });
 
-async function billingServer(t, { rows = [], stripeReply, env = ENV } = {}) {
+async function billingServer(t, { rows = [], stripeReply, env = ENV, checkoutFails = [] } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
@@ -132,7 +132,10 @@ async function billingServer(t, { rows = [], stripeReply, env = ENV } = {}) {
     if (u === 'https://api.stripe.com/v1/customers') return json({ id: 'cus_new' });
     if (u.startsWith('https://api.stripe.com/v1/customers/cus_gone')) return json({ error: { message: 'No such customer' } }, 404);
     if (u.startsWith('https://api.stripe.com/v1/customers/')) return json({ id: u.split('/').pop(), invoice_settings: {} });
-    if (u.startsWith('https://api.stripe.com/v1/checkout/sessions')) return json(stripeReply || { url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
+    if (u.startsWith('https://api.stripe.com/v1/checkout/sessions')) {
+      const fail = checkoutFails.shift();
+      return fail ? json({ error: { message: fail } }, 400) : json(stripeReply || { url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
+    }
     if (u.startsWith('https://api.stripe.com/v1/billing_portal/sessions')) return json({ url: 'https://billing.stripe.com/p/session/test_1' });
     if (u.startsWith('https://api.stripe.com/v1/subscriptions/')) return json(SUB);
     throw new Error(u);
@@ -221,4 +224,27 @@ test('robots.txt and sitemap.xml list the public pages on this site', async (t) 
   assert.match(robots, /Sitemap: http:\/\/127\.0\.0\.1:\d+\/sitemap\.xml/);
   const map = await fetch(base + '/sitemap.xml').then((r) => r.text());
   assert.match(map, /<loc>http:\/\/127\.0\.0\.1:\d+\/pricing<\/loc>/);
+});
+
+test('checkout: the student agrees to no refunds and an immediate start, in a box they must tick', async (t) => {
+  const { base, calls } = await billingServer(t);
+  assert.equal((await post(base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' })).status, 200);
+  const body = decodeURIComponent(calls.find((c) => c.url.includes('/checkout/sessions')).init.body).replaceAll('+', ' ');
+  assert.ok(body.includes('consent_collection[terms_of_service]=required'));
+  assert.ok(body.includes(`terms_of_service_acceptance][message]=I agree to Internium’s [Terms](${base}/terms)`));
+  assert.ok(body.includes('I want Pro to start now. Payments aren’t refunded.'));
+});
+
+test('checkout: before a Terms URL is saved in Stripe, it still opens, without the box', async (t) => {
+  const { base, calls } = await billingServer(t, { checkoutFails: ['You cannot collect consent to your terms of service unless a URL is set in the Stripe Dashboard.'] });
+  const r = await post(base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' });
+  assert.equal(r.status, 200);
+  const tries = calls.filter((c) => c.url.includes('/checkout/sessions'));
+  assert.equal(tries.length, 2);
+  assert.doesNotMatch(decodeURIComponent(tries[1].init.body), /consent_collection/);
+  assert.notEqual(tries[0].init.headers['Idempotency-Key'], tries[1].init.headers['Idempotency-Key']);
+  // Any other refusal isn't retried.
+  const other = await billingServer(t, { checkoutFails: ['No such price'] });
+  assert.notEqual((await post(other.base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' })).status, 200);
+  assert.equal(other.calls.filter((c) => c.url.includes('/checkout/sessions')).length, 1);
 });

@@ -80,7 +80,7 @@ function paintPlans() {
         : 'Pro is active on this device.';
   } else {
     tag.textContent = config.checkout ? (config.checkout.mode === 'test' ? 'Test mode' : 'Available') : 'Coming soon';
-    $('pro-note').textContent = 'Secure checkout by Stripe. Cancel anytime. Refund within 14 days of your first payment if it isn’t for you.';
+    $('pro-note').textContent = 'Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.';
   }
   $('preview-code').hidden = !config.preview || status.plan === 'pro';
 }
