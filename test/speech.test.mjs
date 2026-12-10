@@ -152,3 +152,22 @@ test('the browser’s own voice is a man’s too, wherever there is one', () => 
   assert.equal(pick(v('Daniel', 'fr-FR'), v('Samantha', 'en_US')), 'Samantha', 'English first');
   assert.equal(pickVoice([]), null);
 });
+
+test('voice mode waits through pauses, and longer when a sentence sounds unfinished', async () => {
+  const src = readFileSync(new URL('../public/js/voice.js', import.meta.url), 'utf8');
+  assert.match(src, /r\.continuous = true;/, 'the microphone stays open through pauses');
+  const pause = Number(/export const PAUSE_MS = (\d+);/.exec(src)[1]);
+  const longer = Number(/export const UNFINISHED_MS = (\d+);/.exec(src)[1]);
+  assert.ok(pause >= 2000 && longer > pause);
+  const UNFINISHED = new Function(`return ${/const UNFINISHED = (\/.+\/i);/.exec(src)[1]}`)();
+  for (const s of ['paid marketing internships near', 'research in biology and', 'I want something, um', 'labs at Boston University working on,'])
+    assert.ok(UNFINISHED.test(s), s);
+  for (const s of ['paid marketing internships near Austin', 'research in biology this summer', 'something in data science'])
+    assert.ok(!UNFINISHED.test(s), s);
+});
+
+test('the voice sounds relaxed and a little excited, not flat', async () => {
+  const { DELIVERY } = await import('../lib/speech.mjs');
+  assert.ok(DELIVERY.stability < 0.5 && DELIVERY.style > 0.3 && DELIVERY.speed >= 1);
+  assert.match(coachRequest({ messages: [{ role: 'user', content: 'hi' }], voice: true }).system, /excited for them/);
+});

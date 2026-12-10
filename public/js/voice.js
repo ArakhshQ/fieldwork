@@ -183,35 +183,95 @@ export async function say(text, { purpose = 'prompt' } = {}) {
 
 // ---- Listening -----------------------------------------------------------------------------
 
+// How long a quiet moment has to last before we take it that they've finished. People stop to think
+// mid-sentence, so a short pause isn't the end, and a sentence that stops on "and", "in", "near"… gets
+// longer still. "Done talking" always ends it straight away.
+export const PAUSE_MS = 2200;
+export const UNFINISHED_MS = 4200;
+const UNFINISHED = /(?:,|\b(?:and|or|but|so|because|in|near|around|at|for|to|with|without|of|on|from|about|like|the|a|an|my|some|any|this|that|which|who|where|i|i'm|i’m|um|uh|uhm|er|maybe|also|plus|then|than|more|less|very|really|just|kind|sort|looking|want|need))\s*$/i;
+export const sounds = (text) => (UNFINISHED.test(String(text).trim()) ? 'unfinished' : 'finished');
+
 /** Listen once; resolves with the final text ('' when nothing was heard). */
-function listen(onPartial, onSound) {
+function listen(onPartial, onSound, { pause = PAUSE_MS, unfinished = UNFINISHED_MS, longest = 45000 } = {}) {
   return new Promise((resolve, reject) => {
     const Rec = Recognition();
     const r = new Rec();
     r.lang = navigator.language || 'en-US';
     r.interimResults = true;
-    r.continuous = false;
+    // Keep the microphone open through pauses. We decide when they've finished, not the browser.
+    r.continuous = true;
     r.maxAlternatives = 1;
-    let text = '';
+    let banked = ''; // what earlier sessions heard (browsers end a session on their own now and then)
+    let said = ''; // finished words in this session
+    let partial = ''; // words still being recognised
     let failed = null;
+    let ending = false;
+    let settled = false;
+    let quiet = null;
+    const words = () => [banked, said, partial].map((s) => s.trim()).filter(Boolean).join(' ');
+    const end = () => {
+      if (ending) return;
+      ending = true;
+      clearTimeout(quiet);
+      try {
+        r.stop(); // onend follows, after any last words are final
+      } catch {
+        settle();
+      }
+    };
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(quiet);
+      clearTimeout(cap);
+      if (failed && !['no-speech', 'aborted'].includes(failed)) reject(Object.assign(new Error(failed), { code: failed }));
+      else resolve(words());
+    };
+    const waitForMore = () => {
+      clearTimeout(quiet);
+      const now = words();
+      if (now) quiet = setTimeout(end, sounds(now) === 'unfinished' ? unfinished : pause);
+    };
     r.onsoundstart = () => onSound(true);
     r.onspeechend = () => onSound(false);
     r.onresult = (e) => {
-      let finalText = '';
-      let partial = '';
-      for (const res of e.results) (res.isFinal ? (finalText += res[0].transcript) : (partial += res[0].transcript));
-      text = (finalText || text).trim();
-      onPartial((finalText + partial).trim());
+      said = '';
+      partial = '';
+      for (const res of e.results) (res.isFinal ? (said += res[0].transcript) : (partial += res[0].transcript));
+      onPartial(words());
+      waitForMore();
     };
     r.onerror = (e) => (failed = e.error);
     r.onend = () => {
-      clearTimeout(cap);
-      if (failed && failed !== 'no-speech' && failed !== 'aborted') reject(Object.assign(new Error(failed), { code: failed }));
-      else resolve(text);
+      onSound(false);
+      // The browser stopped by itself (a long pause, or its own time limit) but they haven't finished:
+      // keep what we have and listen again.
+      const keepGoing = !ending && !settled && (!failed || failed === 'no-speech') && words() && Date.now() < deadline;
+      if (keepGoing) {
+        banked = [banked, said, partial].map((s) => s.trim()).filter(Boolean).join(' ');
+        said = partial = '';
+        failed = null;
+        try {
+          r.start();
+          waitForMore();
+          return;
+        } catch {
+          /* couldn't restart: use what we heard */
+        }
+      }
+      settle();
     };
-    const cap = setTimeout(() => r.stop(), 20000);
-    listen.stop = () => r.stop();
-    listen.abort = () => r.abort();
+    const deadline = Date.now() + longest;
+    const cap = setTimeout(end, longest);
+    listen.stop = end;
+    listen.abort = () => {
+      ending = true;
+      try {
+        r.abort();
+      } catch {
+        settle();
+      }
+    };
     r.start();
   });
 }
