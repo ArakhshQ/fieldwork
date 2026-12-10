@@ -56,7 +56,7 @@
 
     <header class="topbar">
       <a class="brand" href="#home" aria-label="Internium home"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
-      <a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a>
+      <span class="top-me"><span class="plan-badge" id="top-plan" hidden>Pilot</span><a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a></span>
     </header>
 
     <main id="main">
@@ -353,6 +353,7 @@
           <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Save 21%</span></button>
         </div>
         <div class="plans price-plans two">
+          <article class="plan plan-silver plan-pilot" id="plan-pilot" aria-label="Pilot" hidden></article>
           <article class="plan plan-free spot">
             <h3>Free</h3>
             <p class="price"><strong>$0</strong><span>for good</span></p>

@@ -6,7 +6,7 @@ import { setVoiceConfig } from './voice.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
 import { initProfile, renderProfile, renderAccountButton, signInDialog } from './profile.js';
-import { initPro, refreshStatus, planLabel, isPro } from './pro.js';
+import { initPro, refreshStatus, planLabel, isPro, proStatus } from './pro.js';
 import { renderHome } from './home.js';
 import { showStudio, resumePendingScout } from './studio.js';
 import { showCampus, paintCampusNav } from './campus.js';
@@ -59,6 +59,10 @@ function renderMe() {
   for (const id of ['me-avatar', 'top-avatar']) paintAvatar($(id), { photo: profile.photo, initial });
   $('me-name').textContent = name || 'Your profile';
   $('me-plan').textContent = planLabel();
+  // Pilot students see "Pilot" by their name, and beside their photo on phones.
+  const onPilot = !!proStatus().pilot;
+  $('me-plan').classList.toggle('plan-badge', onPilot);
+  $('top-plan').hidden = !onPilot;
   // Members get a silver ring on their avatar.
   for (const id of ['me-avatar', 'top-avatar']) $(id).classList.toggle('member', isPro());
 }

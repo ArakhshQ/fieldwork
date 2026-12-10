@@ -1,9 +1,9 @@
-// The student pilot: joining from an invite link, "Was this useful?" after a result, and the feedback
-// form that adds credits. The server side is lib/pilot.mjs.
+// The student pilot: joining (invite links, the pop-up and the Pilot card on the Plans page), "Was this
+// useful?" after a result, and the feedback form that adds credits. The server side is lib/pilot.mjs.
 import { $, el, toast, openDialog, closeDialog, celebrate, shortDate } from './ui.js';
 import { icon } from './icons.js';
 import { getState, accessToken } from './store.js';
-import { proStatus, refreshStatus } from './pro.js';
+import { proStatus, refreshStatus, isPro } from './pro.js';
 import { signInDialog } from './profile.js';
 import { inApp } from './platform.js';
 
@@ -45,6 +45,46 @@ const invite = {
 };
 
 // ---- Joining ---------------------------------------------------------------------------
+// Three ways in: an invite link (joins as soon as they have an account), the pop-up a visitor sees
+// while the pilot on the site has room, and the Pilot card on the Plans page (where new accounts land).
+
+const JOIN_KEY = 'fieldwork-pilot-join'; // "open": they chose to join the pilot on the site, then signed up
+const OFFER_KEY = 'fieldwork-pilot-offer'; // when they last said "Not now" to the pop-up
+const WELCOME_KEY = 'fieldwork-pilot-welcome'; // new accounts already taken to the Plans page
+const OFFER_AGAIN_MS = 3 * 86400000;
+const NEW_ACCOUNT_MS = 30 * 60000;
+let spots = null; // the pilot on the site: { open, left, credits, bonus, days }
+let offered = false; // the pop-up shows at most once per visit
+let joining = false;
+
+const stored = (k) => {
+  try {
+    return localStorage.getItem(k) || '';
+  } catch {
+    return '';
+  }
+};
+const store = (k, v) => {
+  try {
+    if (v) localStorage.setItem(k, v);
+    else localStorage.removeItem(k);
+  } catch {
+    /* storage blocked */
+  }
+};
+// Pro from a subscription, a school or a preview code: the pilot has nothing more to give them.
+const hasPro = () => isPro() && !pilot();
+
+async function loadSpots(fresh = false) {
+  if (spots && !fresh) return spots;
+  try {
+    const r = await fetch('/api/pilot/open');
+    spots = r.ok ? await r.json() : { open: false, left: 0 };
+  } catch {
+    spots = { open: false, left: 0 };
+  }
+  return spots;
+}
 
 /** Opened from an invite link (/?pilot=7F3A-90C2): remember the code and tidy the address. */
 export function readInvite() {
@@ -57,45 +97,152 @@ export function readInvite() {
   history.replaceState(null, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`);
 }
 
-function inviteDialog() {
+/** How the pilot works, for the pop-up and the invite. */
+function howItWorks(s) {
+  const steps = [
+    'Create a free account and join. No card, nothing to cancel.',
+    s?.credits && s?.days
+      ? `Use every Pro tool for ${s.days} days with ${num(s.credits)} AI credits: Local Scout, Connect, application help, reviews and the coach.`
+      : 'Use every Pro tool free: Local Scout, Connect, application help, reviews and the coach.',
+    s?.bonus ? `Tell us what works in 5 short questions, and get ${num(s.bonus)} more credits.` : 'Tell us what works in 5 short questions.',
+  ];
+  const list = el('ol', null, 'pilot-steps');
+  list.append(...steps.map((t) => el('li', t)));
+  return list;
+}
+const PRIVACY = 'We’ll ask for your feedback here and may send you one email about it. The Internium team sees your answers, your email address and which tools you used, never your résumé, drafts or chats.';
+
+/** Join now: with the invite code, or the pilot on the site. */
+async function join(body) {
+  if (joining) return;
+  joining = true;
+  try {
+    await post('join', body);
+    invite.set('');
+    store(JOIN_KEY, '');
+    await refreshStatus();
+    closeDialog();
+    const p = pilot();
+    toast(p ? `You’re in the pilot. You have ${num(p.credits)} credits until ${shortDate(p.endsAt)}.` : 'You’re on the pilot’s list already. Thank you!');
+    if (p) celebrate();
+  } catch (e) {
+    if (['code', 'full', 'closed', 'paid'].includes(e.code)) invite.set(''), store(JOIN_KEY, '');
+    toast(e.message);
+  } finally {
+    joining = false;
+    loadSpots(true).then(paintCard);
+  }
+}
+
+/** Join, or first create an account and then join. */
+export function joinPilot(body = { open: true }) {
+  if (getState().user) return join(body);
+  if (body.open) store(JOIN_KEY, String(Date.now()));
+  signInDialog({ title: 'Create your account to join the pilot', why: 'Your pilot credits are kept with your account. You join as soon as it’s ready.', mode: 'signup' });
+}
+
+/** An invite link: joins straight away when signed in, otherwise asks them to make an account first. */
+function invited() {
   const code = invite.get();
-  if (!code || !getState().accounts) return;
-  if (pilot()) return invite.set('');
-  const { user } = getState();
-  const body = openDialog('You’re invited to the Internium pilot', [
-    'Use Internium’s Pro tools free: Local Scout, Connect, application help, reviews and the coach.',
-    'In return, tell us what works and what doesn’t. There’s a short form along the way, and sending it gets you more credits.',
-    'If you join, we’ll ask for your feedback here and may send you one email about it. The Internium team sees your answers, your email address and which tools you used, never your résumé, drafts or chats.',
-  ]);
-  const error = el('p', '', 'form-error');
-  error.hidden = true;
-  const go = button(user ? 'Join the pilot' : 'Sign in to join');
-  const no = button('Not now', 'button ghost');
-  go.addEventListener('click', async () => {
-    if (!user) return signInDialog({ title: 'Create your account to join', why: 'Your pilot credits are kept with your account.', mode: 'signup' });
-    go.disabled = true;
-    try {
-      await post('join', { code });
-      invite.set('');
-      await refreshStatus();
-      closeDialog();
-      const p = pilot();
-      toast(p ? `You’re in. You have ${num(p.credits)} credits until ${shortDate(p.endsAt)}.` : 'You’re on the pilot’s list already. Thank you!');
-      if (p) celebrate();
-    } catch (e) {
-      if (['code', 'full', 'closed'].includes(e.code)) invite.set('');
-      error.textContent = e.message;
-      error.hidden = false;
-      go.disabled = false;
-    }
-  });
+  if (!code || !getState().accounts) return false;
+  if (pilot() || hasPro()) {
+    invite.set('');
+    return false;
+  }
+  if (getState().user) {
+    join({ code });
+    return true;
+  }
+  const body = openDialog('You’re invited to the Internium pilot', ['Use Internium’s Pro tools free, and tell us what works.']);
+  const go = button('Create my account and join');
+  const have = button('I have an account', 'button ghost');
+  const no = button('Not now', 'link-button');
+  go.addEventListener('click', () => signInDialog({ title: 'Create your account to join', why: 'You join the pilot as soon as your account is ready.', mode: 'signup' }));
+  have.addEventListener('click', () => signInDialog({ title: 'Sign in to join the pilot', why: 'You join the pilot as soon as you’re signed in.' }));
   no.addEventListener('click', () => {
     invite.set('');
     closeDialog();
   });
   const actions = el('div', null, 'form-actions pilot-join');
+  actions.append(go, have, no);
+  body.append(howItWorks(null), el('p', PRIVACY, 'fine'), actions);
+  return true;
+}
+
+/** The pop-up a visitor sees while the pilot on the site has room. Not in the phone app. */
+async function offer() {
+  if (offered || inApp() || !getState().accounts || pilot() || hasPro() || $('dialog').open) return;
+  if (Date.now() - Number(stored(OFFER_KEY) || 0) < OFFER_AGAIN_MS) return;
+  const s = await loadSpots();
+  if (!s.open || offered || pilot() || hasPro() || $('dialog').open) return;
+  offered = true;
+  const body = openDialog('Join the Internium pilot, free', ['We’re giving a small group of students Internium’s Pro tools free, in return for honest feedback.']);
+  body.querySelector('h2')?.before(el('span', spotsText(s), 'pilot-spots'));
+  const go = button('Join the pilot free');
+  const no = button('Not now', 'button ghost');
+  go.addEventListener('click', () => joinPilot({ open: true }));
+  no.addEventListener('click', () => {
+    store(OFFER_KEY, String(Date.now()));
+    closeDialog();
+  });
+  const actions = el('div', null, 'form-actions pilot-join');
   actions.append(go, no);
-  body.append(error, actions);
+  body.append(el('h3', 'How it works'), howItWorks(s), el('p', PRIVACY, 'fine'), actions);
+}
+const spotsText = (s) => `${num(s.left)} ${s.left === 1 ? 'spot' : 'spots'} left`;
+
+/** A brand-new account, while the pilot has room: show them the Plans page with the Pilot card. */
+async function welcome() {
+  const { user } = getState();
+  if (!user || inApp() || pilot() || hasPro()) return false;
+  const made = Date.parse(user.created_at || '');
+  const seen = stored(WELCOME_KEY).split(',');
+  if (!(Date.now() - made < NEW_ACCOUNT_MS) || seen.includes(user.id)) return false;
+  store(WELCOME_KEY, [...seen.filter(Boolean).slice(-20), user.id].join(','));
+  const s = await loadSpots(true);
+  if (!s.open) return false;
+  offered = true;
+  closeDialog();
+  location.hash = '#plans';
+  $('plan-pilot')?.classList.add('is-picked');
+  toast(`Welcome to Internium. Pick the free pilot while it has ${spotsText(s)}.`);
+  return true;
+}
+
+/** The Pilot card on the Plans page: open to join, or what they have if they're in. */
+export async function paintCard() {
+  const card = $('plan-pilot');
+  if (!card) return;
+  const p = pilot();
+  const s = p ? spots || { open: false } : await loadSpots();
+  const show = !inApp() && (!!p || (s.open && !hasPro()));
+  card.hidden = !show;
+  card.closest('.plans')?.classList.toggle('has-pilot', show);
+  if (!show) return;
+  const head = el('h3', 'Pilot');
+  head.append(el('span', p ? 'You’re in' : 'Free', 'tag'));
+  const price = el('p', null, 'price');
+  price.append(el('strong', '$0'), el('span', p ? `until ${shortDate(p.endsAt)}` : `for ${s.days} days`));
+  const nodes = [head, price];
+  if (p) {
+    nodes.push(el('p', `${num(p.credits)} of ${num(p.cap)} credits left. Every Pro tool is on.`, 'plan-lead'));
+    if (!p.feedback) {
+      const b = button(p.bonus ? `Give feedback, get ${num(p.bonus)} more credits` : 'Give feedback');
+      b.addEventListener('click', () => feedbackDialog());
+      nodes.push(b);
+    }
+  } else {
+    const list = el('ul');
+    list.append(
+      el('li', `${num(s.credits)} AI credits for ${s.days} days: every Pro tool, including Local Scout and Connect`),
+      el('li', s.bonus ? `${num(s.bonus)} more credits when you tell us what works (5 short questions)` : 'Tell us what works in 5 short questions'),
+      el('li', 'No card and nothing to cancel. Afterwards you’re on Free, unless you choose Pro'),
+    );
+    const go = button('Join the pilot free');
+    go.addEventListener('click', () => joinPilot({ open: true }));
+    nodes.push(el('span', spotsText(s), 'pilot-spots'), el('p', 'Pro, free, for a small group of students who tell us what works.', 'plan-lead'), list, go, el('p', PRIVACY, 'fine'));
+  }
+  card.replaceChildren(...nodes);
 }
 
 // ---- The feedback form -----------------------------------------------------------------
@@ -251,13 +398,24 @@ export function quickCard(tool, question) {
 
 /** Call once at the start; call the returned function when the account and plan are known. */
 export function initPilot() {
-  window.addEventListener('fieldwork:plan', paintHome);
+  window.addEventListener('fieldwork:plan', () => {
+    paintHome();
+    paintCard();
+  });
   // Out of credits, and the form would add more.
   window.addEventListener('fieldwork:pilot-limit', (e) => feedbackDialog(e.detail));
-  window.addEventListener('hashchange', feedbackFromLink);
-  return () => {
+  window.addEventListener('hashchange', () => {
+    feedbackFromLink();
+    if (location.hash.startsWith('#plans')) paintCard();
+  });
+  return async () => {
     paintHome();
-    if (location.hash === '#feedback') feedbackFromLink();
-    else inviteDialog();
+    paintCard();
+    if (location.hash === '#feedback') return feedbackFromLink();
+    if (invited()) return;
+    // They chose to join the pilot on the site, then made an account (within a day).
+    if (getState().user && Date.now() - Number(stored(JOIN_KEY) || 0) < 86400000) return joinPilot({ open: true });
+    if (await welcome()) return;
+    setTimeout(offer, 2500);
   };
 }
