@@ -11,7 +11,6 @@ import { icon } from './icons.js';
 import { voiceButton, voiceAvailable, openTalk, unlockAudio } from './voice.js';
 import { buildConnect, connectHandoff } from './connect.js';
 import { opportunityCard } from './cards.js';
-import { pilotLine, quickCard } from './pilot.js';
 import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost, refreshStatus } from './pro.js';
 
 const TOOLS = {
@@ -37,7 +36,6 @@ function paintPlanBar() {
   }
   if (isPro()) {
     const s = proStatus();
-    if (s.pilot) return bar.append(...pilotLine());
     bar.append(el('span', s.plan === 'preview' ? 'Pro preview is on' : 'Pro is on', 'plan-chip on'));
     return;
   }
@@ -1572,8 +1570,6 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
         }
         out.replaceChildren(...renderScout(result, wishes, saved.at, () => form.requestSubmit()));
         window.dispatchEvent(new CustomEvent('fieldwork:scout-results', { detail: { from: wrap, saved } }));
-        const ask = quickCard('scout', 'Were these results useful?');
-        if (ask) out.append(ask);
         if (result.postings.length) celebrate();
       } catch (err) {
         if (err.code === 'signin_required') {

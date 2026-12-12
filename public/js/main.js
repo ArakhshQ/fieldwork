@@ -6,7 +6,7 @@ import { setVoiceConfig } from './voice.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
 import { initProfile, renderProfile, renderAccountButton, signInDialog } from './profile.js';
-import { initPro, refreshStatus, planLabel, isPro, proStatus } from './pro.js';
+import { initPro, refreshStatus, planLabel, isPro } from './pro.js';
 import { renderHome } from './home.js';
 import { showStudio, resumePendingScout } from './studio.js';
 import { showCampus, paintCampusNav } from './campus.js';
@@ -18,7 +18,6 @@ import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 import { initBilling, showPlans } from './billing.js';
 import { inApp } from './platform.js';
-import { initPilot, readInvite } from './pilot.js';
 import { initFeedback } from './feedback.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
@@ -60,10 +59,6 @@ function renderMe() {
   for (const id of ['me-avatar', 'top-avatar']) paintAvatar($(id), { photo: profile.photo, initial });
   $('me-name').textContent = name || 'Your profile';
   $('me-plan').textContent = planLabel();
-  // Pilot students see "Pilot" by their name, and beside their photo on phones.
-  const onPilot = !!proStatus().pilot;
-  $('me-plan').classList.toggle('plan-badge', onPilot);
-  $('top-plan').hidden = !onPilot;
   // Members get a silver ring on their avatar.
   for (const id of ['me-avatar', 'top-avatar']) $(id).classList.toggle('member', isPro());
 }
@@ -80,8 +75,6 @@ function renderAll() {
 }
 
 async function start() {
-  readInvite();
-  const pilotReady = initPilot();
   initFeedback();
   hydrateIcons();
   mountBrandMarks();
@@ -168,12 +161,10 @@ async function start() {
   if (proReady && getState().user) await refreshStatus();
   renderMe();
   resumePendingScout();
-  pilotReady();
   // Signing in or out without leaving the page: show the right plan, and run a search that was waiting.
   window.addEventListener('fieldwork:account', async () => {
     if (proReady) await refreshStatus();
     resumePendingScout();
-    if (getState().user) pilotReady();
   });
 }
 
