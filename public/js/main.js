@@ -19,6 +19,7 @@ import { initGmail } from './gmail.js';
 import { initBilling, showPlans } from './billing.js';
 import { inApp } from './platform.js';
 import { initPilot, readInvite } from './pilot.js';
+import { initFeedback } from './feedback.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', connect: 'Connect', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -81,6 +82,7 @@ function renderAll() {
 async function start() {
   readInvite();
   const pilotReady = initPilot();
+  initFeedback();
   hydrateIcons();
   mountBrandMarks();
   mountNavMarker();

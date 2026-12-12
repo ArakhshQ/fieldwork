@@ -52,7 +52,7 @@ export function renderAccountButton() {
 
 /**
  * The sign-in dialog. Google first when it's switched on, then email and password:
- * sign in, create an account (confirmed with a 6-digit code), or reset a forgotten password.
+ * sign in, create an account (confirmed with a code from the email), or reset a forgotten password.
  * `why` says what signing in is for, e.g. Local Scout. `mode` opens it on 'signup'.
  */
 export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 'signin' } = {}) {
@@ -168,15 +168,20 @@ function input(type, label, attrs = {}) {
 }
 
 function codeInput() {
-  return input('text', '6-digit code', {
+  // Supabase's code length is a project setting (6 to 10 digits), so take any of those,
+  // with or without spaces.
+  return input('text', 'Code from the email', {
     inputMode: 'numeric',
     autocomplete: 'one-time-code',
-    pattern: '[0-9]{6}',
-    maxLength: 6,
-    placeholder: '••••••',
+    pattern: '[0-9 ]{6,14}',
+    maxLength: 14,
+    placeholder: 'Numbers only',
     className: 'code-input',
   });
 }
+
+/** The digits of a typed or pasted code. */
+export const codeDigits = (v) => String(v || '').replace(/\D/g, '');
 
 const linkButton = (text, onClick) => {
   const b = el('button', text, 'link-button');
@@ -255,7 +260,7 @@ function signedIn() {
 function emailPanel(panel, mode, ctx, remembered = '') {
   const go = (m, email = remembered) => emailPanel(panel, m, ctx, email);
   const emailField = () => {
-    const f = input('email', 'Email address', { autocomplete: 'email', placeholder: 'you@school.edu', value: remembered });
+    const f = input('email', 'Email address', { autocomplete: 'email', placeholder: 'you@gmail.com', value: remembered });
     return f;
   };
   const strong = (pw) => {
@@ -311,12 +316,12 @@ function emailPanel(panel, mode, ctx, remembered = '') {
     const code = codeInput();
     step(panel, {
       mode,
-      lead: `We sent a 6-digit code to ${remembered}. It can take a minute to arrive; check spam if you don’t see it.`,
+      lead: `We emailed a code to ${remembered}. Type the numbers from that email. It can take a minute to arrive; check spam if you don’t see it.`,
       fields: [code],
       submit: 'Confirm email',
       links: [resendButton(() => resendSignupCode(remembered)), linkButton('Use a different email', () => go('signup'))],
       run: async () => {
-        await verifyEmailCode(remembered, code.i.value.trim(), 'signup');
+        await verifyEmailCode(remembered, codeDigits(code.i.value), 'signup');
         closeDialog();
         toast('Email confirmed. You’re signed in.');
       },
@@ -328,7 +333,7 @@ function emailPanel(panel, mode, ctx, remembered = '') {
     const email = emailField();
     step(panel, {
       mode,
-      lead: 'We’ll email you a 6-digit code to set a new password.',
+      lead: 'We’ll email you a code to set a new password.',
       fields: [email],
       submit: 'Email me a code',
       links: [linkButton('Back to sign in', () => go('signin', email.i.value.trim()))],
@@ -347,7 +352,7 @@ function emailPanel(panel, mode, ctx, remembered = '') {
     pw.wrap.append(el('small', 'At least 8 characters.', 'fine'));
     step(panel, {
       mode,
-      lead: `If there’s an account for ${remembered}, a 6-digit code is on its way. Enter it with your new password.`,
+      lead: `If there’s an account for ${remembered}, a code is on its way. Enter it with your new password.`,
       fields: [code, pw],
       submit: 'Set new password',
       links: [resendButton(() => sendPasswordReset(remembered)), linkButton('Back to sign in', () => go('signin'))],
@@ -355,7 +360,7 @@ function emailPanel(panel, mode, ctx, remembered = '') {
         strong(pw.i.value);
         resetByCode = true;
         setTimeout(() => (resetByCode = false), 5000);
-        await verifyEmailCode(remembered, code.i.value.trim(), 'recovery');
+        await verifyEmailCode(remembered, codeDigits(code.i.value), 'recovery');
         await setPassword(pw.i.value);
         closeDialog();
         toast('Password changed. You’re signed in.');
@@ -381,13 +386,13 @@ export function passwordDialog({ recovery = false } = {}) {
     if (code) fields.unshift(code);
     step(panel, {
       mode: '',
-      lead: needCode ? `We emailed a 6-digit code to ${user.email} to confirm it’s you.` : '',
+      lead: needCode ? `We emailed a code to ${user.email} to confirm it’s you.` : '',
       fields,
       submit: 'Save password',
       run: async () => {
         if (pw.i.value.length < 8) throw new Error('Use at least 8 characters for your password.');
         try {
-          await setPassword(pw.i.value, code?.i.value.trim());
+          await setPassword(pw.i.value, (code ? codeDigits(code.i.value) : undefined));
         } catch (err) {
           if (err.code === 'reauth') return ask(true);
           throw err;

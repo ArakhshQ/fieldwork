@@ -1,4 +1,5 @@
-// The owner's admin page: school requests, contracts, active schools, the student pilot and AI costs.
+// The owner's admin page: students (who signed up, what they did, checkout tries), feedback,
+// school requests, contracts, active schools, the student pilot and AI costs.
 // Everything goes through /api/admin, which checks that you're the owner.
 import { mountBrandMarks } from './brand.js';
 import { $, el, toast, openDialog, closeDialog, closeOnBackdrop } from './ui.js';
@@ -9,12 +10,13 @@ let token = '';
 let data = { inquiries: [], contracts: [], schools: [] };
 let me = {};
 let pilots = null; // the student pilot's report, loaded when its tab opens
-let tab = (location.hash || '#requests').slice(1);
+let tab = (location.hash || '#people').slice(1);
 let showAll = false;
 
 const STATUS = { new: 'New', talking: 'Talking', contract: 'Contract drafted', won: 'Won', closed: 'Closed' };
 const CSTATUS = { draft: 'Draft', sent: 'Waiting for signature', signed: 'Signed, ready to activate', active: 'Active', cancelled: 'Cancelled' };
 const PLAN = { pilot: 'Pilot', department: 'Department', campus: 'Campus', custom: 'Custom' };
+const TITLES = { people: 'Students', activity: 'What students did', checkout: 'Subscriptions and checkout', feedback: 'Feedback', pilot: 'Student pilot' };
 const day = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—');
 const num = (n) => Number(n || 0).toLocaleString('en-US');
 const contractLink = (c) => `${location.origin}/contract/${c.token}`;
@@ -71,13 +73,14 @@ async function refresh() {
 }
 
 window.addEventListener('hashchange', () => {
-  tab = location.hash.slice(1) || 'requests';
+  tab = location.hash.slice(1) || 'people';
   render();
 });
 
 function render() {
   const head = el('header', null, 'adm-head');
-  head.append(el('h1', tab === 'pilot' ? 'Student pilot' : 'Schools admin'));
+  const school = ['requests', 'contracts', 'schools'].includes(tab);
+  head.append(el('h1', TITLES[tab] || 'Schools admin'));
   const waiting = data.contracts.filter((c) => c.status === 'signed').length;
   const out = data.contracts.filter((c) => c.status === 'sent').length;
   const yearly = data.contracts.filter((c) => ['signed', 'active'].includes(c.status)).reduce((s, c) => s + c.price_per_year, 0);
@@ -94,15 +97,15 @@ function render() {
     stats.append(d);
   }
   const nav = el('nav', null, 'campus-tabs');
-  for (const [k, label] of [['requests', 'Requests'], ['contracts', 'Contracts'], ['schools', 'Schools'], ['pilot', 'Student pilot']]) {
+  for (const [k, label] of [['people', 'Students'], ['activity', 'Activity'], ['checkout', 'Subscriptions'], ['feedback', 'Feedback'], ['pilot', 'Student pilot'], ['requests', 'School requests'], ['contracts', 'Contracts'], ['schools', 'Schools']]) {
     const a = el('a', label);
     a.href = `#${k}`;
     if (k === tab) a.setAttribute('aria-current', 'page');
     nav.append(a);
   }
   const body = el('div', null, 'adm-body');
-  ({ requests: renderRequests, contracts: renderContracts, schools: renderSchools, pilot: renderPilot }[tab] || renderRequests)(body);
-  root.replaceChildren(head, ...(tab === 'pilot' ? [] : [stats]), nav, body);
+  ({ people: renderPeople, activity: renderActivity, checkout: renderCheckout, feedback: renderFeedback, requests: renderRequests, contracts: renderContracts, schools: renderSchools, pilot: renderPilot }[tab] || renderPeople)(body);
+  root.replaceChildren(head, ...(school ? [stats] : []), nav, body);
 }
 
 // ---- Requests --------------------------------------------------------------------
@@ -835,6 +838,405 @@ function schoolEditor(s) {
     }
   });
   body.append(form);
+}
+
+// ---- Students: who signed up, what they did, who tried to subscribe (supabase/020) ----------
+let dash = null; // { people, activity, checkouts }, loaded when one of these tabs opens
+const RUN_020 = 'Run supabase/020_admin_dashboard.sql in Supabase (SQL Editor → New query → paste → Run), then reload.';
+const shortDay = (k) => new Date(`${String(k).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const when = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
+const ago = (iso) => {
+  if (!iso) return 'Never';
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 60) return mins <= 1 ? 'Just now' : `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return days < 31 ? `${days} day${days === 1 ? '' : 's'} ago` : day(iso);
+};
+const TOOL = { scout: 'Local Scout (Pro)', 'scout-free': 'Local Scout (free)', connect: 'Connect', 'voice-search': 'Voice search', 'spoken-coach': 'Voice coach', 'spoken-line': 'Read aloud', resume: 'Résumé review', interview: 'Interview practice', outreach: 'Outreach email', coach: 'Coach' };
+const toolName = (t) => TOOL[t] || String(t).replace(/-/g, ' ');
+const WORK = { resume: 'résumé', outreach: 'outreach emails', employers: 'employer list', activity: 'activity log', assist: 'application answers', 'app-checks': 'application checks', coach: 'coach chat', scout: 'Local Scout results', connections: 'Connect people', 'connect-last': 'Connect results' };
+const ACTIVE = new Set(['active', 'trialing', 'past_due']);
+const paying = (p) => !!p.subscription && ACTIVE.has(p.subscription.status);
+const planOf = (p) => (paying(p) ? `Pro (${p.subscription.plan || 'monthly'})` : p.pilot ? 'Pilot' : p.school ? 'School' : 'Free');
+const triesFor = (id) => (Array.isArray(dash?.checkouts) ? dash.checkouts.filter((c) => c.user_id === id) : []);
+const checkoutWord = (rows) => (!rows.length ? '—' : rows.some((c) => c.paid) ? 'Paid' : rows.some((c) => c.status === 'open') ? 'On checkout now' : `Left checkout${rows.length > 1 ? ` ×${rows.length}` : ''}`);
+
+async function loadDash(body, force = false) {
+  if (dash && !force) return true;
+  body.replaceChildren(el('p', 'Loading…', 'fine'));
+  try {
+    dash = await api('people');
+    return true;
+  } catch (err) {
+    body.replaceChildren(el('p', `Couldn’t load students (${err.message}). ${RUN_020}`, 'adm-empty'));
+    return false;
+  }
+}
+
+function refreshButton(body, again) {
+  const b = el('button', 'Refresh', 'button ghost small');
+  b.type = 'button';
+  b.addEventListener('click', async () => {
+    if (await loadDash(body, true)) again(body);
+  });
+  return b;
+}
+
+function statRow(items) {
+  const stats = el('div', null, 'adm-stats');
+  for (const [label, value, note] of items) {
+    const d = el('div', null, 'adm-stat');
+    d.append(el('span', label), el('strong', String(value)), el('small', note));
+    stats.append(d);
+  }
+  return stats;
+}
+
+/** One bar a day. value(d) is the bar's height, say(d) the sentence for that day. */
+function barChart(title, days, value, say, note) {
+  const total = days.reduce((a, d) => a + value(d), 0);
+  if (!total) return block(title, el('p', note || 'Nothing in the last 30 days yet.', 'adm-sub'));
+  const top = Math.max(...days.map(value));
+  const readout = el('p', 'Point at a day for its number.', 'adm-sub adm-readout');
+  readout.setAttribute('aria-live', 'polite');
+  const chart = el('div', null, 'adm-bars');
+  chart.setAttribute('role', 'list');
+  for (const d of days) {
+    const bar = el('button', null, 'adm-bar');
+    bar.type = 'button';
+    bar.setAttribute('role', 'listitem');
+    bar.setAttribute('aria-label', say(d));
+    const fill = el('span');
+    fill.style.setProperty('height', `${value(d) ? Math.max(3, (value(d) / top) * 100) : 0}%`);
+    bar.append(fill);
+    const show = () => (readout.textContent = say(d));
+    bar.addEventListener('mouseenter', show);
+    bar.addEventListener('focus', show);
+    bar.addEventListener('click', show);
+    chart.append(bar);
+  }
+  const axis = el('div', null, 'adm-bars-axis');
+  axis.append(el('span', shortDay(days[0].day)), el('span', shortDay(days[Math.floor(days.length / 2)].day)), el('span', 'Today'));
+  const scale = el('div', null, 'adm-bars-wrap');
+  scale.append(el('span', num(top), 'adm-bars-max'), chart);
+  return block(title, el('p', `Last ${days.length} days: ${num(total)} in all.`, 'adm-sub'), scale, axis, readout);
+}
+
+function renderPeople(body) {
+  loadDash(body).then((ok) => ok && paintPeople(body));
+}
+
+function paintPeople(body) {
+  const people = Array.isArray(dash.people) ? dash.people : [];
+  const daily = Array.isArray(dash.activity?.daily) ? dash.activity.daily : [];
+  const tries = Array.isArray(dash.checkouts) ? dash.checkouts : [];
+  const weekAgo = Date.now() - 7 * 86400000;
+  const today = daily[daily.length - 1] || { active: 0 };
+  const seen7 = people.filter((p) => p.last_active && new Date(p.last_active).getTime() > weekAgo).length;
+  const triedIds = new Set(tries.map((c) => c.user_id).filter(Boolean));
+  const stats = statRow([
+    ['Accounts', num(people.length), `${num(people.filter((p) => new Date(p.created_at).getTime() > weekAgo).length)} new this week`],
+    ['Opened Internium today', num(today.active), `${num(seen7)} in the last 7 days`],
+    ['Used an AI tool', num(people.filter((p) => Number(p.ai_uses) > 0).length), `${num(people.reduce((a, p) => a + Number(p.ai_uses || 0), 0))} uses in all`],
+    ['Pilot students', num(people.filter((p) => p.pilot).length), 'joined a pilot'],
+    ['Paying for Pro', num(people.filter(paying).length), `${num(triedIds.size)} opened checkout`],
+  ]);
+
+  const charts = el('div', null, 'adm-grid-2');
+  charts.append(
+    barChart('New accounts per day', daily, (d) => Number(d.signups), (d) => `${shortDay(d.day)}: ${num(d.signups)} new account${Number(d.signups) === 1 ? '' : 's'}.`),
+    barChart('Students who opened Internium per day', daily, (d) => Number(d.active), (d) => `${shortDay(d.day)}: ${num(d.active)} signed-in student${Number(d.active) === 1 ? '' : 's'}.`, 'Counting starts once 020 is run and the site is deployed: each signed-in student who opens Internium counts once a day.'),
+  );
+
+  // Search and filters
+  const tools = el('div', null, 'adm-tools');
+  const search = Object.assign(el('input'), { type: 'search', placeholder: 'Search email, name, major or city' });
+  search.setAttribute('aria-label', 'Search students');
+  const filter = el('select');
+  filter.setAttribute('aria-label', 'Show');
+  for (const [v, l] of [['all', 'Everyone'], ['active7', 'Opened in the last 7 days'], ['ai', 'Used an AI tool'], ['pilot', 'Pilot students'], ['paying', 'Paying for Pro'], ['tried', 'Opened checkout, didn’t pay'], ['idle', 'Signed up, nothing else yet']]) filter.append(Object.assign(el('option', l), { value: v }));
+  tools.append(search, filter, refreshButton(body, paintPeople));
+
+  const list = el('div');
+  const paint = () => {
+    const q = search.value.trim().toLowerCase();
+    const f = filter.value;
+    const rows = people.filter((p) => {
+      if (q && ![p.email, p.name, p.major, p.city, p.state].some((v) => String(v || '').toLowerCase().includes(q))) return false;
+      if (f === 'active7') return p.last_active && new Date(p.last_active).getTime() > weekAgo;
+      if (f === 'ai') return Number(p.ai_uses) > 0;
+      if (f === 'pilot') return !!p.pilot;
+      if (f === 'paying') return paying(p);
+      if (f === 'tried') return triedIds.has(p.id) && !paying(p);
+      if (f === 'idle') return !Number(p.ai_uses) && !Number(p.saved) && !Number(p.applications) && !(p.work || []).length && !p.roadmap;
+      return true;
+    });
+    if (!rows.length) return list.replaceChildren(el('p', 'No students match.', 'adm-empty'));
+    const t = el('table', null, 'adm-table adm-people');
+    const head = el('tr');
+    for (const [h, n] of [['Student'], ['Joined'], ['Last seen'], ['Days', 1], ['Saved', 1], ['Tracking', 1], ['AI uses', 1], ['Plan'], ['Checkout']]) head.append(el('th', h, n ? 'num' : ''));
+    const thead = el('thead');
+    thead.append(head);
+    const tbody = el('tbody');
+    for (const p of rows) {
+      const tr = el('tr', null, 'adm-click');
+      tr.tabIndex = 0;
+      const who = el('td');
+      who.append(el('strong', p.email || '(no email)'), el('small', [p.name, p.major, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || (p.confirmed ? 'No profile yet' : 'Email not confirmed yet'), 'adm-sub'));
+      const lastSeen = p.last_active && (!p.last_sign_in_at || p.last_active > p.last_sign_in_at) ? p.last_active : p.last_sign_in_at;
+      tr.append(
+        who,
+        el('td', day(p.created_at)),
+        el('td', ago(lastSeen)),
+        el('td', num(p.days), 'num'),
+        el('td', num(p.saved), 'num'),
+        el('td', Number(p.applied) ? `${num(p.applications)} (${num(p.applied)} applied)` : num(p.applications), 'num'),
+        el('td', num(p.ai_uses), 'num'),
+        el('td', planOf(p)),
+        el('td', checkoutWord(triesFor(p.id))),
+      );
+      const open = () => personDialog(p);
+      tr.addEventListener('click', open);
+      tr.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()));
+      tbody.append(tr);
+    }
+    t.append(thead, tbody);
+    const wrap = el('div', null, 'adm-table-wrap');
+    wrap.append(t);
+    list.replaceChildren(el('p', `${num(rows.length)} of ${num(people.length)} students. Click a student to see everything they did.`, 'adm-sub'), wrap);
+  };
+  search.addEventListener('input', paint);
+  filter.addEventListener('change', paint);
+  paint();
+  body.replaceChildren(stats, charts, block('Everyone with an account', tools, list));
+}
+
+// One line per thing a student did.
+function sentence(e) {
+  const d = e.detail || '';
+  switch (e.kind) {
+    case 'signup': return `Made an account (${d === 'google' ? 'Google' : 'email'})`;
+    case 'visit': return 'Opened Internium';
+    case 'saved': return `Saved “${d}”`;
+    case 'application': return `Started tracking “${d}”`;
+    case 'application_update': return `Updated “${d}”`;
+    case 'work': return `Saved their ${WORK[d] || d}`;
+    case 'roadmap': return 'Updated their roadmap';
+    case 'ai': {
+      const [tool, n] = d.split(' ×');
+      return `Used ${toolName(tool)}${Number(n) > 1 ? ` ${n} times` : ''} that day`;
+    }
+    case 'pilot': return `Joined the pilot “${d}”`;
+    case 'feedback': return `Sent feedback (${d})`;
+    case 'subscription': return `Pro subscription: ${d}`;
+    default: return `${e.kind} ${d}`;
+  }
+}
+
+function timeline(events, { showEmail = true } = {}) {
+  if (!events.length) return el('p', 'Nothing yet.', 'adm-sub');
+  const box = el('div', null, 'adm-timeline');
+  let lastDay = '';
+  for (const e of events) {
+    const k = String(e.at).slice(0, 10);
+    if (k !== lastDay) {
+      box.append(el('h3', day(e.at)));
+      lastDay = k;
+    }
+    const row = el('p', null, `adm-event kind-${e.kind}`);
+    row.append(el('time', e.whole_day ? 'that day' : new Date(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })));
+    if (showEmail) row.append(el('strong', e.email || ''));
+    row.append(el('span', sentence(e)));
+    box.append(row);
+  }
+  return box;
+}
+
+async function personDialog(p) {
+  const body = openDialog(p.email || 'Student', [[p.name, p.major, p.level, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'No profile filled in yet.']);
+  const facts = el('dl', null, 'adm-facts');
+  const tools = Object.entries(p.tools || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${toolName(t)} ${num(n)}`).join(', ');
+  const tries = triesFor(p.id);
+  for (const [k, v] of [
+    ['Joined', `${day(p.created_at)} with ${p.provider === 'google' ? 'Google' : 'email'}${p.confirmed ? '' : ' (email not confirmed)'}`],
+    ['Last signed in', when(p.last_sign_in_at)],
+    ['Days they opened Internium', num(p.days)],
+    ['Plan', planOf(p) + (p.subscription?.cancelling ? ', cancelling' : '') + (p.school ? ` · ${p.school}` : '')],
+    ['Saved', num(p.saved)],
+    ['Tracking', `${num(p.applications)} (${num(p.applied)} applied or further)`],
+    ['Work saved', (p.work || []).map((w) => WORK[w] || w).join(', ') + (p.resume ? (p.work?.length ? ', résumé file' : 'résumé file') : '') + (p.roadmap ? ', roadmap' : '') || 'None'],
+    ['AI tools', tools ? `${tools} (cost us ${usd(p.ai_usd)})` : 'None yet'],
+    ['Checkout', tries.length ? tries.map((c) => `${when(c.at)}: ${c.plan || 'Pro'}, ${c.paid ? 'paid' : c.status === 'open' ? 'on the page' : 'left without paying'}`).join(' · ') : 'Never opened it'],
+    ['Feedback sent', num(p.feedback)],
+  ]) {
+    const d = el('div');
+    d.append(el('dt', k), el('dd', v));
+    facts.append(d);
+  }
+  const story = el('div', null, 'adm-person-story');
+  story.append(el('p', 'Loading what they did…', 'fine'));
+  body.append(facts, el('h3', 'Everything they did'), story);
+  try {
+    const a = await api(`people/${p.id}`);
+    story.replaceChildren(timeline(a.events || [], { showEmail: false }));
+  } catch (err) {
+    story.replaceChildren(el('p', err.message, 'adm-empty'));
+  }
+}
+
+function renderActivity(body) {
+  loadDash(body).then((ok) => ok && paintActivity(body));
+}
+
+function paintActivity(body) {
+  const events = Array.isArray(dash.activity?.events) ? dash.activity.events : [];
+  const daily = Array.isArray(dash.activity?.daily) ? dash.activity.daily : [];
+  const tools = el('div', null, 'adm-tools');
+  const filter = el('select');
+  filter.setAttribute('aria-label', 'Show');
+  for (const [v, l] of [['all', 'Everything'], ['nov', 'Everything but “opened Internium”'], ['signup', 'New accounts'], ['ai', 'AI tools'], ['saved', 'Saved and tracked'], ['work', 'Work saved'], ['subscription', 'Subscriptions and pilot'], ['feedback', 'Feedback']]) filter.append(Object.assign(el('option', l), { value: v }));
+  filter.value = 'nov';
+  tools.append(filter, refreshButton(body, paintActivity));
+  const list = el('div');
+  const paint = () => {
+    const f = filter.value;
+    const rows = events.filter((e) =>
+      f === 'all' ? true
+      : f === 'nov' ? e.kind !== 'visit'
+      : f === 'saved' ? ['saved', 'application', 'application_update'].includes(e.kind)
+      : f === 'work' ? ['work', 'roadmap'].includes(e.kind)
+      : f === 'subscription' ? ['subscription', 'pilot'].includes(e.kind)
+      : e.kind === f);
+    list.replaceChildren(timeline(rows));
+  };
+  filter.addEventListener('change', paint);
+  paint();
+  body.replaceChildren(
+    barChart('AI tool uses per day', daily, (d) => Number(d.ai), (d) => `${shortDay(d.day)}: ${num(d.ai)} AI use${Number(d.ai) === 1 ? '' : 's'}.`),
+    block('Last 30 days, newest first', el('p', 'From what Internium keeps for each account: sign-ups, days opened, saves, tracked applications, saved work, AI tools (counted per day), pilot, feedback and subscriptions. Searches and pages viewed aren’t recorded.', 'adm-sub'), tools, list),
+  );
+}
+
+function renderCheckout(body) {
+  loadDash(body).then((ok) => ok && paintCheckout(body));
+}
+
+function paintCheckout(body) {
+  const people = Array.isArray(dash.people) ? dash.people : [];
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const nodes = [];
+  if (dash.checkouts === null) nodes.push(block('Checkout tries', el('p', 'Stripe isn’t connected (no STRIPE_SECRET_KEY), so there’s nothing to show.', 'adm-sub')));
+  else if (dash.checkouts?.error) nodes.push(block('Checkout tries', el('p', `Couldn’t ask Stripe: ${dash.checkouts.error}`, 'adm-empty')));
+  else {
+    const rows = dash.checkouts || [];
+    const paid = rows.filter((c) => c.paid);
+    const left = rows.filter((c) => !c.paid && c.status === 'expired');
+    const open = rows.filter((c) => !c.paid && c.status === 'open');
+    const students = new Set(rows.map((c) => c.user_id).filter(Boolean));
+    nodes.push(
+      statRow([
+        ['Opened checkout', num(rows.length), `${num(students.size)} student${students.size === 1 ? '' : 's'}`],
+        ['Paid', num(paid.length), paid.length ? `$${paid.reduce((a, c) => a + c.amount, 0).toFixed(2)} in all` : 'none yet'],
+        ['Left without paying', num(left.length), 'Stripe closes an unpaid checkout after 24 hours'],
+        ['Still open', num(open.length), 'opened in the last 24 hours'],
+      ]),
+      block(
+        'Every checkout, newest first',
+        rows.length
+          ? table(['When', 'Student', 'Plan', '#Amount', 'What happened'], rows.map((c) => [when(c.at), byId.get(c.user_id)?.email || c.email || '(unknown)', c.plan || 'Pro', `${c.currency === 'USD' ? '$' : `${c.currency} `}${c.amount.toFixed(2)}`, c.paid ? 'Paid' : c.status === 'open' ? 'On the checkout page (or left in the last 24 h)' : 'Left without paying']))
+          : el('p', 'Nobody has opened checkout yet. A row appears here each time a student presses a Pro plan’s button and reaches Stripe.', 'adm-sub'),
+        el('p', 'From Stripe: each time someone pressed Upgrade and reached Stripe’s payment page.', 'fine'),
+      ),
+    );
+  }
+  const subs = people.filter((p) => p.subscription);
+  nodes.push(
+    block(
+      'Pro subscriptions',
+      subs.length
+        ? table(['Student', 'Plan', 'Status', 'Renews or ends'], subs.map((p) => [p.email, p.subscription.plan || 'pro', `${p.subscription.status}${p.subscription.cancelling ? ', cancelling' : ''}`, day(p.subscription.ends)]))
+        : el('p', 'No subscriptions yet.', 'adm-sub'),
+    ),
+  );
+  const top = el('div', null, 'adm-tools');
+  top.append(refreshButton(body, paintCheckout));
+  body.replaceChildren(top, ...nodes);
+}
+
+// ---- Feedback: the "Send feedback" form, plus what pilot students answered ---------------
+const KIND = { idea: 'Idea', problem: 'Problem', praise: 'Liked', other: 'Other' };
+async function renderFeedback(body) {
+  body.replaceChildren(el('p', 'Loading…', 'fine'));
+  let fb;
+  try {
+    fb = await api('feedback');
+  } catch (err) {
+    body.replaceChildren(el('p', `Couldn’t load feedback (${err.message}). ${RUN_020}`, 'adm-empty'));
+    return;
+  }
+  const site = Array.isArray(fb.site) ? fb.site : [];
+  const pilot = Array.isArray(fb.pilot) ? fb.pilot : [];
+  const tools = el('div', null, 'adm-tools');
+  const filter = el('select');
+  filter.setAttribute('aria-label', 'Show');
+  for (const [v, l] of [['open', 'New and seen'], ['new', 'New only'], ['all', 'All, including done']]) filter.append(Object.assign(el('option', l), { value: v }));
+  tools.append(filter);
+  const list = el('div', null, 'adm-list');
+  const paint = () => {
+    const rows = site.filter((f) => (filter.value === 'all' ? true : filter.value === 'new' ? f.status === 'new' : f.status !== 'done'));
+    if (!rows.length) return list.replaceChildren(el('p', site.length ? 'Nothing here. Change “Show” to see the rest.' : 'No feedback yet. Students send it from “Send feedback” at the bottom of Home and Profile.', 'adm-sub'));
+    list.replaceChildren(
+      ...rows.map((f) => {
+        const one = el('section', null, `adm-mail adm-feedback status-${f.status}`);
+        const top = el('div', null, 'adm-card-top');
+        const who = el('div');
+        who.append(el('strong', `${KIND[f.kind] || f.kind} · ${f.account || f.email || 'No email given'}`), el('small', ` ${when(f.created_at)}${f.page ? ` · from ${f.page}` : ''}`, 'adm-sub'));
+        const acts = el('div', null, 'row-actions');
+        acts.append(el('span', f.status === 'new' ? 'New' : f.status === 'seen' ? 'Seen' : 'Done', `adm-chip ${f.status === 'new' ? 'active' : ''}`));
+        for (const [s, label] of [['seen', 'Mark seen'], ['done', 'Done'], ['new', 'Mark new']]) {
+          if (s === f.status) continue;
+          const b = el('button', label, 'button ghost small');
+          b.type = 'button';
+          b.addEventListener('click', async () => {
+            b.disabled = true;
+            try {
+              await api(`feedback/${f.id}`, { method: 'PATCH', body: { status: s } });
+              f.status = s;
+              paint();
+            } catch (err) {
+              toast(err.message);
+              b.disabled = false;
+            }
+          });
+          acts.append(b);
+        }
+        const reply = f.account || f.email;
+        if (reply) {
+          const a = el('a', 'Reply', 'button ghost small');
+          a.href = `mailto:${reply}?subject=${encodeURIComponent('Your Internium feedback')}`;
+          acts.append(a);
+        }
+        top.append(who, acts);
+        one.append(top, el('p', f.message));
+        return one;
+      }),
+    );
+  };
+  filter.addEventListener('change', paint);
+  paint();
+  const fresh = site.filter((f) => f.status === 'new').length;
+  const nodes = [block(`From the feedback form (${site.length}${fresh ? `, ${fresh} new` : ''})`, tools, list)];
+  if (pilot.length) {
+    const full = pilot.filter((f) => f.kind === 'full');
+    const quick = pilot.filter((f) => f.kind === 'quick');
+    if (full.length)
+      nodes.push(block(`Pilot feedback (${full.length})`, table(['When', 'Student', 'Without Internium', 'Fair price', 'Helped most', 'Confusing or broken'], full.map((f) => [day(f.created_at), f.email, MISS[f.answers.missing] || '', FAIR[f.answers.price || ''] || '', f.answers.best || '', f.answers.problem || '']))));
+    if (quick.length)
+      nodes.push(block('Pilot quick answers after a result', table(['When', 'Tool', 'Useful?', 'Comment', 'Student'], quick.map((f) => [day(f.created_at), f.answers.tool === 'scout' ? 'Local Scout' : 'Connect', f.answers.useful ? 'Yes' : 'Not really', f.answers.note || '', f.email]))));
+  }
+  body.replaceChildren(...nodes);
 }
 
 // Module scripts run after the deferred Supabase script, so the page is ready here.

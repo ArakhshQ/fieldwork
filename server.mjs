@@ -437,6 +437,7 @@ export function createApp({
 
     if (req.method === 'GET' && url.pathname === '/api/pro/status') {
       const who = await pro.identify(req);
+      if (who && who.kind !== 'preview') admin.touch(who.id); // the days they opened Internium (020)
       const [remaining, scout] = await Promise.all([who && who.plan !== 'free' ? pro.remaining(who) : null, who && who.kind !== 'preview' ? limits.status(who) : null]);
       if (scout && 'open' in scout) scout.open = scout.open && pro.budgetLeft() > 0;
       return send(200, {
@@ -451,6 +452,7 @@ export function createApp({
     }
 
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
+    if (url.pathname === '/api/feedback' && req.method === 'POST') return admin.feedback(req, await pro.user(req), send);
 
     if (url.pathname === '/api/pilot/open' && req.method === 'GET') return send(200, await pilot.open());
     if (url.pathname.startsWith('/api/pilot/') && req.method === 'POST') return pilot.handle(req, res, url, { send, pro, readBody });
