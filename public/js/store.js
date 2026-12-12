@@ -466,7 +466,7 @@ export async function signInWithGoogleToken(token, nonce) {
 }
 
 // ---- Email and password accounts --------------------------------------------------------
-// Supabase emails a 6-digit code (and a link) for confirming a new account and for resetting a
+// Supabase emails a code (and a link) for confirming a new account and for resetting a
 // password. Typing the code works the same on the web and in the phone app, so the app never has
 // to catch a link.
 const needDb = () => {
@@ -490,7 +490,7 @@ export async function signInWithEmail(email, password) {
   if (error) throw error;
 }
 
-/** Check a 6-digit code: kind is 'signup' (confirm the email) or 'recovery' (reset the password). */
+/** Check the emailed code (6 to 10 digits, whatever Supabase is set to): kind is 'signup' (confirm the email) or 'recovery' (reset the password). */
 export async function verifyEmailCode(email, code, kind) {
   needDb();
   const { error } = await db.auth.verifyOtp({ email, token: code, type: kind });
@@ -521,7 +521,7 @@ export async function setPassword(password, nonce) {
   if (!nonce && /reauthenticat/i.test(error.message || '')) {
     const r = await db.auth.reauthenticate();
     if (r.error) throw r.error;
-    throw Object.assign(new Error('We emailed you a 6-digit code to confirm it’s you.'), { code: 'reauth' });
+    throw Object.assign(new Error('We emailed you a code to confirm it’s you.'), { code: 'reauth' });
   }
   throw error;
 }

@@ -1387,6 +1387,25 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 .adm-facts div { display: grid; gap: 2px; }
 .adm-facts dt { color: var(--muted); font-size: 0.8rem; }
 .adm-facts dd { margin: 0; overflow-wrap: anywhere; }
+.adm-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 18px; }
+.adm-grid-2 > .adm-card { margin: 0; }
+.adm-people td small { display: block; margin-top: 2px; font-size: 0.8rem; }
+.adm-click { cursor: pointer; }
+.adm-click:hover td, .adm-click:focus-visible td { background: var(--bg); }
+.adm-click:focus-visible { outline: 2px solid var(--accent, #2f4bd6); outline-offset: -2px; }
+.adm-tools input[type='search'] { flex: 1 1 260px; min-width: 0; }
+.adm-tools + div { margin-top: 14px; }
+.adm-timeline { display: grid; gap: 2px; max-height: 70vh; overflow: auto; }
+.adm-timeline h3 { margin: 14px 0 4px; color: var(--muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.adm-timeline h3:first-child { margin-top: 0; }
+.adm-event { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+.adm-event time { flex: 0 0 72px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.adm-event strong { flex: 0 1 240px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.adm-event span { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.adm-event.kind-visit { color: var(--muted); }
+.adm-person-story .adm-timeline { max-height: 50vh; }
+.adm-feedback.status-done { opacity: 0.65; }
+.adm-feedback > p { margin: 10px 0 0; white-space: pre-wrap; }
 .adm-code-inline { font-weight: 600; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 .adm-quote { margin: 0; font-size: 1.05rem; }
 .adm-card textarea { width: 100%; resize: vertical; }
@@ -2229,7 +2248,16 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 .password-box { position: relative; display: block; }
 .password-box input { width: 100%; padding-right: 64px; }
 .password-box .show-password { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.86rem; }
-.code-input { letter-spacing: 0.5em; font-size: 1.3rem; text-align: center; font-variant-numeric: tabular-nums; }
+.code-input { letter-spacing: 0.25em; font-size: 1.25rem; text-align: center; font-variant-numeric: tabular-nums; }
+.code-input::placeholder { letter-spacing: normal; font-size: 0.95rem; }
+.feedback-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.feedback-kinds legend { margin-bottom: 8px; padding: 0; }
+.feedback-kind { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); font-size: 0.9rem; cursor: pointer; }
+.feedback-kind:has(input:checked) { background: var(--ink); color: #fff; box-shadow: none; }
+.feedback-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.feedback-kind:has(input:focus-visible) { outline: 2px solid var(--accent, #2f4bd6); outline-offset: 2px; }
+.feedback-form textarea { width: 100%; resize: vertical; }
+.feedback-form .field { display: grid; gap: 6px; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 0.92rem; }
 .auth-links .link-button:disabled { color: var(--muted); text-decoration: none; cursor: default; }
 
