@@ -200,7 +200,9 @@ function listen(onPartial, onSound, { pause = PAUSE_MS, unfinished = UNFINISHED_
   return new Promise((resolve, reject) => {
     const Rec = Recognition();
     const r = new Rec();
-    r.lang = navigator.language || 'en-US';
+    // Always English: the site is in English, and a browser set to another language either refuses
+    // to start ("language-not-supported") or hears English as that language.
+    r.lang = 'en-US';
     r.interimResults = true;
     // Keep the microphone open through pauses. We decide when they've finished, not the browser.
     r.continuous = true;
@@ -292,7 +294,21 @@ const MIC_ERRORS = {
   'service-not-allowed': 'Your browser doesn’t allow voice input here. Type instead.',
   'audio-capture': 'No microphone was found. Plug one in, or type instead.',
   network: 'Voice input needs an internet connection. Check it and try again.',
+  'language-not-supported': 'Your browser couldn’t start voice input in English. Type your search instead.',
 };
+/** What to show when listening failed; an unknown reason is named, so it can be reported. */
+const micError = (code, rest) => MIC_ERRORS[code] || `Voice input stopped${code ? ` (${code})` : ''}. ${rest}`;
+// Said, and shown, when nothing was heard: a few ways to ask again, so it doesn't sound like a machine.
+// Fixed lines, so the natural voice makes each one once and the server keeps it.
+export const AGAIN = [
+  'Sorry, I missed that. Go ahead.',
+  'I didn’t catch that. Could you say it once more?',
+  'Could you try that again?',
+  'One more time, a little louder?',
+  'I’m listening. What are you looking for?',
+  'Hmm, nothing came through. Try again?',
+];
+const again = () => AGAIN[Math.floor(Math.random() * AGAIN.length)];
 
 // ---- The full-screen view ------------------------------------------------------------------
 
@@ -471,6 +487,7 @@ export function openVoice({ mode, onResult }) {
     foot: pro ? 'Pro: unlimited voice searches, one credit each.' : 'Free accounts get one voice search. Pro has unlimited voice search.',
   });
   let autoRun = null;
+  let misses = 0;
   v.onClose = () => clearTimeout(autoRun);
   const fail = (message) => {
     v.setState('error', 'Let’s try that again');
@@ -494,10 +511,18 @@ export function openVoice({ mode, onResult }) {
     try {
       said = await v.hear();
     } catch (err) {
-      return fail(MIC_ERRORS[err.code] || 'Voice input stopped. Try again, or type your search.');
+      return fail(micError(err.code, 'Try again, or type your search.'));
     }
     if (v.closed) return;
-    if (!said) return fail('We didn’t hear anything. Speak after the question, a little closer to the microphone.');
+    // Nothing heard: ask again out loud, twice, before stopping with buttons.
+    if (!said) {
+      if (misses < 2) {
+        misses += 1;
+        return round(again(), earlier, followUp);
+      }
+      return fail('We didn’t hear anything. Check that your microphone is on and allowed for this site, or type your search.');
+    }
+    misses = 0;
     v.heard.textContent = `“${said}”`;
     v.hint.hidden = true;
     v.setState('thinking', 'Got it. Setting up your search…');
@@ -620,7 +645,7 @@ export function openTalk({ returning = false, reply, greeting: line = '', foot =
     try {
       said = await v.hear();
     } catch (err) {
-      return pause(MIC_ERRORS[err.code] || 'Voice input stopped. Tap to talk again.');
+      return pause(micError(err.code, 'Tap to talk again.'));
     }
     if (v.closed) return;
     if (!said) {

@@ -175,13 +175,13 @@ test('voice: guests sign in, free accounts get one try, a follow-up answer is fr
   const { post } = await voiceServer(t, { reply: (n) => (n === 1 ? { field: '', places: [{ city: 'Austin', state: 'TX' }], ask: 'What kind of internship?' } : { field: 'marketing', places: [{ city: 'Austin', state: 'TX' }, { city: 'Dallas', state: 'TX' }] }) });
   assert.equal((await post({ mode: 'scout', transcript: 'internship in Austin' }, {})).status, 401);
   assert.equal((await post({ mode: 'nope', transcript: 'hello there' })).status, 400);
-  const first = await post({ mode: 'scout', transcript: 'something in Austin' });
+  const first = await post({ mode: 'scout', transcript: 'something in Austin or nearby, not sure' });
   assert.equal(first.status, 200);
   const a = await first.json();
   assert.deepEqual(a.missing, ['field']);
   assert.equal(a.ask, 'What kind of internship?');
   assert.equal(a.free, true);
-  const answer = await post({ mode: 'scout', transcript: 'something in Austin. marketing, and Dallas too', followUp: true });
+  const answer = await post({ mode: 'scout', transcript: 'something in Austin or nearby, not sure. marketing, and Dallas too', followUp: true });
   const b = await answer.json();
   assert.equal(b.search.field, 'marketing');
   assert.deepEqual(b.search.places, [{ city: 'Austin', state: 'Texas' }], 'free: one city');
@@ -193,12 +193,22 @@ test('voice: guests sign in, free accounts get one try, a follow-up answer is fr
   assert.equal(sneaky.status, 429, 'a made-up follow-up is not a free pass');
 });
 
-test('voice: if the AI fails, the free try comes back; Pro spends one credit per search', async (t) => {
-  const failing = await voiceServer(t, { reply: (n) => (n === 1 ? 'fail' : { q: 'chemistry', type: 'research' }) });
-  assert.equal((await failing.post({ mode: 'research', transcript: 'chemistry research' })).status, 502);
-  const ok = await failing.post({ mode: 'research', transcript: 'chemistry research' });
-  assert.equal(ok.status, 200, 'the try was given back');
-  assert.equal((await ok.json()).search.q, 'chemistry');
+test('voice: a plain sentence needs no AI, and a harder one is still read when the AI is down; Pro spends one credit per search', async (t) => {
+  const failing = await voiceServer(t, { reply: 'fail' });
+  const hard = await failing.post({ mode: 'research', transcript: 'chemistry research in Boston or Cambridge' });
+  assert.equal(hard.status, 200, 'read from the words when the AI can’t be reached');
+  const h = (await hard.json()).search;
+  assert.equal(h.q, 'chemistry');
+  assert.equal(h.city, 'Boston');
+  assert.equal(failing.calls.length, 1, 'the AI was tried first for the harder sentence');
+
+  const plain = await voiceServer(t, { reply: 'fail' });
+  const ok = await plain.post({ mode: 'scout', transcript: 'I am looking for marketing internships in Boston' });
+  assert.equal(ok.status, 200);
+  const p = await ok.json();
+  assert.equal(p.search.field, 'marketing');
+  assert.deepEqual(p.search.places, [{ city: 'Boston', state: 'Massachusetts' }]);
+  assert.equal(plain.calls.length, 0, 'no AI call for a plain sentence');
 
   const pro = await voiceServer(t, { reply: { field: 'design', places: [{ city: 'Austin', state: 'TX' }, { city: 'Dallas', state: 'TX' }] } });
   const headers = { 'X-Pro-Code': 'preview-code-123' };
