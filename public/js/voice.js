@@ -189,6 +189,9 @@ export async function say(text, { purpose = 'prompt' } = {}) {
 // longer still. "Done talking" always ends it straight away.
 export const PAUSE_MS = 2200;
 export const UNFINISHED_MS = 4200;
+// How long we keep the microphone open while nothing has been said yet. Browsers give up after a few
+// quiet seconds ("no-speech"); people need longer than that to start, so we listen again until this runs out.
+export const START_MS = 25000;
 const UNFINISHED = /(?:,|\b(?:and|or|but|so|because|in|near|around|at|for|to|with|without|of|on|from|about|like|the|a|an|my|some|any|this|that|which|who|where|i|i'm|i’m|um|uh|uhm|er|maybe|also|plus|then|than|more|less|very|really|just|kind|sort|looking|want|need))\s*$/i;
 export const sounds = (text) => (UNFINISHED.test(String(text).trim()) ? 'unfinished' : 'finished');
 
@@ -247,8 +250,13 @@ function listen(onPartial, onSound, { pause = PAUSE_MS, unfinished = UNFINISHED_
       onSound(false);
       // The browser stopped by itself (a long pause, or its own time limit) but they haven't finished:
       // keep what we have and listen again.
-      const keepGoing = !ending && !settled && (!failed || failed === 'no-speech') && words() && Date.now() < deadline;
+      // Nothing said yet counts too: the browser gives up after a few quiet seconds, often just as
+      // they are about to speak, so we open the microphone again instead of saying "try again".
+      const quietStop = !failed || failed === 'no-speech' || failed === 'aborted';
+      const patient = words() ? Date.now() < deadline : Date.now() < startBy && restarts < 12;
+      const keepGoing = !ending && !settled && quietStop && patient;
       if (keepGoing) {
+        restarts += 1;
         banked = [banked, said, partial].map((s) => s.trim()).filter(Boolean).join(' ');
         said = partial = '';
         failed = null;
@@ -263,6 +271,8 @@ function listen(onPartial, onSound, { pause = PAUSE_MS, unfinished = UNFINISHED_
       settle();
     };
     const deadline = Date.now() + longest;
+    const startBy = Date.now() + START_MS;
+    let restarts = 0;
     const cap = setTimeout(end, longest);
     listen.stop = end;
     listen.abort = () => {

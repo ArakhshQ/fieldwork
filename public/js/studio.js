@@ -1418,6 +1418,17 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
       return;
     }
     go.lastChild.textContent = extra.length ? `Scout ${extra.length + 1} cities` : 'Scout my area';
+    // Paying subscribers have searches included: 60 a month on Pro, no monthly limit on Diamond.
+    if (mine && mine.per !== 'week' && typeof mine.left === 'number') {
+      const need = 1 + extra.length / 2;
+      note.textContent =
+        mine.left < need
+          ? mine.per === 'day'
+            ? `That’s today’s ${mine.of} searches, the fair-use limit. They start again tomorrow.`
+            : `You’ve used this month’s ${mine.of} Local Scout searches. They start again on ${resetText(mine)}.`
+          : `Takes 1–2 minutes${extra.length ? ' or a little more' : ''}. Included in your plan: ${mine.unlimited ? 'unlimited searches' : `${halves(mine.left)} of ${mine.of} searches left this month`}. If nothing turns up, the search isn’t counted.`;
+      return;
+    }
     const cost = (creditCost('scout') || 0) + extra.length * (creditCost('scout_city') || 0);
     const left = creditsLeft();
     const used = mine && mine.per === 'week' ? Math.round((Number(mine.used) || 0) * 100) : null;
