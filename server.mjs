@@ -17,7 +17,7 @@ import { townState, stateName } from './lib/locations.mjs';
 import { createScoutLimits } from './lib/scout-limits.mjs';
 import { createAdmin } from './lib/admin.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
-import { startStripeSetup } from './lib/stripe-setup.mjs';
+import { startStripeSetup, refreshPortal } from './lib/stripe-setup.mjs';
 import { deleteAccount } from './lib/account.mjs';
 import { sendMail, accountDeletedEmail } from './lib/mailer.mjs';
 import { createVoice } from './lib/voice.mjs';
@@ -193,6 +193,7 @@ export function createApp({
         });
         const plans = r.ok ? await r.json() : [];
         stripe.diamondReady = Array.isArray(plans) && plans.includes('diamond');
+        if (stripe.diamondReady && stripeSetup) stripeSetup.done.then(() => refreshPortal(stripe, { env, fetchImpl })).catch((e) => console.error('Stripe portal:', e.message));
       } catch {
         /* ask again later */
       }
