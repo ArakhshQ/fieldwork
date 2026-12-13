@@ -1,5 +1,5 @@
 // Discover: the sentence-style search, its pickers, filters and results.
-import { $, el, toast, fillStateSelect, stateAbbr, reducedMotion, closeOnBackdrop, ago } from './ui.js';
+import { $, el, toast, US_STATES, stateAbbr, reducedMotion, closeOnBackdrop, ago } from './ui.js';
 import { getState } from './store.js';
 import { opportunityCard } from './cards.js';
 import { isPro, proHeaders } from './pro.js';
@@ -117,16 +117,13 @@ function optionList(options, current, onPick) {
 function buildPlacePicker(picker) {
   const city = el('input');
   city.maxLength = 80;
-  city.placeholder = 'City, e.g. Boston';
-  city.value = prefs.city;
-  const state = el('select');
-  fillStateSelect(state, 'Any state');
-  state.value = prefs.state;
+  city.placeholder = 'e.g. Boston, or Texas';
+  city.value = prefs.city ? [prefs.city, prefs.state ? stateAbbr(prefs.state) : ''].filter(Boolean).join(', ') : prefs.state;
   const radii = el('div', null, 'radius');
   let radius = prefs.radius;
   const paint = () => {
     for (const b of radii.children) b.setAttribute('aria-pressed', String(Number(b.dataset.r) === radius));
-    radii.hidden = !city.value.trim();
+    radii.hidden = !city.value.trim() || US_STATES.some(([code, name]) => [code.toLowerCase(), name.toLowerCase()].includes(city.value.trim().toLowerCase()));
   };
   for (const r of RADII) {
     const b = el('button', r ? `${r} mi` : 'Any', 'chip small');
@@ -143,9 +140,13 @@ function buildPlacePicker(picker) {
 
   const apply = el('button', 'Use this place', 'button small');
   apply.type = 'button';
-  apply.addEventListener('click', () => {
-    prefs.city = city.value.trim();
-    prefs.state = state.value;
+  apply.addEventListener('click', async () => {
+    const typed = city.value.trim();
+    // The server knows the towns: "Boston" → Boston, Massachusetts; "Texas" → the whole state.
+    const t = typed ? await fetch(`/api/place?q=${encodeURIComponent(typed)}`).then((r) => r.json()).catch(() => null) : null;
+    if (typed && t?.many && !t.state) return toast(`More than one state has a ${t.city}. Add the state, like “${t.city}, IL”.`);
+    prefs.city = t ? t.city : typed;
+    prefs.state = t?.stateName || '';
     prefs.radius = prefs.city ? radius : 0;
     renderSentence();
     closePicker();
@@ -157,14 +158,12 @@ function buildPlacePicker(picker) {
     renderSentence();
     closePicker();
   });
-  const cityLabel = el('label', 'City');
+  const cityLabel = el('label', 'Town or state');
   cityLabel.append(city);
-  const stateLabel = el('label', 'State');
-  stateLabel.append(state);
   const actions = el('div', null, 'picker-actions');
   actions.append(apply, anywhere);
-  picker.append(el('p', 'Where?', 'picker-title'), cityLabel, stateLabel, radii, actions);
-  for (const input of [city, state])
+  picker.append(el('p', 'Where?', 'picker-title'), cityLabel, radii, actions);
+  for (const input of [city])
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -336,6 +335,7 @@ async function runSearch({ typeOnce = false } = {}) {
   }
   loading = true;
   lastQuery = input;
+  rememberSearch(input);
   listings = [];
   research = { programs: [], labs: [] };
   web = { state: 'idle', results: [], error: '', queries: [], warnings: '' };
@@ -527,6 +527,62 @@ function renderResults() {
   }
 }
 
+// ---- Recent searches -----------------------------------------------------------
+// The last few searches, kept on this device, so a student can run one again with a click.
+const RECENT = 'fieldwork-recent-searches';
+function recentSearches() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT) || '[]');
+    return Array.isArray(list) ? list.filter((x) => x && typeof x.q === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function rememberSearch(input) {
+  const one = { q: input.q.trim().slice(0, 240), type: input.type, city: input.city || '', state: input.state || '', season: input.season || '', at: Date.now() };
+  const same = (x) => x.q.toLowerCase() === one.q.toLowerCase() && x.type === one.type && x.city === one.city && x.state === one.state;
+  try {
+    localStorage.setItem(RECENT, JSON.stringify([one, ...recentSearches().filter((x) => !same(x))].slice(0, 8)));
+  } catch {
+    /* storage blocked: no list */
+  }
+  paintRecent();
+}
+function paintRecent() {
+  const box = $('discover-recent');
+  if (!box) return;
+  const list = recentSearches();
+  box.hidden = !list.length;
+  if (!list.length) return;
+  const ul = el('ul');
+  for (const s of list) {
+    const where = s.city ? [s.city, s.state ? stateAbbr(s.state) : ''].filter(Boolean).join(', ') : s.state;
+    const b = el('button', null, 'recent-item');
+    b.type = 'button';
+    b.append(el('strong', s.q), el('span', [s.type === 'research' ? 'Research' : s.type === 'internship' ? 'Internships' : 'Everything', where].filter(Boolean).join(' · ')));
+    b.addEventListener('click', () => {
+      applyPreset({ q: s.q, type: s.type, city: s.city, state: s.state, season: s.season });
+      runSearch();
+    });
+    const li = el('li');
+    li.append(b);
+    ul.append(li);
+  }
+  const clear = el('button', 'Clear', 'link-button');
+  clear.type = 'button';
+  clear.addEventListener('click', () => {
+    try {
+      localStorage.removeItem(RECENT);
+    } catch {
+      /* nothing to clear */
+    }
+    paintRecent();
+  });
+  const head = el('div', null, 'recent-head');
+  head.append(el('h2', 'Recent searches'), clear);
+  box.replaceChildren(head, ul);
+}
+
 // ---- Wiring ----------------------------------------------------------------
 function applyPreset(p) {
   Object.assign(prefs, blank(), p);
@@ -597,6 +653,7 @@ function cyclePlaceholder() {
 }
 
 export function initDiscover() {
+  paintRecent();
   $('search-form').addEventListener('submit', (e) => {
     e.preventDefault();
     closePicker(false);
@@ -728,7 +785,7 @@ export function setSearchAvailability(c) {
   const programs = (config.research?.programs || 0) + (config.research?.labs || 0);
   const text = document.getElementById('find-mode-text');
   if (text && jobs + programs > 0)
-    text.textContent = `Searches ${jobs ? `${jobs.toLocaleString()} internships` : ''}${jobs && programs ? ' and ' : ''}${programs ? `${programs.toLocaleString()} research programs and funded labs` : ''} across the US in seconds${config.searchConfigured ? ', plus a live web search with Pro' : ''}. Filter by pay, season, year and remote. Best for well-known programs with set deadlines.`;
+    text.textContent = `${jobs ? `${jobs.toLocaleString()} internships` : ''}${jobs && programs ? ' and ' : ''}${programs ? `${programs.toLocaleString()} research programs and labs` : ''}, in seconds.`;
   $('setup').hidden = !!config.searchConfigured || internshipsReady() || researchReady();
   $('access').hidden = !config.accessCodeRequired;
 }

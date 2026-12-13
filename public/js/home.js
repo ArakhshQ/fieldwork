@@ -62,42 +62,84 @@ function examples(p) {
 /** Local Scout on Home: one big microphone. Say what and where; Internium asks anything missing and runs the search. */
 let homeMic = null;
 
-// A slow strip of internships that are open right now, from the free list. It shows nothing until
-// the list answers, and stays still for people who turn motion off (CSS).
+// Two slow lines of internships that are open right now, from the free list, sliding past each other.
+// Plain text, one line each: "Industrial Engineering Intern · Buffalo, NY". Nothing shows until the
+// list answers, and the lines stay still for people who turn motion off (CSS).
 let stripDone = false;
 async function paintOpenStrip(box) {
   if (!box || stripDone) return;
   stripDone = true;
   try {
-    const res = await fetch('/api/internships?limit=18');
+    const res = await fetch('/api/internships?limit=28');
     if (!res.ok) return;
     const data = await res.json();
-    const rows = (data.results || []).filter((r) => r.title && r.host).slice(0, 18);
-    if (rows.length < 6) return;
-    const total = Number(data.total) || 0;
-    const head = el('p', null, 'open-strip-head');
-    head.append(el('strong', total > rows.length ? total.toLocaleString() : 'Open'), document.createTextNode(total > rows.length ? ' internships open right now' : ' right now'));
-    const track = el('div', null, 'open-strip-track');
+    const seen = new Set();
+    const rows = (data.results || []).filter((r) => r.title && r.location && r.title.length <= 70 && !seen.has(r.title) && seen.add(r.title)).slice(0, 24);
+    if (rows.length < 8) return;
     const item = (r) => {
       const a = el('a', null, 'open-strip-item');
       a.href = '#discover';
-      a.append(el('strong', r.title), el('span', [r.host, r.location || ''].filter(Boolean).join(' · ')));
+      a.dataset.go = 'internship';
+      a.append(el('strong', r.title), el('span', r.location));
       return a;
     };
-    // Twice over, so the strip can loop without a gap; the copy is hidden from screen readers.
-    for (const r of rows) track.append(item(r));
-    for (const r of rows) {
-      const copy = item(r);
-      copy.setAttribute('aria-hidden', 'true');
-      copy.tabIndex = -1;
-      track.append(copy);
-    }
+    const line = (list, dir) => {
+      const track = el('div', null, `open-strip-track ${dir}`);
+      // Twice over, so the line can loop without a gap; the copy is hidden from screen readers.
+      for (const r of list) track.append(item(r));
+      for (const r of list) {
+        const copy = item(r);
+        copy.setAttribute('aria-hidden', 'true');
+        copy.tabIndex = -1;
+        track.append(copy);
+      }
+      return track;
+    };
+    const half = Math.ceil(rows.length / 2);
     const view = el('div', null, 'open-strip-view');
-    view.append(track);
-    box.replaceChildren(head, view);
+    view.append(line(rows.slice(0, half), 'left'), line(rows.slice(half), 'right'));
+    box.replaceChildren(view);
     box.hidden = false;
   } catch {
     /* the strip is decoration: no list, no strip */
+  }
+}
+
+// Two people Connect would find, from this week's newly funded labs (public grant records), so the
+// plate shows what a result looks like before anyone searches.
+let examplesDone = false;
+async function paintConnectExamples(box) {
+  if (!box || examplesDone) return;
+  examplesDone = true;
+  try {
+    const topic = (getState().profile.major || 'neuroscience').slice(0, 80);
+    const res = await fetch(`/api/research?${new URLSearchParams({ q: topic })}`);
+    if (!res.ok) return;
+    const labs = (await res.json()).labs?.results || [];
+    const seen = new Set();
+    const two = labs.filter((l) => l.pi && l.institution && l.projectTitle && !seen.has(l.institution) && seen.add(l.institution)).slice(0, 2);
+    if (two.length < 2) return;
+    const row = (label, value) => {
+      const d = el('div', null, 'example-fact');
+      d.append(el('small', label), el('span', value));
+      return d;
+    };
+    const cards = two.map((l) => {
+      const card = el('article', null, 'example-person');
+      const top = el('div', null, 'example-top');
+      const who = el('div');
+      who.append(el('strong', l.pi), el('span', l.institution));
+      top.append(el('span', l.pi.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(), 'example-avatar'), who);
+      const go = el('button', 'Connect', 'button');
+      go.type = 'button';
+      go.addEventListener('click', () => openConnectFor(`${l.pi} at ${l.institution}, or people working on similar research`));
+      card.append(top, row('Working on', l.projectTitle), row('New funding', `${l.host || 'Grant'}${l.awardDate ? `, ${new Date(`${l.awardDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : ''}`), go);
+      return card;
+    });
+    box.replaceChildren(el('p', `Two people you could meet in ${topic.toLowerCase()}`, 'example-head'), ...cards);
+    box.hidden = false;
+  } catch {
+    /* examples are extra: the search box still works */
   }
 }
 function buildHomeScout() {
@@ -136,7 +178,6 @@ function buildHomeScout() {
   const cta = el('p', null, 'scout-voice-cta');
   const say = el('p', null, 'scout-voice-say');
   say.setAttribute('aria-live', 'off');
-  const lead = el('p', 'Internium searches hospitals, labs, companies, nonprofits and city offices near you on their own websites, and keeps only postings that are still open.', 'home-scout-lead');
   const alt = el('button', 'Prefer to type?', 'scout-voice-alt');
   alt.type = 'button';
 
@@ -157,7 +198,7 @@ function buildHomeScout() {
     openVoice({ mode: 'scout', onResult: (w, { run }) => openScoutFor(w, { run }) });
   });
 
-  box.append(head, stage, cta, say, lead, alt);
+  box.append(head, stage, cta, say, alt);
 
   let lines = examples(p);
   let n = 0;
@@ -173,7 +214,7 @@ function buildHomeScout() {
     box.dataset.voice = s;
     badge.hidden = isPro();
     badge.textContent = freeScoutBadge();
-    cta.textContent = { ready: 'Tap the microphone and say what you want', guest: 'Tap the microphone and say what you want', used: 'Your free voice search is used. Tap to type, or go Pro for unlimited voice', off: 'Tap to search. Voice works in Chrome, Edge and Safari' }[s];
+    cta.textContent = { ready: 'Tap the microphone', guest: 'Tap the microphone', used: 'Tap to type your search', off: 'Tap to search' }[s];
     mic.setAttribute('aria-label', s === 'off' || s === 'used' ? 'Open Local Scout to type your search' : 'Search Local Scout by voice');
     alt.hidden = s === 'off' || s === 'used';
     lines = examples(getState().profile);
@@ -212,25 +253,18 @@ export function renderHome() {
   renderHomeRoadmap();
   paintCampusStrip($('home-campus'));
   const { profile, saved, applications } = getState();
-  $('home-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  // New visitors, search engines and Google's app review see the name and what it does; students who gave a name get a greeting.
-  const hello = $('home-hello');
-  // A greeting has no name line above it, so it takes the big style itself.
-  hello.classList.toggle('plain', !!(profile.name || applications.length));
-  if (profile.name || applications.length) hello.textContent = greeting(profile.name);
-  else hello.replaceChildren(document.createTextNode('Internium: '), el('span', 'say what you’re looking for.', 'hello-line'));
+  // The heading always carries the name and what Internium is (new visitors, search engines and
+  // Google's app review read it). The line under it greets a student who gave a name.
+  $('home-tag').textContent = profile.name ? `${greeting(profile.name)}. Say what you’re looking for.` : 'Say what you’re looking for.';
   paintOpenStrip($('home-strip'));
+  paintConnectExamples($('home-connect-examples'));
+  // Dates, next steps and progress mean something once there is something to track.
+  $('home-grid').hidden = !(applications.length || saved.length);
 
   const upcoming = applications
     .map((a) => ({ a, d: daysUntil(a.deadline) }))
     .filter(({ a, d }) => d !== null && d >= 0 && !['Offer', 'Closed'].includes(a.status))
     .sort((x, y) => x.d - y.d);
-  const week = upcoming.filter((u) => u.d <= 7).length;
-  $('home-summary').textContent = applications.length
-    ? `You’re tracking ${applications.length} application${applications.length === 1 ? '' : 's'}${week ? `, with ${week} date${week === 1 ? '' : 's'} this week` : ''}.`
-    : profile.name
-      ? 'Tell Local Scout what you want and where, then let Internium do the applying with you.'
-      : 'Internium helps students find internships, research programs and people to learn from, then helps them apply. Free to search, no account needed.';
 
   // Profile readiness
   const pct = readiness();

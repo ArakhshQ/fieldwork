@@ -13,6 +13,7 @@ import { createAi } from './lib/ai.mjs';
 import { createPro, CREDIT_COST } from './lib/pro.mjs';
 import { handlePro } from './lib/pro-routes.mjs';
 import { createScoutLite } from './lib/scout-lite.mjs';
+import { townState, stateName } from './lib/locations.mjs';
 import { createScoutLimits } from './lib/scout-limits.mjs';
 import { createAdmin } from './lib/admin.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
@@ -178,6 +179,27 @@ export function createApp({
   // With only STRIPE_SECRET_KEY set, this creates (or finds) the product, prices, webhook and portal.
   const stripeSetup = stripe?.auto ? startStripeSetup(stripe, { env, fetchImpl }) : null;
   if (stripe && !stripe.auto) stripe.status = 'ready';
+  // Diamond is sold only once the database gives it its credits (supabase/022_diamond.sql). Ask now,
+  // then every ten minutes until it says yes.
+  if (stripe && env.SUPABASE_URL) {
+    const askDiamond = async () => {
+      try {
+        const key = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '';
+        const r = await fetchImpl(`${String(env.SUPABASE_URL).replace(/\/+$/, '')}/rest/v1/rpc/internium_plans`, {
+          method: 'POST',
+          headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: '{}',
+          signal: AbortSignal.timeout(10000),
+        });
+        const plans = r.ok ? await r.json() : [];
+        stripe.diamondReady = Array.isArray(plans) && plans.includes('diamond');
+      } catch {
+        /* ask again later */
+      }
+      if (!stripe.diamondReady) setTimeout(askDiamond, 10 * 60_000).unref?.();
+    };
+    askDiamond();
+  }
   const gatherCache = new Map(); // labId -> { at, value }; saves repeat lookups for 24 h
   const limits = createScoutLimits({ env, fetchImpl, clock });
   const scoutLite = createScoutLite({ limits, clock });
@@ -439,13 +461,19 @@ export function createApp({
     if (req.method === 'GET' && url.pathname === '/api/pro/status') {
       const who = await pro.identify(req);
       if (who && who.kind !== 'preview') admin.touch(who.id); // the days they opened Internium (020)
-      const [remaining, scout] = await Promise.all([who && who.plan !== 'free' ? pro.remaining(who) : null, who && who.kind !== 'preview' ? limits.status(who) : null]);
+      const [remaining, scout, connect] = await Promise.all([
+        who && who.plan !== 'free' ? pro.remaining(who) : null,
+        who && who.kind !== 'preview' ? limits.status(who) : null,
+        who && who.plan === 'free' ? limits.connectStatus(who) : null,
+      ]);
       if (scout && 'open' in scout) scout.open = scout.open && pro.budgetLeft() > 0;
       return send(200, {
         aiReady: ai.enabled,
         plan: who?.plan || null,
+        tier: who ? who.tier || (who.plan === 'free' ? 'free' : 'pro') : null,
         remaining,
         scout,
+        connect: connect || { left: limits.connects, of: limits.connects },
         costs: CREDIT_COST,
         school: who?.school || null,
         pilot: who?.pilot || null,
@@ -459,6 +487,11 @@ export function createApp({
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
     if (url.pathname === '/api/person' || url.pathname === '/api/photo/image') return people.handle(req, res, url, { send, headers });
+    // "Boston" → Boston, MA; "Texas" → the state. So search boxes can ask for a town or a state in one field.
+    if (url.pathname === '/api/place' && req.method === 'GET') {
+      const t = townState(String(url.searchParams.get('q') || '').slice(0, 100));
+      return send(200, { city: t.city, state: t.state, stateName: stateName(t.state), many: t.many });
+    }
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 

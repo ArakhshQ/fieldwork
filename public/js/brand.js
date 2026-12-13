@@ -12,7 +12,11 @@ export const MARK = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="fals
 
 export function mountBrandMarks() {
   const marks = [...document.querySelectorAll('.brand-mark')];
-  for (const m of marks) if (!m.querySelector('svg')) m.innerHTML = MARK;
+  // Each mark gets its own gradient names: two marks sharing one name both point at the first, and
+  // when that one is hidden (the desktop bar on a phone) the other loses its colours.
+  marks.forEach((m, i) => {
+    if (!m.querySelector('svg')) m.innerHTML = MARK.replaceAll('fw-light', `fw-light-${i}`).replaceAll('fw-tile', `fw-tile-${i}`);
+  });
   const swing = () => {
     if (reducedMotion()) return;
     for (const m of marks) {

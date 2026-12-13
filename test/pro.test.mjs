@@ -171,7 +171,7 @@ test('subscribers are checked with their own Supabase session', async () => {
     fetchImpl,
   });
   const who = await pro.identify({ headers: { authorization: 'Bearer user-jwt' } });
-  assert.deepEqual(who, { kind: 'subscriber', id: 'u-1', plan: 'pro', token: 'user-jwt' });
+  assert.deepEqual(who, { kind: 'subscriber', id: 'u-1', plan: 'pro', tier: 'pro', token: 'user-jwt' });
   assert.deepEqual(await pro.consume(who, 'briefing'), { ok: true, remaining: 985 });
   assert(seen.every(([, auth]) => auth === 'Bearer user-jwt'), 'never uses a server secret');
 

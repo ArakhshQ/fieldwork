@@ -3,7 +3,7 @@
 // without this script the highlight just stays near the top-left. Still for reduced-motion users.
 import { reducedMotion } from './ui.js';
 
-const GLASS = '.action-tile, .tool-tile, .home-connect, .home-roadmap, .plan, .card, .connect-card, .card-surface, .open-strip-item, .welcome-art .scan';
+const GLASS = '.action-tile, .tool-tile, .home-connect, .home-roadmap, .plan, .card, .connect-card, .card-surface, .side-recent, .side-meter, .search-mode, .connect-hero, .welcome-art .scan';
 
 export function mountGlass() {
   if (reducedMotion()) return;

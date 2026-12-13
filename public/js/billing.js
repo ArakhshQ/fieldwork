@@ -4,7 +4,7 @@
 //   #plans/thanks                  back from Stripe: wait for Pro to switch on
 import { $, el, toast, celebrate, shortDate } from './ui.js';
 import { accessToken, getState } from './store.js';
-import { refreshStatus, isPro, proStatus } from './pro.js';
+import { refreshStatus, isPro, proStatus, tier } from './pro.js';
 import { signInDialog } from './profile.js';
 import { mountCreditCalc } from './credit-calc.js';
 
@@ -17,6 +17,8 @@ export function initBilling(checkout) {
   config = checkout || null;
   for (const b of document.querySelectorAll('#cycle-toggle button')) b.addEventListener('click', () => setCycle(b.dataset.cycle));
   $('pro-cta')?.addEventListener('click', () => startCheckout(cycle));
+  // Someone who already pays for Pro moves up in Stripe's billing page; everyone else checks out.
+  $('diamond-cta')?.addEventListener('click', () => (status() === 'pro' && info?.canManage ? openBilling() : startCheckout('diamond')));
   $('manage-billing')?.addEventListener('click', openBilling);
   // Back from Google or an email link with a checkout waiting: carry on.
   window.addEventListener('fieldwork:account', resumePending);
@@ -41,7 +43,7 @@ async function authHeaders() {
 /** Start Stripe Checkout for a plan, signing in first if needed. */
 export async function startCheckout(plan) {
   if (!config) return toast('Pro checkout opens soon. Everything else is free to use now.');
-  if (status() === 'pro') return toast('You already have Pro.');
+  if (status() === 'pro') return toast(plan === 'diamond' ? 'To move up to Diamond, use Manage billing.' : 'You already have Pro.');
   const headers = await authHeaders();
   if (!headers) {
     try {
@@ -55,7 +57,7 @@ export async function startCheckout(plan) {
     });
     return;
   }
-  const btn = $('pro-cta');
+  const btn = $(plan === 'diamond' ? 'diamond-cta' : 'pro-cta');
   if (btn) {
     btn.disabled = true;
     btn.classList.add('is-busy');
@@ -110,7 +112,7 @@ function resumePending() {
   if (!pending || Date.now() - pending.at > 30 * 60000 || !getState().user) return;
   localStorage.removeItem(PENDING);
   location.hash = '#plans';
-  startCheckout(pending.plan === 'season' ? 'season' : 'monthly');
+  startCheckout(['season', 'diamond'].includes(pending.plan) ? pending.plan : 'monthly');
 }
 
 const status = () => (proStatus().plan === 'pro' ? 'pro' : proStatus().plan === 'preview' ? 'preview' : 'free');
@@ -146,13 +148,22 @@ export async function paint() {
   cta.textContent = config ? `Get Pro: ${cycle === 'season' ? '$79 for 4 months' : '$25 a month'}` : 'Pro opens soon';
   cta.disabled = !config;
   $('cycle-toggle').hidden = s === 'pro';
+  const diamond = $('diamond-cta');
+  if (diamond) {
+    const open = !!config?.plans?.includes('diamond');
+    const mine = tier() === 'diamond';
+    diamond.hidden = mine;
+    diamond.disabled = !open;
+    diamond.textContent = !open ? 'Diamond opens soon' : s === 'pro' ? 'Move up to Diamond' : 'Get Diamond: $50 a month';
+    $('diamond-tag').textContent = mine ? 'Active' : open ? 'Available' : 'Opening soon';
+  }
   if (s === 'pro' || (config && getState().user)) await loadInfo();
   manage.hidden = !info?.canManage;
   if (s === 'pro' && info?.active) {
     const when = info.periodEnd ? shortDate(info.periodEnd) : '';
     const line = el('p');
     line.append(
-      el('strong', `You have Pro, ${info.plan === 'season' ? 'season plan' : 'monthly plan'}.`),
+      el('strong', info.plan === 'diamond' ? 'You have Diamond.' : `You have Pro, ${info.plan === 'season' ? 'season plan' : 'monthly plan'}.`),
       document.createTextNode(
         when ? (info.cancelAtPeriodEnd ? ` It ends on ${when} and won’t renew.` : ` It renews on ${when}.`) : '',
       ),
@@ -164,8 +175,8 @@ export async function paint() {
 /** Called by the router for #plans and #plans/<sub>. */
 export function showPlans(sub) {
   paint();
-  if (sub === 'monthly' || sub === 'season') {
-    setCycle(sub);
+  if (sub === 'monthly' || sub === 'season' || sub === 'diamond') {
+    if (sub !== 'diamond') setCycle(sub);
     history.replaceState(null, '', '#plans');
     // Config may still be loading on a fresh page; wait for it once.
     if (config) startCheckout(sub);
@@ -179,7 +190,7 @@ async function waitForPro() {
   for (let i = 0; i < 20; i++) {
     await refreshStatus();
     if (isPro() && proStatus().plan === 'pro' && !proStatus().pilot) {
-      banner([el('p', 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
+      banner([el('p', tier() === 'diamond' ? 'Diamond is on. Thank you! Your 2,500 credits are ready.' : 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
       celebrate();
       history.replaceState(null, '', '#plans');
       paint();
