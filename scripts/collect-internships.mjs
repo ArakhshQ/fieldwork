@@ -31,7 +31,10 @@ const KEEP_DAYS = 3;
 
 const INTERN = /\b(intern|interns|internship|internships|co-?op)\b/i;
 // Word boundaries keep "Internal Audit" and "International Sales" out.
+// Staff jobs that run internships ("Internship Coordinator", "Manager of Intern Programs") are not internships.
+const RUNS_INTERNS = /\b(internships?|interns?|co-?op)\s+(programs?\s+)?(coordinator|manager|director|supervisor|recruiter|instructor|advisor|specialist)\b|\b(coordinator|manager|director|supervisor)\s+of\s+(the\s+)?(internships?|interns?|co-?op)\b/i;
 export function isInternship(title, extra = '') {
+  if (RUNS_INTERNS.test(title)) return false;
   return INTERN.test(title) || /^(intern|internship)$/i.test(String(extra || '').trim());
 }
 
