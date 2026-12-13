@@ -145,7 +145,7 @@ export async function paint() {
   const s = status();
   const manage = $('manage-billing');
   cta.hidden = s === 'pro';
-  cta.textContent = config ? `Get Pro: ${cycle === 'season' ? '$79 for 4 months' : '$25 a month'}` : 'Pro opens soon';
+  cta.textContent = config ? `Get Pro: ${cycle === 'season' ? '$79 for 4 months' : '$19.99 a month'}` : 'Pro opens soon';
   cta.disabled = !config;
   $('cycle-toggle').hidden = s === 'pro';
   const diamond = $('diamond-cta');
@@ -154,7 +154,7 @@ export async function paint() {
     const mine = tier() === 'diamond';
     diamond.hidden = mine;
     diamond.disabled = !open;
-    diamond.textContent = !open ? 'Diamond opens soon' : s === 'pro' ? 'Move up to Diamond' : 'Get Diamond: $50 a month';
+    diamond.textContent = !open ? 'Diamond opens soon' : s === 'pro' ? 'Move up to Diamond' : 'Get Diamond: $49.99 a month';
     $('diamond-tag').textContent = mine ? 'Active' : open ? 'Available' : 'Opening soon';
   }
   if (s === 'pro' || (config && getState().user)) await loadInfo();

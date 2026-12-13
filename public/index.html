@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="/style.css" />
     <script src="/vendor/supabase-2.119.0.js" defer></script>
     <script src="/js/main.js" type="module"></script>
-    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"25","priceCurrency":"USD"},{"@type":"Offer","name":"Diamond, monthly","price":"50","priceCurrency":"USD"}]}]</script>
+    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"19.99","priceCurrency":"USD"},{"@type":"Offer","name":"Diamond, monthly","price":"49.99","priceCurrency":"USD"}]}]</script>
   </head>
   <body class="app-body">
     <a class="skip" href="#main">Skip to content</a>
@@ -55,6 +55,7 @@
       </div>
     </aside>
 
+    <a class="offer-bar" href="/pricing" data-until="2027-03-16" hidden><strong>Launch offer:</strong> Pro is $19.99 a month, 20% off, until March 15, 2027. <span>Get Pro</span></a>
     <header class="topbar">
       <a class="brand" href="#home" aria-label="Internium home"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
       <span class="top-me"><a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a></span>
@@ -150,7 +151,7 @@
             <details><summary>What is Internium?</summary><p>Internium helps students find internships, research programs and people to learn from, then helps them apply. Searching is free and needs no account.</p></details>
             <details><summary>How does it work?</summary><p>Say or type what you want and where. Internium searches employers’ own job boards, summer research programs and newly funded labs, and links every result to its source. You save what you like and track each application.</p></details>
             <details><summary>What does the AI do?</summary><p>With Pro, AI reviews your résumé, drafts emails and application answers, and helps you practice interviews. You read and change everything first. It works with words only and doesn’t make images or videos.</p></details>
-            <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. Pro is $25 a month and Diamond is $50. <a href="#plans">See plans</a>.</p></details>
+            <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. Pro is $19.99 a month until March 15, 2027 (normally $24.99) and Diamond is $49.99. <a href="#plans">See plans</a>.</p></details>
             <details><summary>Why does Internium ask for Google access?</summary><p><strong>Sign in with Google</strong> uses your name, email address and profile picture to create your account. <strong>Send from Gmail</strong> is optional: it sends the emails you approve from your own address. Internium can’t read your inbox.</p></details>
             <details><summary>Is my data private?</summary><p>Your profile and résumé stay in your account, or only in this browser if you aren’t signed in. AI reads them only when you use a Pro tool. See the <a href="/privacy">privacy policy</a>.</p></details>
           </div>
@@ -357,7 +358,7 @@
         <div id="billing-banner" class="billing-banner" role="status" hidden></div>
         <div class="cycle-toggle" id="cycle-toggle" role="group" aria-label="Billing period">
           <button type="button" data-cycle="monthly" aria-pressed="true">Pay monthly</button>
-          <button type="button" data-cycle="season" aria-pressed="false">Pay by season <span class="save">Save 21%</span></button>
+          <button type="button" data-cycle="season" aria-pressed="false">Pay by season <span class="save">Lowest price</span></button>
         </div>
         <div class="plans price-plans three">
           <article class="plan plan-free spot">
@@ -375,7 +376,7 @@
           </article>
           <article class="plan plan-pro">
             <h3>Pro <span class="tag" id="pro-tag">Available</span></h3>
-            <p class="price when-monthly"><strong>$25</strong><span>a month</span></p>
+            <p class="price when-monthly"><s class="was">$24.99</s><strong>$19.99</strong><span>a month, 20% off until March 15</span></p>
             <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
             <div class="form-actions">
               <button type="button" class="button" id="pro-cta">Get Pro</button>
@@ -395,7 +396,7 @@
           </article>
           <article class="plan plan-diamond">
             <h3><span class="gem" aria-hidden="true"></span>Diamond <span class="tag" id="diamond-tag">Opening soon</span></h3>
-            <p class="price"><strong>$50</strong><span>a month</span></p>
+            <p class="price"><strong>$49.99</strong><span>a month</span></p>
             <div class="form-actions">
               <button type="button" class="button" id="diamond-cta" disabled>Diamond opens soon</button>
             </div>
