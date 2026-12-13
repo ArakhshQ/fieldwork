@@ -61,6 +61,45 @@ function examples(p) {
 
 /** Local Scout on Home: one big microphone. Say what and where; Internium asks anything missing and runs the search. */
 let homeMic = null;
+
+// A slow strip of internships that are open right now, from the free list. It shows nothing until
+// the list answers, and stays still for people who turn motion off (CSS).
+let stripDone = false;
+async function paintOpenStrip(box) {
+  if (!box || stripDone) return;
+  stripDone = true;
+  try {
+    const res = await fetch('/api/internships?limit=18');
+    if (!res.ok) return;
+    const data = await res.json();
+    const rows = (data.results || []).filter((r) => r.title && r.host).slice(0, 18);
+    if (rows.length < 6) return;
+    const total = Number(data.total) || 0;
+    const head = el('p', null, 'open-strip-head');
+    head.append(el('strong', total > rows.length ? total.toLocaleString() : 'Open'), document.createTextNode(total > rows.length ? ' internships open right now' : ' right now'));
+    const track = el('div', null, 'open-strip-track');
+    const item = (r) => {
+      const a = el('a', null, 'open-strip-item');
+      a.href = '#discover';
+      a.append(el('strong', r.title), el('span', [r.host, r.location || ''].filter(Boolean).join(' · ')));
+      return a;
+    };
+    // Twice over, so the strip can loop without a gap; the copy is hidden from screen readers.
+    for (const r of rows) track.append(item(r));
+    for (const r of rows) {
+      const copy = item(r);
+      copy.setAttribute('aria-hidden', 'true');
+      copy.tabIndex = -1;
+      track.append(copy);
+    }
+    const view = el('div', null, 'open-strip-view');
+    view.append(track);
+    box.replaceChildren(head, view);
+    box.hidden = false;
+  } catch {
+    /* the strip is decoration: no list, no strip */
+  }
+}
 function buildHomeScout() {
   const box = $('home-scout');
   if (!box || box.dataset.built) return;
@@ -175,7 +214,12 @@ export function renderHome() {
   const { profile, saved, applications } = getState();
   $('home-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   // New visitors, search engines and Google's app review see the name and what it does; students who gave a name get a greeting.
-  $('home-hello').textContent = profile.name || applications.length ? greeting(profile.name) : 'Internium: find internships and research near you';
+  const hello = $('home-hello');
+  // A greeting has no name line above it, so it takes the big style itself.
+  hello.classList.toggle('plain', !!(profile.name || applications.length));
+  if (profile.name || applications.length) hello.textContent = greeting(profile.name);
+  else hello.replaceChildren(document.createTextNode('Internium: '), el('span', 'say what you’re looking for.', 'hello-line'));
+  paintOpenStrip($('home-strip'));
 
   const upcoming = applications
     .map((a) => ({ a, d: daysUntil(a.deadline) }))

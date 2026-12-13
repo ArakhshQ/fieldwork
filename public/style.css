@@ -2996,3 +2996,146 @@ html.voice-open { overflow: hidden; }
   .welcome-art { order: -1; display: grid; }
   .welcome-art .scan { width: min(78%, 300px); }
 }
+
+/* =====================================================================================
+   Glass (13 Dec 2026). Panels are see-through glass: a silver tint for free things, a gold tint
+   for Pro. Each has a highlight that slides across it as the page scrolls (public/js/glass.js
+   sets --gx and --gy). The home hero is one centred column: title, the gold glass map with the
+   silver microphone, then a slow strip of internships that are open now.
+   ===================================================================================== */
+:root {
+  --glass-silver: linear-gradient(135deg, rgba(236, 239, 244, 0.2) 0%, rgba(170, 176, 186, 0.09) 55%, rgba(236, 239, 244, 0.14) 100%);
+  --glass-gold: linear-gradient(135deg, rgba(255, 226, 140, 0.42) 0%, rgba(190, 146, 44, 0.24) 55%, rgba(255, 226, 140, 0.32) 100%);
+  --glare: radial-gradient(90% 75% at var(--gx, 30%) var(--gy, -10%), rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%);
+  --cream: #fff3c4;
+}
+/* Soft lights behind everything, so the glass has something to bend. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 12% 8%, rgba(206, 212, 222, 0.2), transparent 62%),
+    radial-gradient(45% 40% at 88% 22%, rgba(201, 161, 60, 0.18), transparent 62%),
+    radial-gradient(60% 50% at 50% 105%, rgba(206, 212, 222, 0.14), transparent 62%),
+    radial-gradient(35% 30% at 70% 70%, rgba(201, 161, 60, 0.1), transparent 62%);
+}
+
+/* Silver glass: every panel that isn't Pro. */
+.action-tile, .tool-tile, .home-roadmap, .plan, .card, .connect-card, .card-surface, .open-strip-item {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: var(--glare), var(--glass-silver); background-size: auto; animation: none;
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 22px 44px -26px rgba(0, 0, 0, 0.85);
+}
+.action-tile:hover, .tool-tile:hover { border-color: rgba(255, 255, 255, 0.42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 26px 50px -24px rgba(0, 0, 0, 0.9); }
+.action-tile > .icon, .tool-tile > .icon { background: rgba(255, 255, 255, 0.12); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+
+/* Gold glass: everything Pro. Light type, because the glass is see-through over a dark ground. */
+.action-tile:has(.pro-badge), .tool-tile:has(.pro-badge), .home-connect, .plan-pro, .plan-gold, .lite-upsell,
+.plans .plan.plan-pro, .plans .plan.plan-gold {
+  border: 1px solid rgba(255, 236, 170, 0.55);
+  background: var(--glare), var(--glass-gold) !important; background-size: auto !important; animation: none;
+  color: var(--cream); --on-accent: var(--cream);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.6), inset 0 -1px 0 rgba(60, 40, 0, 0.45), 0 22px 46px -24px rgba(0, 0, 0, 0.85), 0 0 40px -18px rgba(226, 195, 106, 0.55);
+}
+.action-tile:has(.pro-badge)::after, .tool-tile:has(.pro-badge)::after, .home-connect::after, .plan-pro::after, .plan-gold::after, .lite-upsell::after {
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 250, 225, 0.22) 50%, transparent 60%); background-size: 260% 100%;
+}
+.action-tile:has(.pro-badge) strong, .tool-tile:has(.pro-badge) strong, .home-connect h2, .plan-pro h3, .plan-pro .plan-price, .plan-gold h3, .lite-upsell h3,
+.plans .plan.plan-pro :is(h3, .plan-price, .plan-price *, strong), .plans .plan.plan-gold :is(h3, .plan-price, .plan-price *, strong) { color: var(--cream); }
+.action-tile:has(.pro-badge) span:not(.icon):not(.pro-badge), .tool-tile:has(.pro-badge) span:not(.icon):not(.pro-badge), .home-connect p, .plan-pro p, .plan-pro li, .plan-gold p, .plan-gold li, .lite-upsell p,
+.plans .plan.plan-pro :is(p, li, small, .plan-lead, .fine), .plans .plan.plan-gold :is(p, li, small, .plan-lead, .fine) { color: rgba(255, 243, 196, 0.86); }
+.plans .plan.plan-pro li::before, .plans .plan.plan-pro li .icon { color: var(--cream); }
+.action-tile:has(.pro-badge) > .icon, .tool-tile:has(.pro-badge) > .icon, .action-tile:has(.pro-badge):hover > .icon, .tool-tile:has(.pro-badge):hover > .icon { background: rgba(255, 236, 170, 0.18); color: var(--cream); box-shadow: inset 0 0 0 1px rgba(255, 236, 170, 0.4); }
+.home-connect .button, .plan-pro .button:not(.ghost), .plan-gold .button:not(.ghost), .lite-upsell .button, .plans .plan.plan-pro .button:not(.ghost) { background: var(--sheen-gold); background-size: 240% 100%; animation: sheen 6s linear infinite; --on-accent: var(--on-gold); color: var(--on-gold); }
+.plans .plan.plan-pro .button.ghost { background: rgba(255, 236, 170, 0.1); color: var(--cream); box-shadow: inset 0 0 0 1.5px rgba(255, 236, 170, 0.45); }
+.home-connect .home-connect-form input { background: rgba(20, 16, 4, 0.45); color: var(--cream); border: 1px solid rgba(255, 236, 170, 0.4); }
+.home-connect .home-connect-form input::placeholder { color: rgba(255, 243, 196, 0.6); opacity: 1; }
+.plan-pro .link-button, .plan-pro a:not(.button), .plan-gold .link-button, .plan-gold a:not(.button) { color: var(--cream); }
+
+/* ---- Home hero: one centred column ---- */
+.welcome {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+  padding: clamp(10px, 2vw, 26px) 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; overflow: visible; color: var(--ink-2);
+}
+.welcome::before, .welcome::after { content: none; }
+.welcome-date { margin: 0; color: var(--muted); font-size: 0.86rem; }
+/* The name stays in the heading as a small line above the big one. */
+.welcome h1 { margin: 0; font: 600 0.84rem/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); background: none; -webkit-text-fill-color: currentColor; }
+.welcome h1 .hello-line, .welcome h1.plain {
+  display: block; margin-top: 10px; font: 600 clamp(2.3rem, 5.2vw, 3.8rem)/1.04 var(--display); letter-spacing: -0.035em; text-transform: none;
+  background: linear-gradient(180deg, #ffffff 20%, #aab0b9 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.welcome h1.plain { margin-top: 0; }
+.welcome-tag { margin: 0; max-width: 40ch; color: var(--ink-2); font: 500 clamp(1.02rem, 1.7vw, 1.22rem)/1.4 var(--sans); letter-spacing: -0.01em; }
+.welcome-art { order: 0; display: grid; place-items: center; width: 100%; margin-top: 14px; position: relative; }
+.welcome-art::before { content: ''; position: absolute; left: 50%; top: 46%; width: min(70%, 420px); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(226, 195, 106, 0.4), rgba(226, 195, 106, 0) 68%); filter: blur(18px); pointer-events: none; }
+.welcome-art .scan { width: min(100%, 360px); }
+/* The map is gold glass: see-through, with a hard top light and a soft one that follows the scroll. */
+.welcome-art .scan-canvas {
+  background: radial-gradient(circle at 32% 24%, rgba(255, 236, 170, 0.6) 0%, rgba(201, 161, 60, 0.44) 45%, rgba(110, 80, 16, 0.52) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.6), inset 0 -26px 50px rgba(70, 48, 0, 0.35), inset 0 0 0 1px rgba(255, 240, 190, 0.5);
+}
+.welcome-art .scan::after { content: ''; grid-row: 1; grid-column: 1; z-index: 1; border-radius: 50%; pointer-events: none; background: radial-gradient(62% 42% at var(--gx, 32%) var(--gy, 16%), rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 70%); }
+.welcome-art .scan::before { opacity: 0.9; }
+.welcome .home-scout { margin-top: 4px; justify-items: center; }
+.welcome .scout-voice, .welcome .home-scout-lead { display: none; }
+.welcome .scout-voice-cta, .welcome .scout-voice-say { text-align: center; }
+.welcome .scout-voice-cta { font-size: 1.02rem; font-weight: 500; color: var(--ink-2); }
+.welcome .scout-voice-alt { justify-self: center; }
+.welcome-links { justify-content: center; margin-top: 4px; }
+.welcome-about { order: 9; max-width: 62ch; margin: 6px auto 0; color: var(--muted); font-size: 0.86rem; }
+
+/* The strip of internships that are open right now. */
+.open-strip { width: 100%; margin-top: 18px; display: grid; gap: 12px; }
+.open-strip[hidden] { display: none; }
+.open-strip-head { margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.open-strip-head strong { color: var(--ink); }
+.open-strip-view { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.open-strip-track { display: flex; gap: 14px; width: max-content; padding: 6px 0 16px; animation: open-strip 90s linear infinite; }
+.open-strip-view:hover .open-strip-track, .open-strip-view:focus-within .open-strip-track { animation-play-state: paused; }
+@keyframes open-strip { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 7px)); } }
+.open-strip-item { display: grid; gap: 3px; min-width: 240px; max-width: 320px; padding: 12px 16px; border-radius: 14px; text-align: left; text-decoration: none; color: var(--ink); }
+.open-strip-item strong { font-size: 0.92rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.open-strip-item span { color: var(--ink-2); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Top bar on a computer: the mark on the left, the tabs on the right. */
+@media (min-width: 1025px) {
+  .sidebar .side-nav { margin-left: auto; }
+  .sidebar .side-foot { margin-left: 10px; }
+}
+@media (max-width: 860px) {
+  .welcome-art { order: 0; display: grid; }
+  .welcome-art .scan { width: min(78%, 300px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .open-strip-track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
+  .open-strip-view { -webkit-mask-image: none; mask-image: none; max-height: 190px; }
+}
+
+/* Glass, tuned by eye: brighter tints and a stronger top light, so it reads as glass and not as a dark panel. */
+:root {
+  --glass-silver: linear-gradient(135deg, rgba(240, 243, 248, 0.34) 0%, rgba(176, 182, 192, 0.14) 50%, rgba(240, 243, 248, 0.24) 100%);
+  --glass-gold: linear-gradient(135deg, rgba(255, 228, 142, 0.66) 0%, rgba(206, 160, 52, 0.4) 50%, rgba(255, 228, 142, 0.54) 100%);
+  --glare: radial-gradient(95% 80% at var(--gx, 30%) var(--gy, -10%), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 62%);
+}
+.welcome-art .scan-canvas {
+  background: radial-gradient(circle at 32% 24%, rgba(255, 240, 180, 0.88) 0%, rgba(222, 180, 70, 0.72) 42%, rgba(150, 110, 24, 0.7) 100%);
+  box-shadow: inset 0 3px 2px rgba(255, 255, 255, 0.7), inset 0 -30px 56px rgba(80, 54, 0, 0.32), inset 0 0 0 1px rgba(255, 244, 200, 0.65);
+}
+.welcome-art .scan::after { background: radial-gradient(70% 46% at var(--gx, 32%) var(--gy, 16%), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%); }
+.welcome h1 .hello-line::first-letter { text-transform: uppercase; }
+/* Dark type again on the brighter gold glass. */
+.action-tile:has(.pro-badge), .tool-tile:has(.pro-badge), .home-connect, .plan-pro, .plan-gold, .lite-upsell, .plans .plan.plan-pro, .plans .plan.plan-gold { color: var(--on-gold); --on-accent: var(--on-gold); }
+.action-tile:has(.pro-badge) strong, .tool-tile:has(.pro-badge) strong, .home-connect h2, .plan-pro h3, .plan-pro .plan-price, .plan-gold h3, .lite-upsell h3,
+.plans .plan.plan-pro :is(h3, .plan-price, .plan-price *, strong), .plans .plan.plan-gold :is(h3, .plan-price, .plan-price *, strong) { color: #1c1503; }
+.action-tile:has(.pro-badge) span:not(.icon):not(.pro-badge), .tool-tile:has(.pro-badge) span:not(.icon):not(.pro-badge), .home-connect p, .plan-pro p, .plan-pro li, .plan-gold p, .plan-gold li, .lite-upsell p,
+.plans .plan.plan-pro :is(p, li, small, .plan-lead, .fine), .plans .plan.plan-gold :is(p, li, small, .plan-lead, .fine) { color: #2e2206; }
+.plans .plan.plan-pro li::before, .plans .plan.plan-pro li .icon { color: #1c1503; }
+.action-tile:has(.pro-badge) > .icon, .tool-tile:has(.pro-badge) > .icon, .action-tile:has(.pro-badge):hover > .icon, .tool-tile:has(.pro-badge):hover > .icon { background: rgba(28, 21, 3, 0.16); color: #1c1503; box-shadow: inset 0 0 0 1px rgba(28, 21, 3, 0.2); }
+.home-connect .button, .plan-pro .button:not(.ghost), .plan-gold .button:not(.ghost), .lite-upsell .button, .plans .plan.plan-pro .button:not(.ghost) { background: #17140c; animation: none; --on-accent: #f0dc9c; color: #f0dc9c; }
+.plans .plan.plan-pro .button.ghost { background: rgba(28, 21, 3, 0.1); color: #1c1503; box-shadow: inset 0 0 0 1.5px rgba(28, 21, 3, 0.35); }
+.home-connect .home-connect-form input { background: rgba(255, 252, 238, 0.7); color: #1c1503; border: 1px solid rgba(28, 21, 3, 0.25); }
+.home-connect .home-connect-form input::placeholder { color: #5a4712; }
+.plan-pro .link-button, .plan-pro a:not(.button), .plan-gold .link-button, .plan-gold a:not(.button) { color: #1c1503; }

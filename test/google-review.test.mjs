@@ -15,7 +15,7 @@ test('the home page names the app, explains it and its Google access, and links 
   assert.match(home, /href="\/privacy"/);
   assert.doesNotMatch(html.match(/<section id="view-home"[^>]*>/)[0], /hidden/);
   // The script must not swap the heading for one without the name.
-  assert.match(await page('js/home.js'), /'Internium: find internships and research near you'/);
+  assert.match(await page('js/home.js'), /createTextNode\('Internium: '\)/);
 });
 
 test('the privacy policy covers Google user data from access to deletion, and doesn’t contradict it', async () => {
