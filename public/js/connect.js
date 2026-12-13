@@ -9,6 +9,7 @@ import { getResume } from './store.js';
 import { mailEditor } from './mail-editor.js';
 import { openDraftCoach } from './draft-coach.js';
 import { creditCost, creditsLeft, ensurePro, proPost, profilePayload } from './pro.js';
+import { personPhoto } from './person-photo.js';
 
 const KEY = 'fieldwork-connections';
 const LAST = 'fieldwork-connect-last';
@@ -251,7 +252,10 @@ function personCard(p, purpose) {
   const side = el('div', null, 'connect-side');
   card.append(main, side);
   const head = el('div', null, 'connect-head');
-  head.append(el('h3', p.name), el('p', [p.institution, p.city].filter(Boolean).join(' · '), 'connect-meta'));
+  // Their photo, only from their own page at their university, where it's labelled with their name.
+  const who = el('div', null, 'connect-who');
+  who.append(el('h3', p.name), el('p', [p.institution, p.city].filter(Boolean).join(' · '), 'connect-meta'));
+  head.append(...(p.page ? [personPhoto({ name: p.name, org: p.institution, page: p.page })] : []), who);
   main.append(head);
   if (p.why) main.append(el('p', p.why, 'connect-why'));
   if (p.ask) {

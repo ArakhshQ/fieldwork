@@ -1,4 +1,5 @@
 import { findApplyLinks, publicHttps } from './lib/applylinks.mjs';
+import { createPhotos } from './lib/photos.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -119,7 +120,8 @@ export function securityHeaders(env) {
       `script-src 'self'${google ? ' https://accounts.google.com/gsi/client' : ''}`,
       `style-src 'self'${google ? ' https://accounts.google.com/gsi/style' : ''}`,
       "font-src 'self'",
-      "img-src 'self' data:",
+      // Photos of the people we show are fetched from /api/photo/image and shown from a blob: URL.
+      "img-src 'self' data: blob:",
       // Spoken lines arrive as fetched audio and play from a blob: URL; data: is a silent clip that
       // unlocks audio playback on the first tap (Safari).
       "media-src 'self' blob: data:",
@@ -183,6 +185,7 @@ export function createApp({
   const speech = createSpeech({ env });
   const seo = createSeo({ catalog, research, clock });
   const admin = createAdmin({ env, fetchImpl, clock });
+  const photos = createPhotos({ env, fetchImpl, lookup, clock });
 
   async function readBody(req, limit) {
     let raw = '';
@@ -455,6 +458,7 @@ export function createApp({
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
+    if (url.pathname === '/api/photo' || url.pathname === '/api/photo/image') return photos.handle(req, res, url, { send, headers });
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 

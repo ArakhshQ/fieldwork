@@ -1,4 +1,5 @@
 // One opportunity card, used by search results and the Saved page.
+import { personPhoto } from './person-photo.js';
 import { el, externalLink, shortDate, toast } from './ui.js';
 import { isSaved, toggleSave, track } from './store.js';
 import { writeToProfessor } from './pro.js';
@@ -124,7 +125,24 @@ export function opportunityCard(r, opts = {}) {
   const rows = layout.rows.filter(([, v], i) => v || !r.group || i === 0);
   const found = rows.filter(([, v]) => v).length;
   const details = el('details', null, 'evidence');
-  details.append(el('summary', found ? `${layout.summary} (${found})` : layout.summary));
+  const person = (r.group === 'labs' || r.group === 'programs') && r.pi ? { name: r.pi, org: r.institution || r.host || '' } : null;
+  details.append(el('summary', person ? `${r.group === 'labs' ? 'Show the professor and details' : 'Show who runs it and details'}${found ? ` (${found})` : ''}` : found ? `${layout.summary} (${found})` : layout.summary));
+  // Opening the details looks up the person who runs it: their own page, and their photo from it.
+  if (person) {
+    const row = el('div', null, 'card-person');
+    const text = el('div', null, 'card-person-text');
+    text.append(el('span', r.group === 'labs' ? 'Professor' : 'Program director', 'card-person-role'), el('strong', person.name), el('span', person.org, 'fine'));
+    row.append(text);
+    details.append(row);
+    details.addEventListener(
+      'toggle',
+      () => {
+        if (!details.open || row.dataset.looked) return;
+        row.dataset.looked = '1';
+        row.prepend(personPhoto(person, { size: 'sm', onPage: (url) => text.append(externalLink('Their page', url, 'link-button')) }));
+      },
+    );
+  }
   const dl = el('dl');
   for (const [label, value] of rows) {
     dl.append(el('dt', label), el('dd', value || 'Not found on the page. Check the listing.', value ? '' : 'missing'));
