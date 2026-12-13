@@ -212,3 +212,8 @@ test('the catalog adds related roles after the exact ones when there are few exa
   assert.deepEqual(r.results.map((x) => x.title), ['Biomedical Engineering Intern', 'Mechanical Engineering Intern', 'Electrical Engineering Co-op'], 'exact first, related after, unrelated never');
   assert.equal(r.total, 3);
 });
+
+test('a staff job that runs internships is not an internship', () => {
+  for (const t of ['Career Instructor/Internship Coordinator', 'Internship Program Manager', 'Manager of Intern Programs', 'Co-op Advisor']) assert.equal(isInternship(t), false, t);
+  for (const t of ['Product Manager Intern', 'Marketing Intern', 'Mechanical Engineering Co-op', 'Intern, Supply Chain']) assert.equal(isInternship(t), true, t);
+});
