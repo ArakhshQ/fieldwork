@@ -60,6 +60,7 @@ function examples(p) {
 }
 
 /** Local Scout on Home: one big microphone. Say what and where; Internium asks anything missing and runs the search. */
+let homeMic = null;
 function buildHomeScout() {
   const box = $('home-scout');
   if (!box || box.dataset.built) return;
@@ -89,7 +90,9 @@ function buildHomeScout() {
   const core = el('span', null, 'scout-mic-core');
   core.append(icon('mic'));
   mic.append(core);
-  stage.append(wave('left'), mic, wave('right'));
+  // The microphone itself goes in the middle of the gold map (renderHome puts it there).
+  stage.append(wave('right'));
+  homeMic = mic;
 
   const cta = el('p', null, 'scout-voice-cta');
   const say = el('p', null, 'scout-voice-say');
@@ -163,6 +166,8 @@ export function renderHome() {
   buildHomeScout();
   buildHomeConnect();
   mountScanner($('home-scan'));
+  const plate = $('home-scan')?.querySelector('.scan');
+  if (plate && homeMic && homeMic.parentNode !== plate) plate.append(homeMic);
   paintNudges($('home-nudges'));
   paintSchoolInvite($('school-invite'));
   renderHomeRoadmap();

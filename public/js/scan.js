@@ -94,7 +94,7 @@ export function mountScanner(slot) {
     for (let i = 1; i <= 4; i++) {
       ctx.beginPath();
       ctx.arc(cx, cy, (R * i) / 4, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(190, 205, 255, ${i === 4 ? 0.16 : 0.07})`;
+      ctx.strokeStyle = `rgba(255, 246, 214, ${i === 4 ? 0.16 : 0.07})`;
       ctx.stroke();
     }
     ctx.beginPath();
@@ -102,14 +102,14 @@ export function mountScanner(slot) {
     ctx.lineTo(cx + R, cy);
     ctx.moveTo(cx, cy - R);
     ctx.lineTo(cx, cy + R);
-    ctx.strokeStyle = 'rgba(190, 205, 255, 0.05)';
+    ctx.strokeStyle = 'rgba(255, 246, 214, 0.05)';
     ctx.stroke();
     // the sweep
     if (ctx.createConicGradient) {
       const g = ctx.createConicGradient(angle - 1.1, cx, cy);
-      g.addColorStop(0, 'rgba(90, 120, 255, 0)');
-      g.addColorStop(0.17, 'rgba(110, 140, 255, 0.28)');
-      g.addColorStop(0.175, 'rgba(110, 140, 255, 0)');
+      g.addColorStop(0, 'rgba(255, 244, 200, 0)');
+      g.addColorStop(0.17, 'rgba(255, 244, 200, 0.28)');
+      g.addColorStop(0.175, 'rgba(255, 244, 200, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -118,7 +118,7 @@ export function mountScanner(slot) {
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(angle) * R, cy + Math.sin(angle) * R);
-    ctx.strokeStyle = 'rgba(170, 190, 255, 0.55)';
+    ctx.strokeStyle = 'rgba(255, 246, 214, 0.55)';
     ctx.stroke();
     // places
     for (const p of points) {
@@ -128,7 +128,7 @@ export function mountScanner(slot) {
       if (p.state === 0) {
         ctx.beginPath();
         ctx.arc(x, y, near ? 3.5 : 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(200, 210, 240, 0.35)';
+        ctx.fillStyle = 'rgba(52, 38, 6, 0.35)';
         ctx.fill();
         continue;
       }
@@ -136,28 +136,28 @@ export function mountScanner(slot) {
         if (p.state === 1 && age < 1.2) {
           ctx.beginPath();
           ctx.arc(x, y, 4 + age * 16, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(150, 175, 255, ${0.6 * (1 - age / 1.2)})`;
+          ctx.strokeStyle = `rgba(255, 246, 214, ${0.6 * (1 - age / 1.2)})`;
           ctx.stroke();
         }
         ctx.beginPath();
         ctx.arc(x, y, near ? 6 : 4.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#e9eeff';
-        ctx.shadowColor = 'rgba(130, 160, 255, 0.9)';
+        ctx.fillStyle = '#fff6d6';
+        ctx.shadowColor = 'rgba(255, 240, 184, 0.9)';
         ctx.shadowBlur = 12;
         ctx.fill();
         ctx.shadowBlur = 0;
       } else {
         ctx.beginPath();
         ctx.arc(x, y, near ? 3.5 : 2.4, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(200, 210, 240, 0.35)';
+        ctx.strokeStyle = 'rgba(52, 38, 6, 0.35)';
         ctx.stroke();
       }
     }
     // the pointer's lens
     if (mouse) {
       const lens = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 60);
-      lens.addColorStop(0, 'rgba(160, 180, 255, 0.16)');
-      lens.addColorStop(1, 'rgba(160, 180, 255, 0)');
+      lens.addColorStop(0, 'rgba(255, 246, 214, 0.16)');
+      lens.addColorStop(1, 'rgba(255, 246, 214, 0)');
       ctx.fillStyle = lens;
       ctx.beginPath();
       ctx.arc(mouse.x, mouse.y, 60, 0, Math.PI * 2);
