@@ -1,5 +1,5 @@
 import { findApplyLinks, publicHttps } from './lib/applylinks.mjs';
-import { createPhotos } from './lib/photos.mjs';
+import { createPeople } from './lib/people.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -185,7 +185,7 @@ export function createApp({
   const speech = createSpeech({ env });
   const seo = createSeo({ catalog, research, clock });
   const admin = createAdmin({ env, fetchImpl, clock });
-  const photos = createPhotos({ env, fetchImpl, lookup, clock });
+  const people = createPeople({ env, fetchImpl, lookup, clock });
 
   async function readBody(req, limit) {
     let raw = '';
@@ -458,7 +458,7 @@ export function createApp({
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
-    if (url.pathname === '/api/photo' || url.pathname === '/api/photo/image') return photos.handle(req, res, url, { send, headers });
+    if (url.pathname === '/api/person' || url.pathname === '/api/photo/image') return people.handle(req, res, url, { send, headers });
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 

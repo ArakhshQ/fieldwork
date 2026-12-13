@@ -352,6 +352,16 @@ main { min-width: 0; }
 .card-person-text .link-button { justify-self: start; margin-top: 2px; }
 .card-person-role { color: var(--muted); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 
+/* How to reach a person: only what we found (person-photo.js contactLinks, Connect cards) */
+.person-contact { display: grid; gap: 6px; margin: 10px 0 0; }
+.person-contact:empty { display: none; }
+.person-contact-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; font-size: 0.94rem; }
+.person-contact-label { color: var(--muted); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.person-email { font-weight: 600; color: var(--sapphire-ink); overflow-wrap: anywhere; }
+.person-contact-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.connect-email-line[hidden] { display: none; }
+.card .card-person { margin: 2px 0 6px; }
+
 /* Photos of real people: round, sharp, credited to the page they came from. Tap for a bigger view. */
 .person-photo { --size: 96px; display: grid; justify-items: center; gap: 4px; margin: 0; flex: none; animation: pop 0.25s var(--ease); }
 .person-photo.sm { --size: 80px; }

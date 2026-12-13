@@ -1,5 +1,5 @@
 // One opportunity card, used by search results and the Saved page.
-import { personPhoto } from './person-photo.js';
+import { personPhoto, contactLinks } from './person-photo.js';
 import { el, externalLink, shortDate, toast } from './ui.js';
 import { isSaved, toggleSave, track } from './store.js';
 import { writeToProfessor } from './pro.js';
@@ -86,9 +86,24 @@ export function opportunityCard(r, opts = {}) {
   head.append(ribbonButton(r));
 
   const title = el('h3');
-  title.append(externalLink(r.title || r.url, r.url));
+  // A lab's title is its research project; who runs it has its own row below.
+  const named = r.group === 'labs' && r.pi && r.projectTitle;
+  title.append(externalLink(named ? r.projectTitle : r.title || r.url, r.url));
 
-  card.append(head, title, el('p', r.snippet || 'Open the listing for details.', 'snippet'));
+  card.append(head, title);
+  // Who runs it, right in the list: their photo (from their own university page) and name.
+  const person = (r.group === 'labs' || r.group === 'programs') && r.pi ? { name: r.pi, org: r.institution || r.host || '' } : null;
+  if (person) {
+    const row = el('div', null, 'card-person');
+    const text = el('div', null, 'card-person-text');
+    text.append(el('span', r.group === 'labs' ? 'Professor' : 'Program director', 'card-person-role'), el('strong', person.name), el('span', person.org, 'fine'));
+    row.append(personPhoto(person, { size: 'sm', watch: row }), text);
+    card.append(row);
+  }
+  let snippet = r.snippet || 'Open the listing for details.';
+  if (named) snippet = snippet.replace(/^New grant: “[^”]*”\.\s*/, '');
+  if (person) snippet = snippet.replace(/\s*Run by [^.]+\./, '');
+  card.append(el('p', snippet, 'snippet'));
 
   const [signalClass, signalText] = SIGNALS[r.status] || ['unknown', 'Availability not stated'];
   const signal = el('p', null, `signal ${signalClass}`);
@@ -125,24 +140,15 @@ export function opportunityCard(r, opts = {}) {
   const rows = layout.rows.filter(([, v], i) => v || !r.group || i === 0);
   const found = rows.filter(([, v]) => v).length;
   const details = el('details', null, 'evidence');
-  const person = (r.group === 'labs' || r.group === 'programs') && r.pi ? { name: r.pi, org: r.institution || r.host || '' } : null;
-  details.append(el('summary', person ? `${r.group === 'labs' ? 'Show the professor and details' : 'Show who runs it and details'}${found ? ` (${found})` : ''}` : found ? `${layout.summary} (${found})` : layout.summary));
-  // Opening the details looks up the person who runs it: their own page, and their photo from it.
-  if (person) {
-    const row = el('div', null, 'card-person');
-    const text = el('div', null, 'card-person-text');
-    text.append(el('span', r.group === 'labs' ? 'Professor' : 'Program director', 'card-person-role'), el('strong', person.name), el('span', person.org, 'fine'));
-    row.append(text);
-    details.append(row);
-    details.addEventListener(
-      'toggle',
-      () => {
-        if (!details.open || row.dataset.looked) return;
-        row.dataset.looked = '1';
-        row.prepend(personPhoto(person, { size: 'sm', onPage: (url) => text.append(externalLink('Their page', url, 'link-button')) }));
-      },
-    );
-  }
+  details.append(el('summary', person ? `More info${found ? ` (${found})` : ''}` : found ? `${layout.summary} (${found})` : layout.summary));
+  // More info: how to reach them. The email from the grant record, else from their page or a directory;
+  // LinkedIn and their page when we find them. Nothing found means nothing shown.
+  if (person)
+    details.addEventListener('toggle', () => {
+      if (!details.open || details.dataset.looked) return;
+      details.dataset.looked = '1';
+      details.querySelector('summary').after(contactLinks(person, { known: { email: r.email || '' } }));
+    });
   const dl = el('dl');
   for (const [label, value] of rows) {
     dl.append(el('dt', label), el('dd', value || 'Not found on the page. Check the listing.', value ? '' : 'missing'));

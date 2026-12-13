@@ -115,7 +115,12 @@ async function getJson(url, init = {}) {
 // ---- NSF ---------------------------------------------------------------------
 const NSF = 'https://api.nsf.gov/services/v1/awards.json';
 const NSF_FIELDS =
-  'id,title,awardeeName,awardeeCity,awardeeStateCode,piFirstName,piLastName,startDate,expDate,date,abstractText,fundProgramName,primaryProgram,estimatedTotalAmt';
+  'id,title,awardeeName,awardeeCity,awardeeStateCode,piFirstName,piLastName,piEmail,startDate,expDate,date,abstractText,fundProgramName,primaryProgram,estimatedTotalAmt';
+/** The investigator's email as NSF lists it on the award: kept only when it looks like a work address. */
+export function grantEmail(raw) {
+  const e = clean(raw, 120).toLowerCase();
+  return /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.(edu|org|gov|us|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(e) ? e : '';
+}
 export const nsfAwardUrl = (id) => `https://www.nsf.gov/awardsearch/showAward?AWD_ID=${encodeURIComponent(id)}`;
 
 async function nsfPages(params, { maxPages = 400, label }) {
@@ -144,6 +149,7 @@ export function nsfProgram(a) {
     city: titleCase(a.awardeeCity),
     state: clean(a.awardeeStateCode, 2).toUpperCase(),
     pi: personName(`${a.piFirstName || ''} ${a.piLastName || ''}`),
+    email: grantEmail(a.piEmail),
     url: siteUrlIn(a.abstractText) || nsfAwardUrl(a.id),
     awardUrl: nsfAwardUrl(a.id),
     summary: summaryOf(a.abstractText),
@@ -166,6 +172,7 @@ export function nsfLab(a) {
     id: `nsf:${a.id}`,
     source: 'nsf',
     pi,
+    email: grantEmail(a.piEmail),
     institution: smartCase(a.awardeeName),
     city: titleCase(a.awardeeCity),
     state: clean(a.awardeeStateCode, 2).toUpperCase(),

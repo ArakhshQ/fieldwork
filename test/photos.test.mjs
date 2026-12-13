@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../server.mjs';
 import { nameKey, hasName, pickPhoto, imageSize, looksLikePortrait } from '../lib/photos.mjs';
+import { emailsIn, emailOnPage, nameInEmail, revealEmails, sameOrg, nsfEmail, findEmail } from '../lib/contacts.mjs';
 
 const PAGE = 'https://bio.dartmouth.edu/people/jane-smith';
 const page = (body, title = 'Jane Smith | Biology') => `<html><head><title>${title}</title></head><body><h1>${title.split(' |')[0]}</h1>${body}<p>Jane Smith is a professor of biology at Dartmouth College.</p></body></html>`;
@@ -69,12 +70,76 @@ test('sharp portraits only: big enough, not shaped like a banner, read from the 
   assert.ok(!looksLikePortrait({ width: 80, height: 100 }), 'a blurry thumbnail');
 });
 
-function world({ html = page('<img src="/img/smith.jpg" alt="Jane Smith">'), image = jpeg(400, 500), search = [] } = {}) {
+test('emails: only addresses that are theirs, found in public records, never guessed', () => {
+  assert.ok(nameInEmail('jane.smith', 'Jane Smith') && nameInEmail('jsmith', 'Jane Smith') && nameInEmail('smithj', 'Jane Smith') && nameInEmail('jane', 'Jane Smith'));
+  assert.ok(nameInEmail('shey', 'Yu She'), 'a short surname inside the address');
+  assert.ok(nameInEmail('fli', 'Fei Li') && !nameInEmail('elisa', 'Fei Li'), 'a two-letter surname only in a name shape');
+  assert.ok(!nameInEmail('tlee', 'Jane Smith'));
+  // A directory lists many people: only an address with her name counts there.
+  const directory = 'Tom Lee, Professor, tlee@dartmouth.edu. Jane Smith, Professor, jane.smith@dartmouth.edu. Office: biology@dartmouth.edu';
+  assert.deepEqual(emailsIn(directory, 'Jane Smith').map((e) => e.email), ['jane.smith@dartmouth.edu']);
+  // Her own page: a netid address next to her name counts; a shared office address never does.
+  assert.equal(emailsIn('Jane Smith, Professor of Biology. Email: d12345k@dartmouth.edu. Questions: info@dartmouth.edu', 'Jane Smith', { aboutThem: true })[0].email, 'd12345k@dartmouth.edu');
+  assert.deepEqual(emailsIn('Jane Smith. Contact: info@dartmouth.edu', 'Jane Smith', { aboutThem: true }), []);
+  assert.deepEqual(emailsIn('Jennifer Doudna, Professor. Department chair: mcbchair@berkeley.edu', 'Jennifer Doudna', { aboutThem: true }), [], 'a role address, even the only one');
+  // Personal email services are never shown.
+  assert.deepEqual(emailsIn('Jane Smith janesmith@gmail.com', 'Jane Smith', { aboutThem: true }), []);
+  // Hidden addresses: [at]/[dot], "at … dot", mailto links, and Cloudflare's protection.
+  assert.equal(emailsIn('Jane Smith: jsmith [at] dartmouth [dot] edu', 'Jane Smith')[0].email, 'jsmith@dartmouth.edu');
+  assert.equal(emailsIn('Jane Smith: jsmith at dartmouth dot edu', 'Jane Smith')[0].email, 'jsmith@dartmouth.edu');
+  const cf = (email, key = 0x42) => key.toString(16).padStart(2, '0') + [...email].map((c) => (c.charCodeAt(0) ^ key).toString(16).padStart(2, '0')).join('');
+  const html = `<title>Jane Smith</title><h1>Jane Smith</h1><a href="mailto:d9x@dartmouth.edu">Email</a> <span data-cfemail="${cf('jane.smith@dartmouth.edu')}">[email protected]</span>`;
+  assert.ok(revealEmails(html).includes('jane.smith@dartmouth.edu'));
+  assert.equal(emailOnPage(html, PAGE, 'Jane Smith').email, 'jane.smith@dartmouth.edu', 'the name-shaped one wins');
+  assert.equal(emailOnPage('<title>Lab</title><p>Tom Lee tlee@dartmouth.edu</p>', PAGE, 'Jane Smith'), null, 'a page that doesn’t mention her');
+  assert.ok(sameOrg('Purdue University', 'Purdue University West Lafayette') && !sameOrg('University of California-Berkeley', 'University of California, San Diego'));
+});
+
+test('emails from the NSF grant record: same person, same institution, the most recent award', async () => {
+  const awards = [
+    { id: '1', piFirstName: 'Jane', piLastName: 'Smith', piEmail: 'jsmith@old.edu', awardeeName: 'Stanford University', date: '05/01/2026' },
+    { id: '2', piFirstName: 'Jane', piLastName: 'Smith', piEmail: 'jane.smith@dartmouth.edu', awardeeName: 'Dartmouth College', date: '01/15/2025' },
+    { id: '3', piFirstName: 'Janet', piLastName: 'Smith', piEmail: 'janet@dartmouth.edu', awardeeName: 'Dartmouth College', date: '03/01/2026' },
+  ];
+  let asked = '';
+  const fetchImpl = async (url) => {
+    asked = String(url);
+    return new Response(JSON.stringify({ response: { award: awards } }));
+  };
+  const r = await nsfEmail('Jane Smith', 'Dartmouth College', { fetchImpl });
+  assert.equal(r.email, 'jane.smith@dartmouth.edu');
+  assert.equal(r.from, 'https://www.nsf.gov/awardsearch/showAward?AWD_ID=2');
+  assert.match(asked, /pdPIName=jane\+smith/i);
+  assert.equal(await nsfEmail('Jane Smith', 'Harvard University', { fetchImpl }), null, 'not at her institution: nothing');
+  // findEmail tries their page first, then the grant, then (deep only) a directory search.
+  const searched = [];
+  const web = async (url, init = {}) => {
+    const u = String(url);
+    if (u.includes('api.nsf.gov') || u.includes('orcid.org')) return new Response(JSON.stringify({ response: { award: [] } }));
+    if (u.includes('tavily')) {
+      searched.push(JSON.parse(init.body).query);
+      return new Response(JSON.stringify({ results: [{ url: 'https://www.dartmouth.edu/directory', title: 'Directory', raw_content: 'Dartmouth College directory. Jane Smith, Biology, jane.smith@dartmouth.edu' }] }));
+    }
+    return new Response('', { status: 404 });
+  };
+  assert.equal(await findEmail({ name: 'Jane Smith', org: 'Dartmouth College' }, { fetchImpl: web, tavilyKey: 'k' }), null, 'no paid search unless deep');
+  const deep = await findEmail({ name: 'Jane Smith', org: 'Dartmouth College' }, { fetchImpl: web, tavilyKey: 'k', deep: true });
+  assert.deepEqual([deep.email, deep.source], ['jane.smith@dartmouth.edu', 'directory']);
+  assert.deepEqual(searched, ['"Jane Smith" Dartmouth College email']);
+});
+
+function world({ html = page('<img src="/img/smith.jpg" alt="Jane Smith"> <a href="mailto:jane.smith@dartmouth.edu">Email</a> <a href="https://www.linkedin.com/in/jane-smith-bio">LinkedIn</a>'), image = jpeg(400, 500), search = [], linkedin = [], nsf = [] } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const u = new URL(String(url));
     calls.push(u.href);
-    if (u.hostname === 'api.tavily.com') return new Response(JSON.stringify({ results: search }), { headers: { 'Content-Type': 'application/json' } });
+    const json = (b) => new Response(JSON.stringify(b), { headers: { 'Content-Type': 'application/json' } });
+    if (u.hostname === 'api.tavily.com') {
+      const body = JSON.parse(init.body);
+      return json({ results: body.include_domains?.includes('linkedin.com') ? linkedin : search });
+    }
+    if (u.hostname === 'api.nsf.gov') return json({ response: { award: nsf } });
+    if (u.hostname === 'pub.orcid.org') return json({ email: [] });
     if (u.pathname.startsWith('/img/')) return new Response(image, { headers: { 'Content-Type': 'image/jpeg' } });
     if (u.pathname === '/moved') return new Response(null, { status: 302, headers: { Location: 'https://intranet.corp/secret' } });
     return new Response(html, { headers: { 'Content-Type': 'text/html' } });
@@ -91,15 +156,17 @@ async function serve(t, w, env = {}) {
   const base = `http://127.0.0.1:${app.address().port}`;
   return (path) => fetch(base + path);
 }
+const q = (o) => `/api/person?${new URLSearchParams(o)}`;
 
-test('the photo route: their page in, a signed photo out, passed through without being stored', async (t) => {
+test('the person route: their page in; photo, email and LinkedIn out; the photo signed and never stored', async (t) => {
   const w = world();
   const get = await serve(t, w);
-  const q = (o) => `/api/photo?${new URLSearchParams(o)}`;
   const found = await (await get(q({ name: 'Jane Smith', org: 'Dartmouth College', page: PAGE }))).json();
   assert.equal(found.photo.host, 'dartmouth.edu', 'the credit names the university');
   assert.equal(found.photo.from, PAGE);
   assert.equal(found.photo.width, 400);
+  assert.deepEqual(found.email, { address: 'jane.smith@dartmouth.edu', from: PAGE, source: 'page' });
+  assert.equal(found.linkedin, 'https://www.linkedin.com/in/jane-smith-bio');
   const img = await get(found.photo.src);
   assert.equal(img.status, 200);
   assert.equal(img.headers.get('content-type'), 'image/jpeg');
@@ -115,43 +182,63 @@ test('the photo route: their page in, a signed photo out, passed through without
   assert.ok(!w.calls.some((c) => c.includes('intranet.corp')), 'a redirect to an internal name is not followed');
 });
 
-test('a banner or a tiny image is not shown, and anyone can opt out', async (t) => {
+test('a banner or a tiny image is not shown, and anyone can opt out of photos', async (t) => {
   const banner = await serve(t, world({ image: jpeg(1200, 630) }));
-  const q = `/api/photo?${new URLSearchParams({ name: 'Jane Smith', page: PAGE })}`;
-  const r = await (await banner(q)).json();
+  const r = await (await banner(q({ name: 'Jane Smith', page: PAGE }))).json();
   assert.equal(r.photo, null);
   assert.equal(r.page, PAGE, 'we still found their page');
   const out = await serve(t, world(), { PHOTO_OPT_OUT: 'Tom Lee, Jane Smith' });
-  assert.equal((await (await out(q)).json()).photo, null);
+  assert.equal((await (await out(q({ name: 'Jane Smith', page: PAGE }))).json()).photo, null);
 });
 
-test('without their page: a web search, but only an official page that names them at their institution', async (t) => {
-  const q = `/api/photo?${new URLSearchParams({ name: 'Jane Smith', org: 'Dartmouth College' })}`;
-  // No search key: nothing is looked up.
-  assert.deepEqual(await (await (await serve(t, world()))(q)).json(), { photo: null, page: '' });
-  const w = world({ search: [{ url: 'https://www.linkedin.com/in/janesmith', title: 'Jane Smith', content: '' }, { url: PAGE, title: 'Jane Smith | Biology', content: 'Jane Smith, Dartmouth' }] });
+test('without their page: one web search for it; opening details searches for what is still missing', async (t) => {
+  const ask = q({ name: 'Jane Smith', org: 'Dartmouth College' });
+  // No search key: no web search, but the free NSF record still gives the email.
+  const nsf = [{ id: '9', piFirstName: 'Jane', piLastName: 'Smith', piEmail: 'jsmith@dartmouth.edu', awardeeName: 'Dartmouth College', date: '01/02/2026' }];
+  const free = await (await (await serve(t, world({ nsf })))(ask)).json();
+  assert.deepEqual([free.page, free.photo, free.email.address, free.email.source], ['', null, 'jsmith@dartmouth.edu', 'grant']);
+  // With search: their page (never LinkedIn's), then what's on it.
+  const bare = page('<img src="/img/smith.jpg" alt="Jane Smith">');
+  const w = world({
+    html: bare,
+    search: [{ url: 'https://www.linkedin.com/in/janesmith', title: 'Jane Smith', content: '' }, { url: PAGE, title: 'Jane Smith | Biology', content: 'Jane Smith, Dartmouth', raw_content: 'Jane Smith, Dartmouth College, Biology. jane.smith@dartmouth.edu' }],
+    linkedin: [{ url: 'https://www.linkedin.com/in/jane-smith-42', title: 'Jane Smith - Professor - Dartmouth College | LinkedIn', content: '' }],
+  });
   const get = await serve(t, w, { TAVILY_API_KEY: 'tvly-test' });
-  const r = await (await get(q)).json();
-  assert.equal(r.page, PAGE);
-  assert.ok(r.photo.src.startsWith('/api/photo/image?'));
-  assert.ok(!w.calls.some((c) => c.includes('linkedin.com')), 'LinkedIn is never fetched');
-  // Asked again: from memory, no new search.
-  const searches = w.calls.filter((c) => c.includes('tavily')).length;
-  await get(q);
-  assert.equal(w.calls.filter((c) => c.includes('tavily')).length, searches);
+  const quick = await (await get(ask)).json();
+  assert.equal(quick.page, PAGE);
+  assert.ok(quick.photo.src.startsWith('/api/photo/image?'));
+  assert.equal(quick.email, null, 'nothing on the page, no grant: no email yet, and none made up');
+  assert.equal(quick.linkedin, '');
+  assert.ok(!w.calls.some((c) => c.includes('linkedin.com')), 'LinkedIn pages are never fetched');
+  const tavily = () => w.calls.filter((c) => c.includes('tavily')).length;
+  assert.equal(tavily(), 1, 'the list costs one search');
+  await get(ask);
+  assert.equal(tavily(), 1, 'asked again: from memory');
+  // More info: a directory search for the email and a LinkedIn search, once.
+  const full = await (await get(`${ask}&deep=1`)).json();
+  assert.deepEqual([full.email.address, full.email.source], ['jane.smith@dartmouth.edu', 'directory']);
+  assert.equal(full.linkedin, 'https://www.linkedin.com/in/jane-smith-42');
+  assert.equal(tavily(), 3);
+  await get(`${ask}&deep=1`);
+  assert.equal(tavily(), 3, 'from memory');
   // Same name at another university: not her.
-  const other = world({ search: [{ url: 'https://bio.stanford.edu/jane-smith', title: 'Jane Smith', content: 'Jane Smith' }], html: page('<img src="/img/s.jpg" alt="Jane Smith">').replace('Dartmouth College', 'Stanford University') });
+  const other = world({ search: [{ url: 'https://bio.stanford.edu/jane-smith', title: 'Jane Smith', content: 'Jane Smith' }], html: bare.replace('Dartmouth College', 'Stanford University') });
   const get2 = await serve(t, other, { TAVILY_API_KEY: 'tvly-test' });
-  assert.equal((await (await get2(q)).json()).photo, null);
+  const no = await (await get2(ask)).json();
+  assert.deepEqual([no.photo, no.page], [null, '']);
 });
 
-test('cards show the photo: Connect people, and the professor when a lab or program card is opened', () => {
+test('cards: the professor and photo in the result list; email, LinkedIn and page in More info, only when found', () => {
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-  assert.match(read('public/js/connect.js'), /personPhoto\(\{ name: p\.name, org: p\.institution, page: p\.page \}\)/);
+  const connect = read('public/js/connect.js');
+  assert.match(connect, /personPhoto\(\{ name: p\.name, org: p\.institution, page: p\.page, orcid: p\.orcid \}/);
+  for (const gone of ['Find on LinkedIn', 'No public email', 'Check it’s them', 'check their page']) assert.ok(!connect.includes(gone), gone);
   const cards = read('public/js/cards.js');
-  assert.match(cards, /addEventListener\(\s*'toggle'/);
-  assert.match(cards, /personPhoto\(person/);
+  assert.match(cards, /personPhoto\(person, \{ size: 'sm', watch: row \}\)/, 'looked up when the card scrolls into view');
+  assert.match(cards, /contactLinks\(person, \{ known: \{ email: r\.email/);
   const photo = read('public/js/person-photo.js');
   assert.ok(photo.includes("'Not them?'") && photo.includes('Photo: ${p.host}'), 'credited, and easy to hide');
   assert.match(read('server.mjs'), /img-src 'self' data: blob:/);
+  assert.match(read('scripts/collect-research.mjs'), /piEmail/);
 });
