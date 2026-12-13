@@ -402,3 +402,48 @@ test('a Pro search that finds nothing doesn’t use up the week, but can’t be 
   assert.ok(runs < 20, 'empty searches stop at twice the week');
   assert.equal((await s.status()).scout.used, 0);
 });
+
+// ---- The cheaper search (13 Dec 2026): four short Sonnet searches instead of one long Opus one ----
+test('split search: four searchers on Sonnet, two web searches each, merged in turn with each link once', async () => {
+  const { lensRequest, mergeDiscovery, LENSES } = await import('../lib/scout.mjs');
+  const { MODELS } = await import('../lib/ai.mjs');
+  assert.equal(LENSES.length, 4);
+  const req = lensRequest(WISHES, {}, '', TODAY, LENSES[1]);
+  assert.equal(req.model, MODELS.fast);
+  assert.equal(req.tools[0].max_uses, 2);
+  assert.deepEqual(req.tools[0].blocked_domains, BLOCKED);
+  assert.match(req.system, /one of four searchers/);
+  assert.match(req.system, /hospitals/);
+  const p = (u) => ({ url: u, title: 't', employer: 'e', why: '' });
+  const merged = mergeDiscovery(
+    [
+      { postings: [p('https://a.com/1'), p('https://a.com/2')], contacts: [{ url: 'https://c.org', name: 'C', why: '' }] },
+      { postings: [p('https://b.com/1'), p('https://a.com/1/')], contacts: [] },
+    ],
+    WISHES,
+  );
+  assert.deepEqual(merged.postings.map((x) => x.url), ['https://a.com/1', 'https://b.com/1', 'https://a.com/2'], 'in turn, the repeated link once');
+  assert.equal(merged.contacts.length, 1);
+});
+
+test('split search runs by default; one searcher failing is fine; classic is still there', async () => {
+  const calls = [];
+  const posting = { url: 'https://acme.com/jobs/1', title: 'Intern', employer: 'Acme', why: 'fits' };
+  const ai = {
+    agent: async (o) => {
+      calls.push(o.model);
+      if (calls.length === 2) throw Object.assign(new Error('overloaded'), { cost: 0.01 });
+      return { text: JSON.stringify({ postings: [{ ...posting, url: `https://acme.com/jobs/${calls.length}` }], contacts: [] }), cost: 0.05 };
+    },
+    json: async () => ({ value: {}, cost: 0 }),
+  };
+  const fetchImpl = async () => new Response(JSON.stringify({ results: [] }), { headers: { 'Content-Type': 'application/json' } });
+  const { MODELS } = await import('../lib/ai.mjs');
+  const r = await runScout(ai, { wishes: WISHES, profile: {}, resume: '', today: TODAY, tavilyKey: 't', fetchImpl });
+  assert.deepEqual(calls, [MODELS.fast, MODELS.fast, MODELS.fast, MODELS.fast]);
+  assert.equal(r.stats.found, 3, 'three searchers answered');
+  assert.ok(Math.abs(r.cost - 0.16) < 0.001, 'the failed searcher’s cost is counted too');
+  calls.length = 0;
+  await runScout(ai, { wishes: WISHES, profile: {}, resume: '', today: TODAY, tavilyKey: 't', fetchImpl, mode: 'classic' });
+  assert.deepEqual(calls, [MODELS.best]);
+});

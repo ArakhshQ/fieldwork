@@ -184,7 +184,7 @@ export function createApp({
   const voice = createVoice({ env });
   const speech = createSpeech({ env });
   const seo = createSeo({ catalog, research, clock });
-  const admin = createAdmin({ env, fetchImpl, clock });
+  const admin = createAdmin({ env, fetchImpl, clock, ai });
   const people = createPeople({ env, fetchImpl, lookup, clock });
 
   async function readBody(req, limit) {
