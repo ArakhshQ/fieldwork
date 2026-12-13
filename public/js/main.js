@@ -19,6 +19,7 @@ import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 import { initBilling, showPlans } from './billing.js';
 import { inApp } from './platform.js';
+import { mountOffer } from './offer.js';
 import { initFeedback } from './feedback.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
@@ -79,6 +80,7 @@ async function start() {
   initFeedback();
   hydrateIcons();
   mountBrandMarks();
+  mountOffer();
   mountNavMarker();
   mountSpotlight();
   mountTilt();

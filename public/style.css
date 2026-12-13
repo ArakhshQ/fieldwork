@@ -3480,3 +3480,13 @@ body[data-tier='diamond'] .example-top .example-in { background: rgba(190, 235, 
 .seo-faq section { padding: 14px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .seo-faq h3 { margin: 0 0 6px; font-size: 1.02rem; }
 .seo-faq p { margin: 0; }
+
+/* ---- Launch offer: one gold line across the top, shown only while the offer runs ---- */
+.offer-bar { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 9px 16px; background: var(--gold-plate); color: #1b1505; font: 560 0.9rem/1.3 var(--sans); text-align: center; text-decoration: none; position: relative; z-index: 21; }
+.offer-bar[hidden] { display: none; }
+.offer-bar strong { font-weight: 720; }
+.offer-bar span { padding: 3px 11px; border-radius: 999px; background: #1b1505; color: #f3dc9a; font-weight: 640; font-size: 0.82rem; white-space: nowrap; }
+.offer-bar:hover span { background: #000; }
+.price .was { color: var(--muted); font: 520 1.25rem/1 var(--sans); text-decoration: line-through; }
+.plan-pro .price .was { color: rgba(27, 21, 5, 0.62); }
+@media (max-width: 600px) { .offer-bar { padding: 6px 12px; font-size: 0.8rem; gap: 2px 8px; } .offer-bar span { font-size: 0.76rem; padding: 2px 9px; } }

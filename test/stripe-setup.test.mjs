@@ -175,7 +175,7 @@ test('a changed price is replaced and keeps its lookup key; prices set by hand w
   s.db.prices.find((p) => p.id === first.prices.monthly).unit_amount = 1500;
   const next = await ensureStripe(stripeConfig(ENV), { env: ENV, fetchImpl: s.fetchImpl, log: quiet });
   assert.notEqual(next.prices.monthly, first.prices.monthly);
-  assert.equal(s.db.prices.find((p) => p.id === next.prices.monthly).unit_amount, 2500);
+  assert.equal(s.db.prices.find((p) => p.id === next.prices.monthly).unit_amount, 1999);
   assert.equal(next.prices.season, first.prices.season);
   const manual = await ensureStripe(stripeConfig({ ...ENV, STRIPE_PRICE_MONTHLY: 'price_mine', STRIPE_WEBHOOK_SECRET: 'whsec_mine' }), { env: ENV, fetchImpl: s.fetchImpl, log: quiet });
   assert.equal(manual.prices.monthly, 'price_mine');
@@ -216,16 +216,19 @@ test('the server sets Stripe up on start, then opens checkout and accepts signed
 test('every page shows the prices Stripe charges', async () => {
   const { readFile } = await import('node:fs/promises');
   const [monthly, season] = PLANS.map((p) => p.amount / 100);
-  const saving = Math.round((1 - season / (monthly * 4)) * 100);
+  // Launch offer (until 15 March 2027): the monthly price is 20% off the regular one, which is shown struck through.
+  const regular = 24.99;
+  assert.equal(Math.round((1 - monthly / regular) * 100), 20);
+  assert.ok(season / 4 < monthly, 'the season plan is still the lowest price per month');
   const read = (f) => readFile(new URL(`../public/${f}`, import.meta.url), 'utf8');
   for (const f of ['index.html', 'pricing.html']) {
     const page = await read(f);
-    assert.ok(page.includes(`<strong>$${monthly}</strong><span>a month</span>`), f);
+    assert.ok(page.includes(`<s class="was">$${regular}</s><strong>$${monthly}</strong><span>a month, 20% off until March 15</span>`), f);
     assert.ok(page.includes(`<strong>$${season}</strong><span>every 4 months, about $${(season / 4).toFixed(2)} a month</span>`), f);
-    assert.ok(page.includes(`Save ${saving}%`), f);
+    assert.ok(page.includes('Lowest price'), f);
   }
   assert.ok((await read('index.html')).includes(`"price":"${monthly}"`), 'what search engines read');
-  assert.ok((await read('subscriptions.html')).includes(`$${monthly} a month, or $${season} every 4 months`));
+  assert.ok((await read('subscriptions.html')).includes(`$${regular} a month, or $${season} every 4 months`));
   assert.ok((await read('js/billing.js')).includes(`'$${season} for 4 months' : '$${monthly} a month'`));
   assert.ok((await read('js/pro.js')).includes(`Get Pro for $${monthly} a month`));
 });

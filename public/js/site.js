@@ -3,8 +3,10 @@
 import { mountBrandMarks } from './brand.js';
 import { mountSpotlight, mountTilt } from './motion.js';
 import { mountCreditCalc } from './credit-calc.js';
+import { mountOffer } from './offer.js';
 
 mountBrandMarks();
+mountOffer();
 mountSpotlight();
 mountTilt();
 mountCreditCalc(document.getElementById('credit-calc'));
