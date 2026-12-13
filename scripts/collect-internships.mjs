@@ -24,6 +24,10 @@ const MIN_SUCCESS_RATE = 0.6;
 // The scheduled job is stopped after 20 minutes. Workday sites are slow, so after this long no new one
 // is started; the ones not reached keep their postings from the last run.
 const WORKDAY_BUDGET_MS = 14 * 60 * 1000;
+// Workday sites read per run, how often the job runs, and how long a posting stays without being re-read.
+const WORKDAY_PER_RUN = 300;
+const RUN_EVERY_MS = 4 * 60 * 60 * 1000;
+const KEEP_DAYS = 3;
 
 const INTERN = /\b(intern|interns|internship|internships|co-?op)\b/i;
 // Word boundaries keep "Internal Audit" and "International Sales" out.
@@ -299,44 +303,87 @@ async function main() {
   // For trying one kind of board by hand: COLLECT_ONLY=workday COLLECT_LIMIT=50 node scripts/collect-internships.mjs --out x.json
   if (process.env.COLLECT_ONLY) employers = employers.filter((e) => e.ats === process.env.COLLECT_ONLY);
   if (Number(process.env.COLLECT_LIMIT) > 0) employers = employers.slice(0, Number(process.env.COLLECT_LIMIT));
-  // The catalog from the last run: a Workday site that doesn't answer this time keeps its postings
-  // for up to two days, so one refused request never removes real internships.
+  // The catalog from the last run. Workday sites are read a slice at a time (below), so the ones not
+  // read this run keep their postings, for as long as each posting was last seen within KEEP_DAYS.
   let previous = { generatedAt: '', jobs: [] };
   try {
     previous = JSON.parse(await readFile(OUT, 'utf8'));
   } catch {
     /* first run */
   }
-  const previousFresh = Date.now() - new Date(previous.generatedAt || 0).valueOf() < 2 * 86400000;
-  const report = { ok: [], failed: [] };
-  const started = Date.now();
+  const now = Date.now();
+  const stillFresh = (j) => now - new Date(j.checkedAt || 0).valueOf() < KEEP_DAYS * 86400000;
+  const keptFor = (e) => (previous.jobs || []).filter((j) => typeof j?.id === 'string' && j.id.startsWith(`workday:${String(e.token).split('.')[0]}:`) && stillFresh(j));
+  const report = { ok: [], failed: [], notThisRun: 0 };
   const jobs = [];
+  const fail = (e, err, kept = []) => report.failed.push({ name: e.name, ats: e.ats, token: e.token, error: String(err.message || err).slice(0, 120), ...(kept.length ? { keptFromLastRun: kept.length } : {}) });
+
+  // 1. The open feeds: all of them, every run.
+  const feeds = employers.filter((e) => e.ats !== 'workday');
   let next = 0;
-  async function worker() {
-    while (next < employers.length) {
-      const e = employers[next++];
+  async function feedWorker() {
+    while (next < feeds.length) {
+      const e = feeds[next++];
       try {
-        if (e.ats === "workday" && Date.now() - started > WORKDAY_BUDGET_MS) throw new Error("Not reached this run");
         const { jobs: found, total } = await collectOne(e);
         jobs.push(...found);
         report.ok.push({ name: e.name, ats: e.ats, token: e.token, postings: total, internships: found.length });
       } catch (err) {
-        const kept = e.ats === 'workday' && previousFresh ? (previous.jobs || []).filter((j) => typeof j?.id === 'string' && j.id.startsWith(`workday:${String(e.token).split(".")[0]}:`)) : [];
-        jobs.push(...kept);
-        report.failed.push({ name: e.name, ats: e.ats, token: e.token, error: String(err.message || err).slice(0, 120), ...(kept.length ? { keptFromLastRun: kept.length } : {}) });
+        fail(e, err);
       }
     }
   }
-  // Every Workday employer is its own server, so more of them can be read at once.
-  await Promise.all(Array.from({ length: employers.some((e) => e.ats === "workday") ? 16 : CONCURRENCY }, worker));
+  await Promise.all(Array.from({ length: CONCURRENCY }, feedWorker));
+
+  // 2. Workday: it refuses a server that asks too much at once (GitHub's got HTTP 429 after about 190
+  // sites), so each run reads one slice, slowly, and stops for this run when Workday starts refusing.
+  // The slice moves on every run, so every site is read about once a day.
+  const workday = employers.filter((e) => e.ats === 'workday');
+  const perRun = Number(process.env.WORKDAY_PER_RUN) || WORKDAY_PER_RUN;
+  const turn = Math.floor(now / RUN_EVERY_MS);
+  const start = workday.length ? (turn * perRun) % workday.length : 0;
+  const slice = new Set(workday.slice(start, start + perRun).concat(workday.slice(0, Math.max(0, start + perRun - workday.length))));
+  const started = Date.now();
+  let refused = 0;
+  let stopped = false;
+  const queue = workday.filter((e) => slice.has(e));
+  async function workdayWorker() {
+    while (queue.length) {
+      const e = queue.shift();
+      if (stopped || Date.now() - started > WORKDAY_BUDGET_MS) {
+        jobs.push(...keptFor(e));
+        report.notThisRun++;
+        continue;
+      }
+      try {
+        const { jobs: found, total } = await collectOne(e);
+        const checkedAt = new Date().toISOString();
+        jobs.push(...found.map((j) => ({ ...j, checkedAt })));
+        report.ok.push({ name: e.name, ats: e.ats, token: e.token, postings: total, internships: found.length });
+        refused = 0;
+      } catch (err) {
+        const kept = keptFor(e);
+        jobs.push(...kept);
+        fail(e, err, kept);
+        if (/HTTP 429/.test(String(err.message)) && ++refused >= 6) stopped = true;
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  await Promise.all(Array.from({ length: 3 }, workdayWorker));
+  for (const e of workday) {
+    if (slice.has(e)) continue;
+    jobs.push(...keptFor(e));
+    report.notThisRun++;
+  }
+  if (stopped) console.log('Workday started refusing requests; the rest of this slice waits for the next run.');
 
   const unique = [...new Map(jobs.map((j) => [j.id, j])).values()].sort(
     (a, b) => (b.postedAt || '').localeCompare(a.postedAt || '') || a.title.localeCompare(b.title),
   );
   // Workday sites refuse requests more often than the open feeds do, so the "did most boards answer?"
   // safety check counts only the open feeds.
-  const feeds = employers.filter((e) => e.ats !== 'workday').length;
-  const rate = feeds ? report.ok.filter((x) => x.ats !== 'workday').length / feeds : 1;
+  const rate = feeds.length ? report.ok.filter((x) => x.ats !== 'workday').length / feeds.length : 1;
   const summary = {
     generatedAt: new Date().toISOString(),
     boardsChecked: employers.length,
@@ -344,7 +391,7 @@ async function main() {
     internships: unique.length,
   };
   await writeFile(REPORT, JSON.stringify({ ...summary, ...report }, null, 1) + '\n');
-  console.log(`Boards ok ${report.ok.length}/${employers.length}; internships ${unique.length}`);
+  console.log(`Boards ok ${report.ok.length}/${employers.length - report.notThisRun} read this run (${report.notThisRun} Workday sites wait their turn); internships ${unique.length}`);
   for (const f of report.failed) console.log(`  failed: ${f.name} (${f.ats}:${f.token}) ${f.error}`);
   if (rate < MIN_SUCCESS_RATE) {
     console.error(`Only ${Math.round(rate * 100)}% of boards answered; keeping the previous catalog.`);
