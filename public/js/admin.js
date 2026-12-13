@@ -619,7 +619,7 @@ async function renderCosts(body) {
       costs.length
         ? table(['Tool', '#Students', '#Uses', '#Average', '#Highest', '#Total'], costs.map((c) => [c.tool, num(c.students), num(c.uses), usd(c.usd / c.uses), usd(c.highest), usd(c.usd)]))
         : el('p', 'Nothing yet. Every use by a signed-in student is added here.', 'adm-sub'),
-      el('p', `${usd(total)} in all. “scout” is the Pro Local Scout, priced at 90 credits ($0.90); from 13 Dec 2026 it uses the new, cheaper search. “scout-free” is the free one. “voice” is understanding a spoken search; the spoken lines themselves are billed by ElevenLabs.`, 'fine'),
+      el('p', `${usd(total)} in all. “scout” is the Pro Local Scout, priced at 36 credits since 13 Dec 2026 (it was 90). “scout-free” is the free one. “voice” is understanding a spoken search; the spoken lines themselves are billed by ElevenLabs.`, 'fine'),
     ),
   ];
   nodes.push(scoutCompare());

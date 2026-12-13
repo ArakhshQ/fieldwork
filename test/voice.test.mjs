@@ -84,7 +84,7 @@ test('Pro Local Scout charges each extra city, and gives it all back when nothin
   assert.equal(status.remaining.credits, CREDITS.preview - spent);
 
   // Not enough credits for five cities: nothing is spent.
-  for (let i = 0; i < 1; i++) await fetch(base + '/api/pro/scout', { method: 'POST', headers, body: JSON.stringify({ wishes: { city: 'Boston', state: 'MA', field: 'engineering' } }) }).then((r) => r.text());
+  for (let i = 0; i < 9; i++) await fetch(base + '/api/pro/scout', { method: 'POST', headers, body: JSON.stringify({ wishes: { city: 'Boston', state: 'MA', field: 'engineering' } }) }).then((r) => r.text());
   const before = (await fetch(base + '/api/pro/status', { headers }).then((r) => r.json())).remaining.credits;
   const five = { places: ['Boston', 'Worcester', 'Lowell', 'Cambridge', 'Quincy'].map((city) => ({ city, state: 'MA' })), field: 'engineering' };
   const tooMany = await fetch(base + '/api/pro/scout', { method: 'POST', headers, body: JSON.stringify({ wishes: five }) });

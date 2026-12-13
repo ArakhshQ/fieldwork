@@ -79,7 +79,7 @@ test('failed school runs give the credits back with the server key', async (t) =
   const [, init] = w.calls.find(([u]) => u.endsWith('/rpc/refund_school_credits'));
   assert.equal(init.headers.Authorization, 'Bearer secret');
   assert.deepEqual(JSON.parse(init.body), { p_user: 'user-1', p_action: 'scout' });
-  assert.equal(CREDIT_COST.scout, 90);
+  assert.equal(CREDIT_COST.scout, 36);
 });
 
 test('pilot requests from the For Schools page are checked and saved', async (t) => {
