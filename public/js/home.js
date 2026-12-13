@@ -11,6 +11,7 @@ import { mountScanner } from './scan.js';
 import { countTo } from './motion.js';
 import { openVoice, voiceAvailable, voiceFreeUsed } from './voice.js';
 import { signInDialog } from './profile.js';
+import { lookupPerson, personPhoto } from './person-photo.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -108,6 +109,30 @@ async function paintOpenStrip(box) {
 // Two people Connect would find, from this week's newly funded labs (public grant records), so the
 // plate shows what a result looks like before anyone searches.
 let examplesDone = false;
+/** Run fn once the node is on screen, so a visitor who never scrolls costs no lookup. */
+function seen(node, fn) {
+  if (!('IntersectionObserver' in window)) return void fn();
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    fn();
+  });
+  requestAnimationFrame(() => io.observe(node));
+}
+// The count under the headline is the real size of the lists, rounded down to the thousand.
+let countDone = false;
+async function paintTrustCount(node) {
+  if (!node || countDone) return;
+  countDone = true;
+  try {
+    const c = await fetch('/api/config').then((r) => r.json());
+    const n = (c.internships?.size || 0) + (c.research?.programs || 0) + (c.research?.labs || 0);
+    if (n >= 1000) node.textContent = `${(Math.floor(n / 1000) * 1000).toLocaleString()}+`;
+    else node.parentNode.hidden = true;
+  } catch {
+    /* keep the number in the page */
+  }
+}
 async function paintConnectExamples(box) {
   if (!box || examplesDone) return;
   examplesDone = true;
@@ -129,7 +154,27 @@ async function paintConnectExamples(box) {
       const top = el('div', null, 'example-top');
       const who = el('div');
       who.append(el('strong', l.pi), el('span', l.institution));
-      top.append(el('span', l.pi.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(), 'example-avatar'), who);
+      const initials = el('span', l.pi.split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(), 'example-avatar');
+      // Their photo replaces the initials when their own page has one; the LinkedIn mark opens their
+      // profile when we find it, and otherwise looks them up in Connect.
+      const person = { name: l.pi, org: l.institution };
+      const linked = el('button', 'in', 'example-in');
+      linked.type = 'button';
+      linked.title = 'LinkedIn';
+      linked.setAttribute('aria-label', `Find ${l.pi} on LinkedIn`);
+      linked.addEventListener('click', () => openConnectFor(`${l.pi} at ${l.institution}`));
+      top.append(initials, who, linked);
+      seen(card, async () => {
+        const found = await lookupPerson(person, { deep: true });
+        if (found?.linkedin && /^https:\/\/([a-z]+\.)?linkedin\.com\//.test(found.linkedin)) {
+          const a = Object.assign(el('a', 'in', 'example-in'), { href: found.linkedin, target: '_blank', rel: 'noopener noreferrer', title: 'LinkedIn' });
+          a.setAttribute('aria-label', `${l.pi} on LinkedIn`);
+          linked.replaceWith(a);
+        }
+        const photo = personPhoto(person, { size: 'sm' });
+        new MutationObserver(() => (initials.hidden = !photo.hidden)).observe(photo, { attributes: true, attributeFilter: ['hidden'] });
+        initials.before(photo);
+      });
       const go = el('button', 'Connect', 'button');
       go.type = 'button';
       go.addEventListener('click', () => openConnectFor(`${l.pi} at ${l.institution}, or people working on similar research`));
@@ -258,6 +303,7 @@ export function renderHome() {
   $('home-tag').textContent = profile.name ? `${greeting(profile.name)}. Say what you’re looking for.` : 'Say what you’re looking for.';
   paintOpenStrip($('home-strip'));
   paintConnectExamples($('home-connect-examples'));
+  paintTrustCount($('trust-count'));
   // Dates, next steps and progress mean something once there is something to track.
   $('home-grid').hidden = !(applications.length || saved.length);
 

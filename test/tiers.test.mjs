@@ -45,7 +45,7 @@ test('free accounts get two Connect searches a month; a failed one comes back', 
   assert.equal((await limits.claimConnect({ ...who, id: 'u-2' })).ok, true, 'counted per student');
 });
 
-test('Diamond is Pro with 2,500 credits and a larger Local Scout week', async () => {
+test('Diamond is Pro with 2,500 credits and no monthly Local Scout limit', async () => {
   const fetchImpl = async (url) => {
     const json = (body) => ({ ok: true, status: 200, json: async () => body });
     if (url.includes('/auth/v1/user')) return json({ id: 'u-9', email: 'd@example.com' });
@@ -60,13 +60,16 @@ test('Diamond is Pro with 2,500 credits and a larger Local Scout week', async ()
   assert.equal(who.tier, 'diamond');
   assert.deepEqual(await pro.remaining(who), { credits: CREDITS.diamond - 300, cap: 2500 });
 
-  // The week: Pro's $2 is used up by $2 of searches; Diamond's $5 isn't.
+  // Local Scout: 60 a month on Pro; no monthly limit on Diamond, with ten a day as fair use.
   const limits = createScoutLimits({ env: {}, clock: () => Date.parse('2026-12-16T10:00:00Z') });
-  for (const [tier, okAfter] of [['pro', false], ['diamond', true]]) {
-    const w = { kind: 'subscriber', plan: 'pro', tier, id: `u-${tier}` };
-    for (let i = 0; i < 2; i++) await (await limits.claim(w, 1)).settle(1);
-    assert.equal((await limits.claim(w, 1)).ok, okAfter, tier);
-  }
+  const p = { kind: 'subscriber', plan: 'pro', tier: 'pro', id: 'u-pro' };
+  assert.deepEqual(await limits.status(p), { left: 60, of: 60, per: 'month', resets: '2027-01-01' });
+  assert.equal((await limits.claim(p, 1)).ok, true);
+  assert.equal((await limits.status(p)).left, 59);
+  const dmd = { kind: 'subscriber', plan: 'pro', tier: 'diamond', id: 'u-diamond' };
+  assert.deepEqual(await limits.status(dmd), { left: 10, of: 10, per: 'day', resets: '2026-12-17', unlimited: true });
+  for (let i = 0; i < 10; i++) assert.equal((await limits.claim(dmd, 1)).ok, true, `search ${i + 1} today`);
+  assert.equal((await limits.claim(dmd, 1)).ok, false, 'the fair-use limit for the day');
 });
 
 test('Diamond isn’t offered until the database knows about it', () => {

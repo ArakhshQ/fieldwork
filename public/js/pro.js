@@ -139,7 +139,7 @@ function upsell(title) {
     return;
   }
   const body = openDialog(title, [
-    'Pro finds what’s open near you and does the applying work with you: forms, résumé, emails and interview practice.',
+    'Pro has 60 Local Scout searches and 1,000 AI credits a month, and does the applying work with you: forms, résumé, emails and interview practice.',
   ]);
   const actions = el('div', null, 'form-actions');
   if (config.checkout) {

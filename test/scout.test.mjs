@@ -356,54 +356,29 @@ test('free Local Scout counts in Supabase, records the cost and settles the shar
   assert.equal((await s.status()).scout.left, 3);
 });
 
-test('Pro Local Scout: a weekly budget of what the searches really cost, shown only as a share used', async (t) => {
-  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUT_WEEKLY_USD: '1' } });
-  assert.deepEqual((await s.status()).scout, { used: 0, per: 'week', resets: '2026-12-14' });
+test('Pro Local Scout: searches are included, counted by the month, and spend no credits', async (t) => {
+  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUTS_PER_MONTH: '2' } });
+  assert.deepEqual((await s.status()).scout, { left: 2, of: 2, per: 'month', resets: '2027-01-01' });
   const two = { ...CAMBRIDGE, places: [{ city: 'Cambridge', state: 'MA' }, { city: 'Providence', state: 'RI' }] };
-  let ran = 0;
-  let no;
-  for (let i = 0; i < 10 && !no; i++) {
-    const r = await s.run('/api/pro/scout', i ? CAMBRIDGE : two);
-    if (r.status === 429) no = r;
-    else ran++, await r.text();
-  }
-  assert.ok(ran >= 2 && ran < 10, `${ran} searches ran`);
-  const costs = s.calls.filter((c) => c[0] === 'log_ai_cost' && c[1].p_tool === 'scout').reduce((a, c) => a + c[1].p_usd, 0);
-  assert.ok(Math.abs(s.uses.get('pro:2026-12-07').usd - costs) < 0.001, 'the week counts the real cost, not what was set aside');
-  assert.ok(costs >= 1, 'the last search may start with a little left and go over');
-  assert.deepEqual((await s.status()).scout, { used: 1, per: 'week', resets: '2026-12-14' }, 'no dollars are sent to the page');
-  s.calls.length = 0;
-  const body = await (no || (await s.run('/api/pro/scout'))).json();
+  await (await s.run('/api/pro/scout', two)).text();
+  assert.equal((await s.status()).scout.left, 0.5, 'a second city counts as half a search');
+  assert.deepEqual(s.calls.find((c) => c[0] === 'claim_scout')[1], { p_user: 'user-1', p_period: 'pro:2026-12', p_amount: 3, p_cap: 4 });
+  const no = await s.run('/api/pro/scout');
+  assert.equal(no.status, 429);
+  const body = await no.json();
   assert.equal(body.code, 'scout_week');
-  assert.match(body.error, /starts again on Monday, December 14/);
+  assert.match(body.error, /this month’s 2 Local Scout searches\. They start again on January 1/);
   assert.ok(!s.calls.some((c) => c[0] === 'consume_ai_credits'), 'credits are untouched');
 });
 
-test('what a Pro week goes over comes off the next week, and only that week', async (t) => {
-  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUT_WEEKLY_USD: '2' } });
-  s.uses.set('pro:2026-11-30', { used: 0, tries: 0, usd: 2.5, spent: 2.5 });
-  assert.equal((await s.status()).scout.used, 0.25);
-  s.uses.set('pro:2026-11-30', { used: 0, tries: 0, usd: 4.4, spent: 4.4 });
-  assert.equal((await s.status()).scout.used, 1);
-  assert.equal((await s.run('/api/pro/scout')).status, 429);
-  s.uses.set('pro:2026-11-23', { used: 0, tries: 0, usd: 9, spent: 9 });
-  s.uses.delete('pro:2026-11-30');
-  assert.equal((await s.status()).scout.used, 0, 'two weeks back doesn’t count');
+test('a Pro search that finds nothing isn’t counted', async (t) => {
+  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUTS_PER_MONTH: '2' } }, { postings: [], contacts: [] });
+  const text = await (await s.run('/api/pro/scout')).text();
+  assert.match(text, /"refunded":true/);
+  assert.equal((await s.status()).scout.left, 2);
+  assert.ok(s.calls.some((c) => c[0] === 'release_scout' && c[1].p_ran === true));
 });
 
-test('a Pro search that finds nothing doesn’t use up the week, but can’t be repeated without end', async (t) => {
-  const s = await limited(t, { plan: 'pro', env: { PRO_SCOUT_WEEKLY_USD: '1' } }, { postings: [], contacts: [] });
-  await (await s.run('/api/pro/scout')).text();
-  const week = s.uses.get('pro:2026-12-07');
-  assert.equal(week.usd, 0);
-  assert.ok(week.spent > 0);
-  let runs = 1;
-  while (runs < 20 && (await s.run('/api/pro/scout').then(async (r) => (await r.text(), r.status))) === 200) runs++;
-  assert.ok(runs < 20, 'empty searches stop at twice the week');
-  assert.equal((await s.status()).scout.used, 0);
-});
-
-// ---- The cheaper search (13 Dec 2026): four short Sonnet searches instead of one long Opus one ----
 test('split search: four searchers on Sonnet, two web searches each, merged in turn with each link once', async () => {
   const { lensRequest, mergeDiscovery, LENSES } = await import('../lib/scout.mjs');
   const { MODELS } = await import('../lib/ai.mjs');

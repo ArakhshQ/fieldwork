@@ -4,7 +4,6 @@ import { countTo } from './motion.js';
 
 export const MONTHLY_CREDITS = 1000;
 const TOOLS = [
-  { key: 'scout', label: 'Local Scout searches', cost: 36, start: 6, max: 27 },
   { key: 'form', label: 'Application forms filled in', cost: 30, start: 5, max: 33 },
   { key: 'application', label: 'Listings read and checked', cost: 25, start: 8, max: 40 },
   { key: 'review', label: 'Résumé or essay reviews', cost: 20, start: 3, max: 50 },
