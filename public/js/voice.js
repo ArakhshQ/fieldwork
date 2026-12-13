@@ -56,6 +56,7 @@ const PROMPTS = {
 };
 
 const usedKey = () => `fieldwork-voice-used:${getState().user?.id || ''}`;
+export const voiceFreeUsed = () => freeUsed();
 const freeUsed = () => {
   try {
     return !!getState().user && localStorage.getItem(usedKey()) === '1';
@@ -300,6 +301,15 @@ function voiceView({ label, ask, hint = '', foot = '', className = '', panel = n
   const core = el('span', null, 'voice-core');
   core.append(icon('mic'));
   orb.append(core);
+  // A sound wave under the orb: still while Internium talks, moving while the student does.
+  const wave = el('div', null, 'voice-wave');
+  wave.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 21; i++) {
+    const bar = el('span');
+    bar.style.setProperty('--i', String(i));
+    bar.style.setProperty('--h', String(Math.round(30 * Math.sin((Math.PI * (i + 1)) / 22))));
+    wave.append(bar);
+  }
   const kicker = el('p', 'Internium', 'voice-kicker');
   const question = el('h2', ask, 'voice-question');
   question.id = 'voice-question';
@@ -311,7 +321,7 @@ function voiceView({ label, ask, hint = '', foot = '', className = '', panel = n
   const actions = el('div', null, 'voice-actions');
   const words = el('div', null, 'voice-words');
   words.append(question, heard, hintEl, result);
-  stage.append(orb, kicker, words);
+  stage.append(orb, wave, kicker, words);
   dialog.append(closeBtn, stage, ...(panel ? [panel] : []), actions, el('p', foot, 'voice-foot'));
   document.body.append(dialog);
   dialog.showModal();

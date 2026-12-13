@@ -1,5 +1,5 @@
 // Home: greeting, profile readiness, upcoming dates, next steps and progress.
-import { $, el, daysUntil, shortDate, downloadCalendar, applicationEvent, toast, fillStateSelect } from './ui.js';
+import { $, el, daysUntil, shortDate, downloadCalendar, applicationEvent, toast } from './ui.js';
 import { getState, getResume, allOutreach, getOutreach } from './store.js';
 import { icon } from './icons.js';
 import { isPro } from './pro.js';
@@ -9,7 +9,7 @@ import { paintCampusStrip, paintSchoolInvite, paintNudges } from './campus.js';
 import { renderHomeRoadmap } from './roadmap.js';
 import { mountScanner } from './scan.js';
 import { countTo } from './motion.js';
-import { voiceButton } from './voice.js';
+import { openVoice, voiceAvailable, voiceFreeUsed } from './voice.js';
 import { signInDialog } from './profile.js';
 
 const PROFILE_CHECKS = [
@@ -52,7 +52,14 @@ function nextSteps() {
   return steps.slice(0, 5);
 }
 
-/** Local Scout on Home: a short form that runs the search on Discover. */
+/** Things to say, shown one at a time under the microphone. The student's own field comes first. */
+function examples(p) {
+  const where = p.city ? `in ${p.city}` : 'near me';
+  const own = p.major ? [`${p.major} internships ${where}`] : [];
+  return [...own, `Paid marketing internships ${where} this summer`, 'Research in a biology lab near Boston', 'Hospital volunteering and internships within 25 miles', 'Engineering internships in Austin and Dallas'];
+}
+
+/** Local Scout on Home: one big microphone. Say what and where; Internium asks anything missing and runs the search. */
 function buildHomeScout() {
   const box = $('home-scout');
   if (!box || box.dataset.built) return;
@@ -63,57 +70,78 @@ function buildHomeScout() {
   title.append(icon('target'), el('span', 'Local Scout'));
   const badge = el('em', freeScoutBadge(), 'free-badge');
   head.append(title, badge);
-  const lead = el('p', 'Searches hospitals, labs, companies, nonprofits and city offices near you on their own websites, and keeps only postings that are still open.', 'home-scout-lead');
-  const form = el('form', null, 'home-scout-form');
-  const mk = (label, control) => {
-    const l = el('label', null, 'field');
-    l.append(el('span', label, 'field-label'), control);
-    return l;
+
+  // The stage: a sound wave on both sides of a big round microphone.
+  const stage = el('div', null, 'scout-voice');
+  const wave = (side) => {
+    const w = el('div', null, `scout-wave ${side}`);
+    w.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 14; i++) {
+      const bar = el('span');
+      bar.style.setProperty('--i', String(i));
+      w.append(bar);
+    }
+    return w;
   };
-  const what = Object.assign(document.createElement('input'), { placeholder: 'e.g. marketing, medical devices', maxLength: 200, value: [p.major, p.interests].filter(Boolean).join(', ').slice(0, 200) });
-  const city = Object.assign(document.createElement('input'), { placeholder: 'City', maxLength: 80, value: p.city || '' });
-  const state = document.createElement('select');
-  fillStateSelect(state, 'State');
-  state.value = p.state || '';
-  const go = el('button', null, 'button gold');
-  go.type = 'submit';
-  go.append(icon('target'), el('span', 'Scout'));
-  // The big one: say it. Internium asks where and what, then runs Local Scout.
-  const voice = voiceButton({
-    mode: 'scout',
-    className: 'on-dark big',
-    label: 'Speak your search',
-    onResult: (w, { run }) => openScoutFor(w, { run }),
-    onNeedSignIn: () =>
-      signInDialog({ title: 'Sign in to search by voice', why: 'Try voice search free with an Internium account: say where and what, and Local Scout does the rest. Pro has unlimited voice search.' }),
+  const mic = el('button', null, 'scout-mic');
+  mic.type = 'button';
+  for (let i = 0; i < 2; i++) mic.append(el('span', null, 'scout-mic-ring'));
+  const core = el('span', null, 'scout-mic-core');
+  core.append(icon('mic'));
+  mic.append(core);
+  stage.append(wave('left'), mic, wave('right'));
+
+  const cta = el('p', null, 'scout-voice-cta');
+  const say = el('p', null, 'scout-voice-say');
+  say.setAttribute('aria-live', 'off');
+  const lead = el('p', 'Internium searches hospitals, labs, companies, nonprofits and city offices near you on their own websites, and keeps only postings that are still open.', 'home-scout-lead');
+  const alt = el('button', 'Prefer to type?', 'scout-voice-alt');
+  alt.type = 'button';
+
+  // Typing still works: it opens Local Scout on Discover with the student's field and city filled in.
+  const typeIt = () => openScoutFor({ field: [p.major, p.interests].filter(Boolean).join(', ').slice(0, 200), city: p.city || '', state: p.state || '' }, { run: false });
+  alt.addEventListener('click', typeIt);
+
+  const state = () => (!voiceAvailable() ? 'off' : !getState().user ? 'guest' : !isPro() && voiceFreeUsed() ? 'used' : 'ready');
+  mic.addEventListener('click', () => {
+    const s = state();
+    if (s === 'off') return typeIt();
+    if (s === 'guest')
+      return signInDialog({ title: 'Sign in to search by voice', why: 'Try voice search free with an Internium account: say where and what, and Local Scout does the rest. Pro has unlimited voice search.' });
+    if (s === 'used') {
+      toast('You’ve used your free voice search. Type your search here, or go Pro for unlimited voice search.');
+      return typeIt();
+    }
+    openVoice({ mode: 'scout', onResult: (w, { run }) => openScoutFor(w, { run }) });
   });
-  voice.querySelector('.voice-button-text').textContent = 'Speak your search';
-  const sayRow = el('div', null, 'home-scout-say');
-  sayRow.append(voice, el('span', 'Say where and what. Internium listens and searches for you.', 'home-scout-say-text'));
-  const syncSay = () => (sayRow.hidden = voice.hidden);
-  window.addEventListener('fieldwork:voice-config', syncSay);
-  syncSay();
-  form.append(mk('What kind of internship?', what), mk('City', city), mk('State', state), go);
-  // The scanner beside the form shows the city as you type it.
-  const tellScan = () => window.dispatchEvent(new CustomEvent('fieldwork:scan-city', { detail: city.value }));
-  city.addEventListener('input', tellScan);
-  setTimeout(tellScan, 0);
-  go.classList.remove('gold');
-  go.classList.add('foil');
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (what.value.trim().length < 2) return toast('Say what kind of internship you want.');
-    if (!city.value.trim() || !state.value) return toast('Add your city and state.');
-    openScoutFor({ field: what.value.trim(), city: city.value.trim(), state: state.value }, { run: true });
-  });
-  box.append(head, lead, sayRow, form);
+
+  box.append(head, stage, cta, say, lead, alt);
+
+  let lines = examples(p);
+  let n = 0;
+  const showExample = () => {
+    say.classList.remove('in');
+    void say.offsetWidth; // restart the fade for each line
+    say.textContent = `“${lines[n % lines.length]}”`;
+    say.classList.add('in');
+    n += 1;
+  };
   const paint = () => {
+    const s = state();
+    box.dataset.voice = s;
     badge.hidden = isPro();
     badge.textContent = freeScoutBadge();
+    cta.textContent = { ready: 'Tap the microphone and say what you want', guest: 'Tap the microphone and say what you want', used: 'Your free voice search is used. Tap to type, or go Pro for unlimited voice', off: 'Tap to search. Voice works in Chrome, Edge and Safari' }[s];
+    mic.setAttribute('aria-label', s === 'off' || s === 'used' ? 'Open Local Scout to type your search' : 'Search Local Scout by voice');
+    alt.hidden = s === 'off' || s === 'used';
+    lines = examples(getState().profile);
   };
-  window.addEventListener('fieldwork:plan', paint);
-  window.addEventListener('fieldwork:account', paint);
+  for (const e of ['fieldwork:voice-config', 'fieldwork:plan', 'fieldwork:account']) window.addEventListener(e, paint);
   paint();
+  showExample();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => !document.hidden && box.isConnected && showExample(), 4200);
+  // The scanner beside the card shows the student's city.
+  setTimeout(() => window.dispatchEvent(new CustomEvent('fieldwork:scan-city', { detail: p.city || '' })), 0);
 }
 
 function buildHomeConnect() {

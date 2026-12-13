@@ -23,6 +23,7 @@ export const PRIVATE = [
   'fieldwork-free-scout-day', // written until December 2026
   'fieldwork-connections', // people saved in Connect, and the emails to them
   'fieldwork-connect-last',
+  'fieldwork-photo-hidden', // photos they marked "Not them?": names of people they looked at
   'fieldwork-pending-checkout',
   'fieldwork-pro-code',
   'fieldwork-pilot-code', // an invite that hasn't been used yet

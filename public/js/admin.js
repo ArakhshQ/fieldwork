@@ -1,5 +1,5 @@
 // The owner's admin page: students (who signed up, what they did, checkout tries), feedback,
-// school requests, contracts, active schools, the student pilot and AI costs.
+// what AI really costs, school requests, contracts and active schools.
 // Everything goes through /api/admin, which checks that you're the owner.
 import { mountBrandMarks } from './brand.js';
 import { $, el, toast, openDialog, closeDialog, closeOnBackdrop } from './ui.js';
@@ -9,14 +9,13 @@ const root = $('adm');
 let token = '';
 let data = { inquiries: [], contracts: [], schools: [] };
 let me = {};
-let pilots = null; // the student pilot's report, loaded when its tab opens
 let tab = (location.hash || '#people').slice(1);
 let showAll = false;
 
 const STATUS = { new: 'New', talking: 'Talking', contract: 'Contract drafted', won: 'Won', closed: 'Closed' };
 const CSTATUS = { draft: 'Draft', sent: 'Waiting for signature', signed: 'Signed, ready to activate', active: 'Active', cancelled: 'Cancelled' };
 const PLAN = { pilot: 'Pilot', department: 'Department', campus: 'Campus', custom: 'Custom' };
-const TITLES = { people: 'Students', activity: 'What students did', checkout: 'Subscriptions and checkout', feedback: 'Feedback', pilot: 'Student pilot' };
+const TITLES = { people: 'Students', activity: 'What students did', checkout: 'Subscriptions and checkout', feedback: 'Feedback', costs: 'What AI really costs' };
 const day = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—');
 const num = (n) => Number(n || 0).toLocaleString('en-US');
 const contractLink = (c) => `${location.origin}/contract/${c.token}`;
@@ -97,14 +96,14 @@ function render() {
     stats.append(d);
   }
   const nav = el('nav', null, 'campus-tabs');
-  for (const [k, label] of [['people', 'Students'], ['activity', 'Activity'], ['checkout', 'Subscriptions'], ['feedback', 'Feedback'], ['pilot', 'Student pilot'], ['requests', 'School requests'], ['contracts', 'Contracts'], ['schools', 'Schools']]) {
+  for (const [k, label] of [['people', 'Students'], ['activity', 'Activity'], ['checkout', 'Subscriptions'], ['feedback', 'Feedback'], ['costs', 'AI costs'], ['requests', 'School requests'], ['contracts', 'Contracts'], ['schools', 'Schools']]) {
     const a = el('a', label);
     a.href = `#${k}`;
     if (k === tab) a.setAttribute('aria-current', 'page');
     nav.append(a);
   }
   const body = el('div', null, 'adm-body');
-  ({ people: renderPeople, activity: renderActivity, checkout: renderCheckout, feedback: renderFeedback, requests: renderRequests, contracts: renderContracts, schools: renderSchools, pilot: renderPilot }[tab] || renderPeople)(body);
+  ({ people: renderPeople, activity: renderActivity, checkout: renderCheckout, feedback: renderFeedback, requests: renderRequests, contracts: renderContracts, schools: renderSchools, costs: renderCosts }[tab] || renderPeople)(body);
   root.replaceChildren(head, ...(school ? [stats] : []), nav, body);
 }
 
@@ -498,12 +497,10 @@ function codeDialog(name, code, staffEmail) {
   body.append(box, actions);
 }
 
-// ---- Student pilot -----------------------------------------------------------------
+// ---- AI costs ----------------------------------------------------------------------
 const usd = (n) => `$${Number(n || 0).toFixed(2)}`;
 const MISS = { very: 'Very disappointed', somewhat: 'Somewhat disappointed', not: 'Not disappointed' };
 const FAIR = { none: 'Wouldn’t pay', to10: 'Up to $10', '11to19': '$11 to $19', '20to25': '$20 to $25', over25: 'More than $25', '': 'Not asked (phone app)' };
-const pilotLink = (p) => `${location.origin}/?pilot=${encodeURIComponent(p.code)}`;
-const emailLines = () => [`From: Internium <${pilots.email.from}>`, `Subject: ${pilots.email.subject}`, ...pilots.email.paragraphs, `[Button: ${pilots.email.button.label}]`, pilots.email.footer];
 
 /** Headings that start with # are number columns. */
 function table(headings, rows) {
@@ -529,199 +526,36 @@ function block(title, ...nodes) {
   return c;
 }
 
-async function renderPilot(body) {
+/** What each AI tool really cost in the last 30 days, and students still on credits from the old pilot. */
+async function renderCosts(body) {
   body.replaceChildren(el('p', 'Loading…', 'fine'));
+  let r;
   try {
-    pilots = await api('pilots');
+    r = await api('costs');
   } catch (err) {
-    body.replaceChildren(el('p', `Couldn’t load the pilot (${err.message}). If you haven’t yet, run 017_scout_limits.sql and 018_pilot.sql in Supabase.`, 'adm-empty'));
+    body.replaceChildren(el('p', `Couldn’t load the costs (${err.message}). If you haven’t yet, run 017_scout_limits.sql in Supabase.`, 'adm-empty'));
     return;
   }
-  const again = () => renderPilot(body);
-  const nodes = [...pilots.pilots.map((p) => pilotCard(p, again)), newPilot(again), dailyUse(pilots.daily)];
-  if (pilots.members.length)
-    nodes.push(
-      block(
-        'Students',
-        table(
-          ['Student', 'Joined', 'Ends', '#Credits used', '#AI cost', 'Tools used', 'Emailed', 'Feedback'],
-          pilots.members.map((m) => [m.email, day(m.joined_at), day(m.ends_at), `${num(m.used)} of ${num(m.allowance)}`, usd(m.usd), m.features.join(', ') || 'None yet', m.emailed_at ? day(m.emailed_at) : 'No', m.feedback_at ? day(m.feedback_at) : 'Not yet']),
-        ),
-      ),
-    );
-  const full = pilots.feedback.filter((f) => f.kind === 'full');
-  const quick = pilots.feedback.filter((f) => f.kind === 'quick');
-  if (full.length) {
-    const very = full.filter((f) => f.answers.missing === 'very').length;
-    const list = el('div', null, 'adm-list');
-    for (const f of full) {
-      const facts = el('dl', null, 'adm-facts');
-      for (const [k, v] of [['Without Internium', MISS[f.answers.missing]], ['Fair price per month', FAIR[f.answers.price || '']], ['May we contact them?', f.answers.contact ? 'Yes' : 'No']]) {
-        const d = el('div');
-        d.append(el('dt', k), el('dd', v));
-        facts.append(d);
-      }
-      const one = el('section', null, 'adm-mail');
-      one.append(el('strong', `${f.email}, ${day(f.created_at)}`), facts, el('p', `Helped most: ${f.answers.best}`), el('p', `Confusing or didn’t work: ${f.answers.problem}`));
-      list.append(one);
-    }
-    nodes.push(block(`Feedback (${full.length})`, el('p', `${very} of ${full.length} would be very disappointed without Internium.`, 'adm-sub'), list));
-  }
-  if (quick.length)
-    nodes.push(block('Quick answers after a result', table(['Tool', 'Useful?', 'Comment', 'Student'], quick.map((f) => [f.answers.tool === 'scout' ? 'Local Scout' : 'Connect', f.answers.useful ? 'Yes' : 'Not really', f.answers.note || '', f.email]))));
-  nodes.push(
+  const costs = Array.isArray(r.costs) ? r.costs : [];
+  const total = costs.reduce((s, c) => s + Number(c.usd || 0), 0);
+  const nodes = [
     block(
       'What AI really costs, last 30 days',
-      pilots.costs.length
-        ? table(['Tool', '#Students', '#Uses', '#Average', '#Highest', '#Total'], pilots.costs.map((c) => [c.tool, num(c.students), num(c.uses), usd(c.usd / c.uses), usd(c.highest), usd(c.usd)]))
+      costs.length
+        ? table(['Tool', '#Students', '#Uses', '#Average', '#Highest', '#Total'], costs.map((c) => [c.tool, num(c.students), num(c.uses), usd(c.usd / c.uses), usd(c.highest), usd(c.usd)]))
         : el('p', 'Nothing yet. Every use by a signed-in student is added here.', 'adm-sub'),
-      el('p', '“scout” is the Pro Local Scout, priced at 90 credits ($0.90). “scout-free” is the free one.', 'fine'),
+      el('p', `${usd(total)} in all. “scout” is the Pro Local Scout, priced at 90 credits ($0.90). “scout-free” is the free one. “voice” is understanding a spoken search; the spoken lines themselves are billed by ElevenLabs.`, 'fine'),
     ),
-  );
+  ];
+  if (r.members?.length)
+    nodes.push(
+      block(
+        'Students still on pilot credits',
+        el('p', 'The pilot is closed to new students. These students joined before, and keep their credits until the date shown.', 'adm-sub'),
+        table(['Student', 'Joined', 'Ends', '#Credits used', '#AI cost'], r.members.map((m) => [m.email, day(m.joined_at), day(m.ends_at), `${num(m.used)} of ${num(m.allowance)}`, usd(m.usd)])),
+      ),
+    );
   body.replaceChildren(...nodes);
-}
-
-/** One bar a day for the last 30 days: how many times pilot students used an AI tool. */
-function dailyUse(daily) {
-  if (!Array.isArray(daily)) return block('Daily use by pilot students', el('p', 'Run 019_pilot_open.sql in Supabase to see this.', 'adm-sub'));
-  const byDay = new Map(daily.map((d) => [String(d.day).slice(0, 10), d]));
-  const days = [];
-  for (let i = 29; i >= 0; i--) {
-    const key = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
-    days.push(byDay.get(key) || { day: key, students: 0, uses: 0, usd: 0, tools: {} });
-  }
-  const total = days.reduce((a, d) => a + Number(d.uses), 0);
-  if (!total) return block('Daily use by pilot students', el('p', 'Nothing in the last 30 days yet. Each AI use by a pilot student shows up here the same day.', 'adm-sub'));
-  const top = Math.max(...days.map((d) => Number(d.uses)));
-  const active = days.filter((d) => d.uses > 0).length;
-  const cost = days.reduce((a, d) => a + Number(d.usd), 0);
-  const busiest = days.find((d) => Number(d.uses) === top);
-  const short = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const toolList = (d) => Object.entries(d.tools || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${num(n)}`).join(', ');
-  const say = (d) => (d.uses ? `${short(d.day)}: ${num(d.uses)} uses by ${num(d.students)} student${d.students === 1 ? '' : 's'}, ${usd(d.usd)}. ${toolList(d)}.` : `${short(d.day)}: no use.`);
-  const readout = el('p', 'Point at a day to see who used what.', 'adm-sub adm-readout');
-  readout.setAttribute('aria-live', 'polite');
-  const chart = el('div', null, 'adm-bars');
-  chart.setAttribute('role', 'list');
-  for (const d of days) {
-    const bar = el('button', null, 'adm-bar');
-    bar.type = 'button';
-    bar.setAttribute('role', 'listitem');
-    bar.setAttribute('aria-label', say(d));
-    const fill = el('span');
-    fill.style.setProperty('height', `${d.uses ? Math.max(3, (Number(d.uses) / top) * 100) : 0}%`);
-    bar.append(fill);
-    const show = () => (readout.textContent = say(d));
-    bar.addEventListener('mouseenter', show);
-    bar.addEventListener('focus', show);
-    bar.addEventListener('click', show);
-    chart.append(bar);
-  }
-  const axis = el('div', null, 'adm-bars-axis');
-  axis.append(el('span', short(days[0].day)), el('span', short(days[15].day)), el('span', 'Today'));
-  const scale = el('div', null, 'adm-bars-wrap');
-  scale.append(el('span', num(top), 'adm-bars-max'), chart);
-  const table_ = el('details', null, 'adm-bars-table');
-  table_.append(el('summary', 'Show as a table'), table(['Day', '#Students', '#Uses', '#AI cost', 'Tools'], days.filter((d) => d.uses).reverse().map((d) => [day(d.day), num(d.students), num(d.uses), usd(d.usd), toolList(d)])));
-  return block(
-    'Daily use by pilot students',
-    el('p', `Last 30 days: ${num(total)} AI uses on ${active} of 30 days, costing ${usd(cost)}. Busiest: ${short(busiest.day)}, with ${num(top)}.`, 'adm-sub'),
-    scale,
-    axis,
-    readout,
-    table_,
-  );
-}
-
-function pilotCard(p, again) {
-  const joined = pilots.members.filter((m) => m.pilot_id === p.id).length;
-  const card = el('article', null, 'adm-card');
-  const top = el('div', null, 'adm-card-top');
-  const title = el('div');
-  title.append(el('h3', p.name), el('p', `${joined} of ${p.seats} students joined. ${num(p.credits)} credits each, ${num(p.bonus)} more for feedback, ${p.days} days from joining.`, 'adm-sub'));
-  const chips = el('div', null, 'row-actions');
-  chips.append(el('span', p.joining ? 'Open' : 'Closed to new students', `adm-chip ${p.joining ? 'active' : ''}`));
-  if (p.open) chips.append(el('span', 'On the site', 'adm-chip signed'));
-  top.append(title, chips);
-  const link = Object.assign(el('input', null, 'adm-link'), { readOnly: true, value: pilotLink(p) });
-  link.setAttribute('aria-label', 'Invite link');
-  const actions = el('div', null, 'row-actions');
-  const act = (label, cls, fn) => {
-    const b = el('button', label, `button small ${cls}`);
-    b.type = 'button';
-    b.addEventListener('click', () => fn().catch((e) => toast(e.message)));
-    actions.append(b);
-  };
-  const patch = async (change) => {
-    await api(`pilots/${p.id}`, { method: 'PATCH', body: change });
-    toast('Saved.');
-    await again();
-  };
-  act('Copy invite link', '', async () => {
-    await navigator.clipboard.writeText(pilotLink(p));
-    toast('Link copied.');
-  });
-  act(p.joining ? 'Stop new students' : 'Let students join again', 'ghost', () => patch({ joining: !p.joining }));
-  act(p.open ? 'Take it off the site' : 'Offer it on the site', 'ghost', async () => {
-    if (p.open || confirm('Offer this pilot to everyone who visits Internium? They see a pop-up and a Pilot card on the Plans page, with the number of places left, until it’s full. Only one pilot can be on the site.')) await patch({ open: !p.open });
-  });
-  act(p.emails ? 'Turn off the feedback email' : 'Turn on the feedback email', 'ghost', async () => {
-    if (p.emails || confirm(`Send this email once to each student, after they’ve used more than three AI tools or half their credits?\n\n${emailLines().join('\n\n')}`)) await patch({ emails: !p.emails });
-  });
-  const mail = !p.emails ? 'off' : pilots.email.on ? 'on' : 'on, but nothing is sent until BREVO_API_KEY is set in Render';
-  const site = p.open ? (p.joining && joined < p.seats ? `On the site: visitors see “${p.seats - joined} spots left”. ` : 'On the site, but hidden because it’s full or closed. ') : '';
-  card.append(top, link, el('p', `${site}Feedback email: ${mail}. If every student uses every credit, AI should cost about ${usd((p.seats * (p.credits + p.bonus)) / 100)}.`, 'fine'), actions);
-  return card;
-}
-
-function newPilot(again) {
-  const form = el('form', null, 'adm-form');
-  const fields = {};
-  for (const [k, label, value, min, max] of [
-    ['name', 'Name (only you see it)', `Pilot ${new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`],
-    ['seats', 'Students', 30, 1, 1000],
-    ['credits', 'Credits for each student', 500, 0, 5000],
-    ['bonus', 'More credits for feedback', 500, 0, 5000],
-    ['days', 'Days from joining', 28, 1, 365],
-  ]) {
-    const l = el('label', null, 'field');
-    fields[k] = Object.assign(el('input'), min === undefined ? { maxLength: 80 } : { type: 'number', min, max }, { value, required: true });
-    l.append(el('span', label, 'field-label'), fields[k]);
-    form.append(l);
-  }
-  const site = el('label', null, 'field wide');
-  const onSite = Object.assign(el('input'), { type: 'checkbox', checked: true });
-  site.append(el('span', 'Offer it on the site: a pop-up for visitors and a Pilot card on the Plans page, until it’s full', 'field-label'), onSite);
-  form.append(site);
-  const mail = el('label', null, 'field wide');
-  const on = Object.assign(el('input'), { type: 'checkbox' });
-  mail.append(el('span', 'Send this email once to each student, after they’ve used more than three AI tools or half their credits', 'field-label'), on);
-  const text = el('section', null, 'adm-mail field wide');
-  text.append(...emailLines().map((line) => el('p', line)));
-  const cost = el('p', '', 'fine');
-  const paint = () => (cost.textContent = `If every student uses every credit, AI should cost about ${usd((Number(fields.seats.value) * (Number(fields.credits.value) + Number(fields.bonus.value))) / 100)}.`);
-  form.addEventListener('input', paint);
-  paint();
-  const actions = el('div', null, 'adm-form-actions');
-  const go = el('button', 'Make the pilot', 'button');
-  actions.append(go, cost);
-  form.append(mail, text, actions);
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    go.disabled = true;
-    try {
-      await api('pilots', { method: 'POST', body: { ...Object.fromEntries(Object.entries(fields).map(([k, i]) => [k, i.value])), emails: on.checked, open: onSite.checked } });
-      toast('Pilot made. Copy its invite link and send it to your students.');
-      await again();
-    } catch (err) {
-      toast(err.message);
-      go.disabled = false;
-    }
-  });
-  const box = el('details', null, 'adm-card');
-  box.open = !pilots.pilots.length;
-  box.append(el('summary', 'New pilot'), form);
-  return box;
 }
 
 // ---- Schools -----------------------------------------------------------------------
@@ -940,7 +774,7 @@ function paintPeople(body) {
     ['Accounts', num(people.length), `${num(people.filter((p) => new Date(p.created_at).getTime() > weekAgo).length)} new this week`],
     ['Opened Internium today', num(today.active), `${num(seen7)} in the last 7 days`],
     ['Used an AI tool', num(people.filter((p) => Number(p.ai_uses) > 0).length), `${num(people.reduce((a, p) => a + Number(p.ai_uses || 0), 0))} uses in all`],
-    ['Pilot students', num(people.filter((p) => p.pilot).length), 'joined a pilot'],
+    ['AI cost so far', usd(people.reduce((a, p) => a + Number(p.ai_usd || 0), 0)), 'Claude, for every account'],
     ['Paying for Pro', num(people.filter(paying).length), `${num(triedIds.size)} opened checkout`],
   ]);
 
@@ -956,7 +790,7 @@ function paintPeople(body) {
   search.setAttribute('aria-label', 'Search students');
   const filter = el('select');
   filter.setAttribute('aria-label', 'Show');
-  for (const [v, l] of [['all', 'Everyone'], ['active7', 'Opened in the last 7 days'], ['ai', 'Used an AI tool'], ['pilot', 'Pilot students'], ['paying', 'Paying for Pro'], ['tried', 'Opened checkout, didn’t pay'], ['idle', 'Signed up, nothing else yet']]) filter.append(Object.assign(el('option', l), { value: v }));
+  for (const [v, l] of [['all', 'Everyone'], ['active7', 'Opened in the last 7 days'], ['ai', 'Used an AI tool'], ['paying', 'Paying for Pro'], ['tried', 'Opened checkout, didn’t pay'], ['idle', 'Signed up, nothing else yet']]) filter.append(Object.assign(el('option', l), { value: v }));
   tools.append(search, filter, refreshButton(body, paintPeople));
 
   const list = el('div');
@@ -967,7 +801,6 @@ function paintPeople(body) {
       if (q && ![p.email, p.name, p.major, p.city, p.state].some((v) => String(v || '').toLowerCase().includes(q))) return false;
       if (f === 'active7') return p.last_active && new Date(p.last_active).getTime() > weekAgo;
       if (f === 'ai') return Number(p.ai_uses) > 0;
-      if (f === 'pilot') return !!p.pilot;
       if (f === 'paying') return paying(p);
       if (f === 'tried') return triedIds.has(p.id) && !paying(p);
       if (f === 'idle') return !Number(p.ai_uses) && !Number(p.saved) && !Number(p.applications) && !(p.work || []).length && !p.roadmap;

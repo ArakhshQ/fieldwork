@@ -1,4 +1,5 @@
 import { findApplyLinks, publicHttps } from './lib/applylinks.mjs';
+import { createPeople } from './lib/people.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,6 @@ import { handlePro } from './lib/pro-routes.mjs';
 import { createScoutLite } from './lib/scout-lite.mjs';
 import { createScoutLimits } from './lib/scout-limits.mjs';
 import { createAdmin } from './lib/admin.mjs';
-import { createPilot } from './lib/pilot.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 import { startStripeSetup } from './lib/stripe-setup.mjs';
 import { deleteAccount } from './lib/account.mjs';
@@ -120,7 +120,8 @@ export function securityHeaders(env) {
       `script-src 'self'${google ? ' https://accounts.google.com/gsi/client' : ''}`,
       `style-src 'self'${google ? ' https://accounts.google.com/gsi/style' : ''}`,
       "font-src 'self'",
-      "img-src 'self' data:",
+      // Photos of the people we show are fetched from /api/photo/image and shown from a blob: URL.
+      "img-src 'self' data: blob:",
       // Spoken lines arrive as fetched audio and play from a blob: URL; data: is a silent clip that
       // unlocks audio playback on the first tap (Safari).
       "media-src 'self' blob: data:",
@@ -184,7 +185,7 @@ export function createApp({
   const speech = createSpeech({ env });
   const seo = createSeo({ catalog, research, clock });
   const admin = createAdmin({ env, fetchImpl, clock });
-  const pilot = createPilot({ env, fetchImpl, clock });
+  const people = createPeople({ env, fetchImpl, lookup, clock });
 
   async function readBody(req, limit) {
     let raw = '';
@@ -454,16 +455,15 @@ export function createApp({
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
     if (url.pathname === '/api/feedback' && req.method === 'POST') return admin.feedback(req, await pro.user(req), send);
 
-    if (url.pathname === '/api/pilot/open' && req.method === 'GET') return send(200, await pilot.open());
-    if (url.pathname.startsWith('/api/pilot/') && req.method === 'POST') return pilot.handle(req, res, url, { send, pro, readBody });
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
+    if (url.pathname === '/api/person' || url.pathname === '/api/photo/image') return people.handle(req, res, url, { send, headers });
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
 
     if (url.pathname.startsWith('/api/pro/') && req.method === 'POST') {
-      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup, limits, pilot });
+      const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup, limits });
       if (handled) return;
     }
 

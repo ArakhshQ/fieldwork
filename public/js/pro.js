@@ -165,7 +165,6 @@ export async function proPost(path, payload) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (data.code === 'pro_required') upsell('This is a Pro tool');
-    if (data.code === 'pilot_feedback') window.dispatchEvent(new CustomEvent('fieldwork:pilot-limit', { detail: data.error }));
     throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { code: data.code });
   }
   afterUse(data);
@@ -178,7 +177,6 @@ export async function proStream(path, payload, onText = () => {}, onEvent = () =
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     if (data.code === 'pro_required') upsell('This is a Pro tool');
-    if (data.code === 'pilot_feedback') window.dispatchEvent(new CustomEvent('fieldwork:pilot-limit', { detail: data.error }));
     throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { code: data.code });
   }
   const reader = res.body.getReader();

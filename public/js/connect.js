@@ -8,8 +8,8 @@ import { icon } from './icons.js';
 import { getResume } from './store.js';
 import { mailEditor } from './mail-editor.js';
 import { openDraftCoach } from './draft-coach.js';
-import { quickCard } from './pilot.js';
 import { creditCost, creditsLeft, ensurePro, proPost, profilePayload } from './pro.js';
+import { personPhoto } from './person-photo.js';
 
 const KEY = 'fieldwork-connections';
 const LAST = 'fieldwork-connect-last';
@@ -80,7 +80,6 @@ function loadingCard(text) {
 
 const PROFILE_NAMES = { linkedin: 'LinkedIn', scholar: 'Google Scholar', x: 'X', bluesky: 'Bluesky', github: 'GitHub', researchgate: 'ResearchGate' };
 const linkedIn = (p) => (p.profiles || []).find((x) => x.kind === 'linkedin') || null;
-const linkedInSearch = (p) => p.linkedinSearch || `https://www.linkedin.com/search/results/people/?${new URLSearchParams({ keywords: `${p.name} ${p.institution}` })}`;
 /** What the coach should know about who this goes to. */
 const aboutPerson = (p, purpose) =>
   `To ${p.name}, ${p.institution}, ${PURPOSE[purpose] || 'to connect'}. ${p.why || ''} Their recent work: ${(p.papers || []).map((x) => x.title).join('; ')}`;
@@ -107,7 +106,7 @@ function keepDraft(person, draft) {
 function linkedInBox(person, draft, { followup, purpose, onSent, onEdit }) {
   const box = el('div', null, 'connect-li');
   const known = linkedIn(person);
-  const url = known?.url || linkedInSearch(person);
+  const url = known?.url || '';
   const copyAndOpen = (label, area, className) => {
     const a = externalLink('', url, className);
     a.append(icon('copy'), el('span', label));
@@ -139,7 +138,7 @@ function linkedInBox(person, draft, { followup, purpose, onSent, onEdit }) {
     box.append(l);
     return t;
   };
-  const open = known ? 'open their LinkedIn' : 'find them on LinkedIn';
+  const open = 'open their LinkedIn';
   let note = null;
   let msg = null;
   if (!followup && draft.linkedin?.note) {
@@ -190,7 +189,7 @@ function showDraft(slot, person, purpose, draft, { kind, onDone }) {
     to: person.to || person.emails?.[0]?.email || '',
     subject: followup && person.subject ? `Re: ${person.subject.replace(/^Re:\s*/i, '')}` : draft.email.subject,
     body: draft.email.body,
-    toPlaceholder: person.emails?.length ? 'Their email' : 'Their email (check their page)',
+    toPlaceholder: 'Their email',
     hint: `Read it once and make it yours. Replace anything in [brackets].${purpose === 'research' && !followup ? ' Attach your résumé.' : ''}`,
     onChange: (m) => onEdit({ ...draft, email: Object.assign(draft.email, { subject: m.subject, body: m.body }) }),
     about: aboutPerson(person, purpose),
@@ -199,7 +198,8 @@ function showDraft(slot, person, purpose, draft, { kind, onDone }) {
     onSent,
   });
   // The way that can reach them goes first; the other one is a click away.
-  const li = draft.linkedin?.note || draft.linkedin?.message ? linkedInBox(person, draft, { followup, purpose, onSent, onEdit }) : null;
+  // The LinkedIn version only when we found their profile.
+  const li = linkedIn(person) && (draft.linkedin?.note || draft.linkedin?.message) ? linkedInBox(person, draft, { followup, purpose, onSent, onEdit }) : null;
   const mailFirst = !li || (followup ? person.channel !== 'linkedin' : !!(person.to || person.emails?.length));
   const other = (title, node) => {
     const d = el('details', null, 'connect-other');
@@ -252,7 +252,10 @@ function personCard(p, purpose) {
   const side = el('div', null, 'connect-side');
   card.append(main, side);
   const head = el('div', null, 'connect-head');
-  head.append(el('h3', p.name), el('p', [p.institution, p.city].filter(Boolean).join(' · '), 'connect-meta'));
+  // Their photo, only from their own page at their university, where it's labelled with their name.
+  const who = el('div', null, 'connect-who');
+  who.append(el('h3', p.name), el('p', [p.institution, p.city].filter(Boolean).join(' · '), 'connect-meta'));
+  head.append(...(p.page ? [personPhoto({ name: p.name, org: p.institution, page: p.page, orcid: p.orcid }, { onFound: (d) => card.found?.(d) })] : []), who);
   main.append(head);
   if (p.why) main.append(el('p', p.why, 'connect-why'));
   if (p.ask) {
@@ -271,19 +274,35 @@ function personCard(p, purpose) {
     side.append(label, ul);
   }
   const links = el('div', null, 'connect-links');
-  const li = linkedIn(p);
-  links.append(externalLink(li ? 'LinkedIn' : 'Find on LinkedIn', li?.url || linkedInSearch(p), 'link-button'));
-  for (const x of p.profiles || []) if (x.kind !== 'linkedin' && PROFILE_NAMES[x.kind]) links.append(externalLink(PROFILE_NAMES[x.kind], x.url, 'link-button'));
-  if (p.page) links.append(externalLink('Their page', p.page, 'link-button'));
-  links.append(externalLink('All publications', p.profile, 'link-button'));
-  side.append(links);
-  const reach = p.emails?.length
-    ? `Public email: ${p.emails.map((e) => e.email).join(', ')} (from their own page)`
-    : li
-      ? 'No public email, so your message is written for LinkedIn.'
-      : 'No public email, and no LinkedIn profile we’re sure is theirs. “Find on LinkedIn” searches their name and school for you.';
-  side.append(el('p', reach, p.emails?.length ? 'connect-email-line' : 'connect-email-line muted'));
-  if (li?.from === 'search') side.append(el('p', 'We matched their LinkedIn by name and school. Check it’s them before you connect.', 'fine'));
+  // Their email and LinkedIn, only when we found them; nothing is said about what we didn't find.
+  const emailLine = el('p', null, 'connect-email-line');
+  const paintEmail = () => {
+    emailLine.replaceChildren();
+    emailLine.hidden = !p.emails?.length;
+    if (!p.emails?.length) return;
+    emailLine.append(el('span', 'Email ', 'person-contact-label'));
+    for (const [i, e] of p.emails.entries()) {
+      const a = el('a', e.email, 'person-email');
+      a.href = `mailto:${e.email}`;
+      emailLine.append(...(i ? [document.createTextNode(', ')] : []), a);
+    }
+  };
+  const paintLinks = () => {
+    links.replaceChildren();
+    const li = linkedIn(p);
+    if (li) links.append(externalLink('LinkedIn', li.url, 'link-button'));
+    for (const x of p.profiles || []) if (x.kind !== 'linkedin' && PROFILE_NAMES[x.kind]) links.append(externalLink(PROFILE_NAMES[x.kind], x.url, 'link-button'));
+    if (p.page) links.append(externalLink('Their page', p.page, 'link-button'));
+    links.append(externalLink('All publications', p.profile, 'link-button'));
+  };
+  paintEmail();
+  paintLinks();
+  side.append(emailLine, links);
+  // Reading their page for the photo can turn up an email or LinkedIn the search missed.
+  card.found = (d) => {
+    if (!p.emails?.length && d.email?.address) (p.emails = [{ email: d.email.address, sourceUrl: d.email.from }]), paintEmail();
+    if (!linkedIn(p) && d.linkedin) (p.profiles = [{ kind: 'linkedin', url: d.linkedin, from: 'page' }, ...(p.profiles || [])]), paintLinks();
+  };
   const actions = el('div', null, 'row-actions');
   const write = btn(p.draft ? 'Open my message' : 'Write my message', 'mail', 'button');
   const save = btn('Save', 'bookmark', 'button ghost');
@@ -510,8 +529,6 @@ export function buildConnect({ chipSlot } = {}) {
       const data = await proPost('/api/pro/connect', { ask: text, profile: profilePayload(), resume: getResume() });
       store(LAST, { plan: data.plan, people: data.people, tips: data.tips });
       renderResults(right, data);
-      const asking = quickCard('connect', 'Were these the right people?');
-      if (asking) right.append(asking);
       right.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     } catch (e) {
       right.replaceChildren(errorBox(e.message));
