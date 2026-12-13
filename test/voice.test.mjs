@@ -28,7 +28,7 @@ test('a search can name several cities; free keeps one and lists the rest', () =
   assert.deepEqual(free.dropped.map((p) => p.city), ['San Diego', 'Irvine']);
   const six = scoutWishes({ places: ['Boston', 'Worcester', 'Providence', 'Hartford', 'New Haven', 'Springfield'].map((city) => ({ city, state: city === 'Providence' ? 'RI' : ['Hartford', 'New Haven'].includes(city) ? 'CT' : 'MA' })), field: 'x x' });
   assert.equal(six.places.length, 5, 'Pro searches at most five cities');
-  assert.throws(() => scoutWishes({ places: [{ city: '', state: 'CA' }], field: 'film' }), /city and state/);
+  assert.throws(() => scoutWishes({ places: [{ city: '', state: 'CA' }], field: 'film' }), /Add a town/);
   assert.equal(placesText(pro), 'Los Angeles, CA; San Diego, CA and Irvine, CA');
 });
 

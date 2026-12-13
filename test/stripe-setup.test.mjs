@@ -101,17 +101,19 @@ function fakeStripe({ readily = true } = {}) {
 const ENV = { STRIPE_SECRET_KEY: 'sk_test_abc', SITE_URL: 'https://fieldwork.app', SUPABASE_URL: 'https://p.supabase.co', SUPABASE_SECRET_KEY: 's' };
 const quiet = () => {};
 
-test('setup makes product, both prices, a portal and a webhook from just the key', async () => {
+test('setup makes the products, every price, a portal and a webhook from just the key', async () => {
   const s = fakeStripe();
   const cfg = await ensureStripe(stripeConfig(ENV), { env: ENV, fetchImpl: s.fetchImpl, log: quiet });
   const mine = s.db.products.find((p) => p.metadata.fieldwork_plan === 'pro');
   assert.ok(mine);
-  assert.equal(s.db.prices.length, 2);
+  const diamond = s.db.products.find((p) => p.metadata.fieldwork_plan === 'diamond');
+  assert.ok(diamond, 'Diamond is its own product');
+  assert.equal(s.db.prices.length, 3);
   for (const plan of PLANS) {
     const p = s.db.prices.find((x) => x.lookup_key === plan.lookup);
     assert.equal(p.unit_amount, plan.amount);
     assert.equal(p.recurring.interval_count, plan.every);
-    assert.equal(p.product, mine.id);
+    assert.equal(p.product, plan.product === 'diamond' ? diamond.id : mine.id);
     assert.equal(cfg.prices[plan.plan], p.id);
   }
   assert.equal(cfg.status, 'ready');

@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="/style.css" />
     <script src="/vendor/supabase-2.119.0.js" defer></script>
     <script src="/js/main.js" type="module"></script>
-    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"25","priceCurrency":"USD"}]}]</script>
+    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"25","priceCurrency":"USD"},{"@type":"Offer","name":"Diamond, monthly","price":"50","priceCurrency":"USD"}]}]</script>
   </head>
   <body class="app-body">
     <a class="skip" href="#main">Skip to content</a>
@@ -33,6 +33,7 @@
       <a class="brand" href="#home" aria-label="Internium home">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>Internium</span>
+        <span class="brand-tag">AI for your career</span>
       </a>
       <nav class="side-nav" aria-label="Main">
         <a href="#home" data-view="home" data-icon="home">Home</a>
@@ -63,29 +64,40 @@
       <!-- Home ------------------------------------------------------------ -->
       <section id="view-home" class="view page home" data-view="home">
         <div class="welcome">
-          <p class="welcome-date" id="home-date"></p>
-          <h1 id="home-hello">Internium: <span class="hello-line">say what you’re looking for.</span></h1>
-          <p class="welcome-tag" id="home-tag">Internships and research near you, checked to be open.</p>
+          <h1 id="home-hello">Internium: <span class="hello-line">AI for your career.</span></h1>
+          <div class="trust" id="home-trust">
+            <p>Open roles from <strong id="trust-count">3,400+</strong> employers and universities, including</p>
+            <ul aria-label="Some of the employers Internium reads">
+              <li class="w-serif">Yale University</li>
+              <li class="w-wide">NVIDIA</li>
+              <li class="w-serif">Mass General Brigham</li>
+              <li class="w-wide">NASA JPL</li>
+              <li class="w-tight">Pfizer</li>
+              <li class="w-tight">Stripe</li>
+            </ul>
+          </div>
+          <p class="welcome-tag" id="home-tag">Say what you’re looking for.</p>
+          <p class="welcome-sub">Internships, research and people to meet, near you.</p>
           <div class="welcome-art" id="home-scan"></div>
           <section class="home-scout" id="home-scout" aria-label="Find internships near you"></section>
           <div class="welcome-links">
-            <a class="link-button" href="#discover" data-go="research" data-icon="flask">Search labs and research programs</a>
+            <a class="link-button" href="#discover" data-go="research" data-icon="flask">Search labs and research</a>
             <a class="ready-chip" href="#profile" id="home-ready"><strong id="home-ring-value">0%</strong> profile ready</a>
           </div>
           <div class="open-strip" id="home-strip" hidden></div>
-          <p class="welcome-about" id="home-summary">Internium helps students find internships, research programs and people to learn from, then helps them apply. Free to search, no account needed.</p>
         </div>
 
         <section class="home-connect" aria-labelledby="home-connect-title">
           <div class="home-connect-text">
-            <h2 id="home-connect-title" data-icon="people"><span>Connect</span> <em class="pro-badge">Pro</em></h2>
-            <p>Meet the professors and researchers working on what you care about. Internium finds them, shows how to reach them by email or LinkedIn, and writes your first message.</p>
+            <h2 id="home-connect-title" data-icon="people"><span>Connect</span> <em class="pro-badge">Pro</em> <em class="free-note">2 free searches</em></h2>
+            <p>Meet the professors working on what you care about.</p>
           </div>
           <form id="home-connect-form" class="home-connect-form">
             <label class="visually-hidden" for="home-connect-ask">Who do you want to meet?</label>
             <input id="home-connect-ask" maxlength="600" autocomplete="off" placeholder="e.g. a marine biologist in Boston" />
             <button class="button foil" type="submit">Find people</button>
           </form>
+          <div class="connect-examples" id="home-connect-examples" hidden></div>
         </section>
 
         <section class="home-nudges" id="home-nudges" hidden></section>
@@ -96,14 +108,14 @@
         <h2 class="section-title">What do you want to do?</h2>
         <div class="actions-grid">
           <a class="action-tile spot" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
-          <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>It reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>Reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
           <a class="action-tile spot" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
           <a class="action-tile spot" href="#ai/resume" data-icon="file"><strong>Review my résumé</strong><span>Line-by-line fixes</span><em class="pro-badge">Pro</em></a>
           <a class="action-tile spot" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
           <a class="action-tile spot" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
         </div>
 
-        <div class="home-grid">
+        <div class="home-grid" id="home-grid">
           <section class="panel">
             <div class="panel-head"><h2 data-icon="calendar">Coming up</h2><a href="#applications" class="link-button">All applications</a></div>
             <ul id="home-deadlines" class="deadline-list"></ul>
@@ -120,33 +132,27 @@
         </div>
 
         <section class="home-explore" aria-labelledby="explore-title">
-          <h2 class="section-title" id="explore-title">Browse lists and guides</h2>
+          <h2 class="section-title" id="explore-title">Lists and guides</h2>
           <ul class="seo-cards">
-          <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles, refreshed nightly</span></a></li>
-          <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research, by state and field</span></a></li>
+          <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles</span></a></li>
+          <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research</span></a></li>
           <li><a href="/internships-for-high-school-students"><strong>High school students</strong><span>Free and paid programs</span></a></li>
-          <li><a href="/internships-near-me"><strong>Internships near me</strong><span>Find the ones nobody posts</span></a></li>
-          <li><a href="/guides/email-a-professor-about-research"><strong>Email a professor</strong><span>What to write, with templates</span></a></li>
-          <li><a href="/guides"><strong>All guides</strong><span>Pre-med, no experience, tracker and more</span></a></li>
+          <li><a href="/internships-near-me"><strong>Internships near me</strong><span>The ones nobody posts</span></a></li>
+          <li><a href="/guides/email-a-professor-about-research"><strong>Email a professor</strong><span>What to write</span></a></li>
+          <li><a href="/guides"><strong>All guides</strong><span>Pre-med, no experience and more</span></a></li>
           </ul>
         </section>
 
         <!-- Google's app review needs this on the home page: what Internium is, why it asks for Google access, and the privacy link. -->
-        <section class="home-about" aria-labelledby="about-title">
-          <h2 class="section-title" id="about-title">What is Internium?</h2>
-          <div class="home-about-grid">
-            <div>
-              <h3>What it does</h3>
-              <p>Internium is a website for students. It searches internships, summer research programs and newly funded labs, finds places near you that rarely post online, and keeps your applications and deadlines in one place. You can search and save without an account.</p>
-            </div>
-            <div>
-              <h3>How the AI helps</h3>
-              <p>With Pro, AI reviews your résumé, drafts emails and application answers, and helps you practice interviews. You read and change everything first. It works with words only and doesn’t make images or videos.</p>
-            </div>
-            <div>
-              <h3>Why Internium asks for Google access</h3>
-              <p><strong>Sign in with Google</strong> uses your name, email address and profile picture to create your account. <strong>Send from Gmail</strong> is optional: it sends the emails you approve from your own address. Internium can’t read your inbox.</p>
-            </div>
+        <section class="home-faq" aria-labelledby="faq-title">
+          <h2 class="faq-title" id="faq-title">Frequently asked questions</h2>
+          <div class="faq-list">
+            <details><summary>What is Internium?</summary><p>Internium helps students find internships, research programs and people to learn from, then helps them apply. Searching is free and needs no account.</p></details>
+            <details><summary>How does it work?</summary><p>Say or type what you want and where. Internium searches employers’ own job boards, summer research programs and newly funded labs, and links every result to its source. You save what you like and track each application.</p></details>
+            <details><summary>What does the AI do?</summary><p>With Pro, AI reviews your résumé, drafts emails and application answers, and helps you practice interviews. You read and change everything first. It works with words only and doesn’t make images or videos.</p></details>
+            <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. Pro is $25 a month and Diamond is $50. <a href="#plans">See plans</a>.</p></details>
+            <details><summary>Why does Internium ask for Google access?</summary><p><strong>Sign in with Google</strong> uses your name, email address and profile picture to create your account. <strong>Send from Gmail</strong> is optional: it sends the emails you approve from your own address. Internium can’t read your inbox.</p></details>
+            <details><summary>Is my data private?</summary><p>Your profile and résumé stay in your account, or only in this browser if you aren’t signed in. AI reads them only when you use a Pro tool. See the <a href="/privacy">privacy policy</a>.</p></details>
           </div>
           <p class="home-legal"><span>© Internium</span><a href="/about">About</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><a href="#home" data-feedback>Send feedback</a><a href="mailto:support@internium.app">support@internium.app</a></p>
         </section>
@@ -156,7 +162,7 @@
       <section id="view-discover" class="view discover" data-view="discover" hidden>
         <div class="hero">
           <p class="eyebrow-line">Discover</p>
-          <h1 class="hero-title">Find your next research spot or internship.</h1>
+          <h1 class="hero-title">Find research and internships.</h1>
           <form id="search-form" class="sentence" autocomplete="off">
             <span class="word">I’m looking for</span>
             <button type="button" class="slot" data-picker="type" aria-haspopup="dialog" id="slot-type">
@@ -200,15 +206,17 @@
         <div class="search-modes" aria-label="Two ways to search">
           <button type="button" class="search-mode" data-mode="find">
             <span class="search-mode-tag">Instant · nationwide</span>
-            <strong>Find internships and research</strong>
-            <span id="find-mode-text">Searches Internium’s collection of internships, research programs and funded labs across the US in seconds. Filter by pay, season, year and remote. Best for well-known programs with set deadlines.</span>
+            <strong>Search the list</strong>
+            <span id="find-mode-text">Internships, research programs and labs, in seconds.</span>
           </button>
           <button type="button" class="search-mode scout" data-mode="scout">
             <span class="search-mode-tag">Live · near you · 1–2 minutes</span>
             <strong>Local Scout</strong>
-            <span>Internium’s AI searches the websites of hospitals, labs, companies and city offices around your city right now, opens every posting to check it’s still open, and finds places worth emailing. Best for local jobs that never reach the big lists.</span>
+            <span>AI reads local employers’ own sites and keeps what’s open.</span>
           </button>
         </div>
+
+        <aside id="discover-recent" class="side-recent discover-recent" aria-label="Recent searches" hidden></aside>
 
         <div id="discover-scout"></div>
 
@@ -217,7 +225,7 @@
             <div>
               <h2 id="result-title">Start with an idea</h2>
               <p id="status" class="status" role="status" aria-live="polite">
-                Pick one of these or write your own sentence above.
+                Pick one, or write your own above.
               </p>
             </div>
             <div class="results-tools" id="results-tools" hidden>
@@ -274,7 +282,7 @@
         <div class="page-head">
           <p class="eyebrow-line">Saved</p>
           <h1>Your shortlist</h1>
-          <p id="saved-sub">Your shortlist. Tick two or three to compare them side by side.</p>
+          <p id="saved-sub">Tick two or three to compare them.</p>
         </div>
         <div id="saved-cards" class="cards"></div>
         <div id="saved-empty" class="empty" hidden>
@@ -295,7 +303,7 @@
           <div class="page-head">
             <p class="eyebrow-line">Applications</p>
             <h1>Everything you’re applying to</h1>
-            <p>Open any card to work through it step by step: read the listing, get your résumé ready, write it, send it, follow up.</p>
+            <p>Open a card to work through it, step by step.</p>
             <div class="page-actions">
               <button type="button" class="button" id="add-application">Add an application</button>
               <button type="button" class="button ghost" id="check-replies" hidden>Check Gmail for replies</button>
@@ -313,7 +321,7 @@
           <div class="page-head">
             <p class="eyebrow-line">AI Studio <span class="pro-badge">Pro</span></p>
             <h1>Your application team, on call.</h1>
-            <p>Every tool uses your profile and résumé, so the help fits you. Nothing is sent anywhere without you.</p>
+            <p>Every tool knows your profile and résumé. Nothing is sent without you.</p>
             <div id="studio-plan" class="studio-plan"></div>
           </div>
           <div class="tools-grid">
@@ -341,55 +349,70 @@
       </section>
 
       <section id="view-plans" class="view page" data-view="plans" hidden>
-        <div class="page-head">
+        <div class="page-head plans-head">
           <p class="eyebrow-line">Plans</p>
           <h1>Search free. Go Pro when you’re applying.</h1>
-          <p>Pro does the applying work with you: it reads each listing, fills out the form, tailors your résumé and writes your emails. Cancel anytime.</p>
+          <p>Cancel anytime.</p>
         </div>
         <div id="billing-banner" class="billing-banner" role="status" hidden></div>
         <div class="cycle-toggle" id="cycle-toggle" role="group" aria-label="Billing period">
-          <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
-          <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Save 21%</span></button>
+          <button type="button" data-cycle="monthly" aria-pressed="true">Pay monthly</button>
+          <button type="button" data-cycle="season" aria-pressed="false">Pay by season <span class="save">Save 21%</span></button>
         </div>
-        <div class="plans price-plans two">
+        <div class="plans price-plans three">
           <article class="plan plan-free spot">
             <h3>Free</h3>
             <p class="price"><strong>$0</strong><span>for good</span></p>
-            <p class="plan-lead">Find opportunities and keep track of them.</p>
+            <a class="button ghost" href="#discover">Start searching</a>
+            <p class="plan-lead">Use Internium free with:</p>
             <ul>
-              <li>Search research programs, labs and internships, with sources for every result</li>
-              <li>4 Local Scout searches a month with a free account</li>
-              <li>A step-by-step guide for every application</li>
-              <li>Save, compare and track applications, with reminders</li>
+              <li>Search internships, research programs and labs</li>
+              <li>4 Local Scout searches a month</li>
+              <li>2 Connect searches a month</li>
+              <li>Save, compare and track applications</li>
               <li>Your 12-month roadmap</li>
             </ul>
-            <a class="button ghost" href="#discover">Start searching</a>
           </article>
           <article class="plan plan-pro">
             <h3>Pro <span class="tag" id="pro-tag">Available</span></h3>
             <p class="price when-monthly"><strong>$25</strong><span>a month</span></p>
             <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
-            <p class="plan-lead">AI that does the applying work with you. 1,000 credits every month.</p>
-            <ul>
-              <li>Local Scout: deep searches of employers’ own sites near you, ranked by fit, with a weekly allowance</li>
-              <li>Reads every listing: whether you qualify, the deadline, what they want, how to apply</li>
-              <li>Fills out application forms field by field, and writes the cover letter</li>
-              <li>Tailors your résumé to each listing, line by line</li>
-              <li>Writes your application emails and follow-ups</li>
-              <li>Coach, interview practice, lab briefings and professor emails</li>
-            </ul>
             <div class="form-actions">
               <button type="button" class="button" id="pro-cta">Get Pro</button>
               <button type="button" class="button ghost" id="manage-billing" hidden>Manage billing</button>
             </div>
+            <p class="plan-lead">Everything in Free, and:</p>
+            <ul>
+              <li>1,000 AI credits every month</li>
+              <li>Local Scout: deep searches near you, ranked by fit</li>
+              <li>Connect: find people and get your first message written</li>
+              <li>Application forms filled in, with a cover letter</li>
+              <li>Résumé tailored to each listing</li>
+              <li>Coach, interview practice and professor emails</li>
+            </ul>
             <p class="fine" id="pro-note">Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.</p>
             <button type="button" class="link-button" id="preview-code">I have a Pro preview code</button>
+          </article>
+          <article class="plan plan-diamond">
+            <h3><span class="gem" aria-hidden="true"></span>Diamond <span class="tag" id="diamond-tag">Opening soon</span></h3>
+            <p class="price"><strong>$50</strong><span>a month</span></p>
+            <div class="form-actions">
+              <button type="button" class="button" id="diamond-cta" disabled>Diamond opens soon</button>
+            </div>
+            <p class="plan-lead">Everything in Pro, and:</p>
+            <ul>
+              <li>2,500 AI credits every month</li>
+              <li>Two and a half times the Local Scout allowance</li>
+              <li>Priority support by email</li>
+              <li>The Diamond look across Internium</li>
+            </ul>
+            <p class="fine">Secure checkout by Stripe. Cancel anytime. Payments aren’t refunded.</p>
           </article>
         </div>
         <section class="pricing-section" aria-labelledby="credits-title-app">
           <div class="section-copy">
-            <h2 id="credits-title-app">What 1,000 credits a month gets you</h2>
-            <p>Every Pro tool spends credits, in line with what it costs to run. Slide to plan your month.</p>
+            <h2 id="credits-title-app">What 1,000 credits get you</h2>
+            <p>Each tool spends credits. Slide to plan your month.</p>
           </div>
           <div id="credit-calc" class="credit-calc"></div>
         </section>
@@ -399,6 +422,7 @@
           <details><summary>Can I get a refund?</summary><p>No. Payments aren’t refunded, but when you cancel, Pro stays on until the end of the period you paid for. See <a href="/subscriptions">billing and cancelling</a>.</p></details>
           <details><summary>Is my payment safe?</summary><p>Payments go through Stripe’s own checkout page. Internium never sees or stores your card number.</p></details>
           <details><summary>What if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month.</p></details>
+          <details><summary>What’s the difference between Pro and Diamond?</summary><p>The tools are the same. Diamond has 2,500 credits a month instead of 1,000, a larger Local Scout allowance, priority support and its own look.</p></details>
           <details><summary>Does my school pay for it?</summary><p>If your school has an Internium plan, you get Pro free with your school email. Career offices can see <a href="/schools">school plans</a>.</p></details>
         </section>
       </section>

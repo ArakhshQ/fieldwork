@@ -5,14 +5,16 @@
 // only when the name and the school both match (lib/profiles.mjs).
 import { el, toast, shortDate, externalLink, celebrate, reducedMotion } from './ui.js';
 import { icon } from './icons.js';
-import { getResume } from './store.js';
+import { getResume, getState } from './store.js';
+import { signInDialog } from './profile.js';
 import { mailEditor } from './mail-editor.js';
 import { openDraftCoach } from './draft-coach.js';
-import { creditCost, creditsLeft, ensurePro, proPost, profilePayload } from './pro.js';
+import { creditCost, creditsLeft, ensurePro, proPost, profilePayload, isPro, freeConnect } from './pro.js';
 import { personPhoto } from './person-photo.js';
 
 const KEY = 'fieldwork-connections';
 const LAST = 'fieldwork-connect-last';
+const HISTORY = 'fieldwork-connect-history'; // the last few searches with their results, on this device
 const FOLLOW_UP_DAYS = 10;
 const EXAMPLES = [
   'A neuroscience professor at my school who takes undergraduates',
@@ -479,12 +481,12 @@ export function connectHandoff() {
   if (text) start?.(text);
 }
 
-/** One column: the blue search on top, then the people you've saved, then the results with room to read. */
+/** The search on top with results below; at the side, the searches you've run and the people you've saved. */
 export function buildConnect({ chipSlot } = {}) {
-  const wrap = el('div', null, 'tool-body connect');
+  const wrap = el('div', null, 'tool-body connect with-side');
   const hero = el('form', null, 'connect-hero');
   const title = el('div', null, 'connect-hero-title');
-  title.append(icon('people'), el('h1', 'Connect'), el('span', 'Pro', 'pro-badge'));
+  title.append(icon('people'), el('h1', 'Connect'), el('span', 'Pro', 'pro-badge'), el('span', '2 free searches', 'free-note'));
   const chips = el('div', null, 'connect-ideas');
   const ask = Object.assign(el('input'), { id: 'connect-ask', maxLength: 600, autocomplete: 'off', placeholder: 'e.g. A cancer biology professor at Emory who takes undergraduates' });
   for (const x of EXAMPLES) {
@@ -501,33 +503,111 @@ export function buildConnect({ chipSlot } = {}) {
   const go = btn('Find people', 'sparkle', 'button foil');
   go.type = 'submit';
   const row = el('div', null, 'connect-search');
-  row.append(ask, go);
+  row.append(ask);
+  // Say it instead of typing it: the browser turns speech into the words in the box. Nothing is sent until Find people.
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Speech) {
+    const mic = btn('', 'mic', 'connect-mic');
+    mic.setAttribute('aria-label', 'Say who you want to meet');
+    let rec = null;
+    mic.addEventListener('click', () => {
+      if (rec) return rec.stop();
+      rec = new Speech();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.onresult = (e) => (ask.value = [...e.results].map((r) => r[0].transcript).join(' ').slice(0, 600));
+      rec.onerror = () => toast('The microphone didn’t pick that up. Try again, or type it.');
+      rec.onend = () => {
+        rec = null;
+        mic.classList.remove('on');
+        ask.focus();
+      };
+      mic.classList.add('on');
+      rec.start();
+    });
+    row.append(mic);
+  }
+  row.append(go);
   const foot = el('div', null, 'connect-hero-foot');
-  foot.append(el('span', 'Name a field, and a school or city if it matters. Your profile and résumé help explain who fits you.'), ...(chipSlot ? [chipSlot] : []));
-  hero.append(title, el('p', 'Find the professors and researchers working on what you care about, see how to reach them by email or LinkedIn, and get your first message written.', 'connect-hero-lead'), chips, label, row, foot);
+  foot.append(...(chipSlot ? [chipSlot] : []));
+  hero.append(title, label, row, chips, foot);
 
   const right = el('div', null, 'tool-result');
   const last = load(LAST, null);
   if (last?.people?.length) renderResults(right, last);
   else {
     const e = el('div', null, 'empty-result');
-    e.append(icon('people', 'icon big-icon'), el('h3', 'Your results show up here'), el('p', 'Real people who recently published on your topic, why each one fits you, and how to reach them.'));
+    e.append(icon('people', 'icon big-icon'), el('h3', 'Your results show up here'), el('p', 'Real people, why each one fits you, and how to reach them.'));
     right.append(e);
   }
+
+  // The side: free searches left, the searches you've run, the people you've saved.
+  const side = el('aside', null, 'connect-side');
+  const meter = el('div', null, 'side-meter');
+  const recent = el('div', null, 'side-recent');
+  const history = () => (Array.isArray(load(HISTORY, [])) ? load(HISTORY, []) : []).filter((h) => h?.ask && h.data?.people);
+  const paintMeter = () => {
+    const f = freeConnect();
+    meter.hidden = isPro() || !f;
+    if (meter.hidden) return;
+    const used = Math.max(0, f.of - f.left);
+    const bar = el('span', null, 'side-meter-bar');
+    bar.style.setProperty('--used', String(f.of ? used / f.of : 0));
+    const head = el('p', null, 'side-meter-head');
+    head.append(el('span', 'Searches'), el('em', 'Free'));
+    const count = el('p', null, 'side-meter-count');
+    count.append(el('strong', String(used)), document.createTextNode(` / ${f.of}`));
+    meter.replaceChildren(head, count, bar);
+  };
+  const paintRecent = () => {
+    const list = history();
+    recent.hidden = !list.length;
+    if (!list.length) return;
+    const ul = el('ul');
+    for (const h of list) {
+      const b = el('button', null, 'recent-item');
+      b.type = 'button';
+      b.append(el('strong', h.ask), el('span', `${h.data.people.length} ${h.data.people.length === 1 ? 'person' : 'people'}`));
+      b.addEventListener('click', () => {
+        ask.value = h.ask;
+        store(LAST, h.data);
+        renderResults(right, h.data);
+        right.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      });
+      const li = el('li');
+      li.append(b);
+      ul.append(li);
+    }
+    const head = el('div', null, 'recent-head');
+    head.append(el('h2', 'Recent searches'));
+    recent.replaceChildren(head, ul);
+  };
+  window.addEventListener('fieldwork:plan', paintMeter);
+  paintMeter();
+  paintRecent();
 
   let running = false;
   hero.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = ask.value.trim();
     if (text.length < 8) return toast('Tell us who you’re looking for, in a sentence.');
-    if (running || !(await ensurePro('Find people to connect with'))) return;
+    if (running) return;
+    // Every account has a few free searches a month; after that, and for everything else here, it's Pro.
+    if (!isPro()) {
+      if (!getState().user) return signInDialog({ title: 'Sign in to find people', why: 'Every Internium account gets 2 free Connect searches a month.' });
+      const f = freeConnect();
+      if (f && f.left <= 0 && !(await ensurePro('You’ve used your free searches this month'))) return;
+    }
     running = true;
     go.disabled = true;
     right.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
     right.replaceChildren(loadingCard('Reading recent research records, ranking who fits you, and finding their pages and LinkedIn… (about 40 seconds)'));
     try {
       const data = await proPost('/api/pro/connect', { ask: text, profile: profilePayload(), resume: getResume() });
-      store(LAST, { plan: data.plan, people: data.people, tips: data.tips });
+      const kept = { plan: data.plan, people: data.people, tips: data.tips };
+      store(LAST, kept);
+      store(HISTORY, [{ ask: text, at: Date.now(), data: kept }, ...history().filter((h) => h.ask.toLowerCase() !== text.toLowerCase())].slice(0, 6));
+      paintRecent();
       renderResults(right, data);
       right.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     } catch (e) {
@@ -547,6 +627,9 @@ export function buildConnect({ chipSlot } = {}) {
     ask.value = text;
     hero.requestSubmit();
   };
-  wrap.append(hero, tracker(), right);
+  side.append(meter, recent, tracker());
+  const main = el('div', null, 'connect-main');
+  main.append(hero, right);
+  wrap.append(side, main);
   return wrap;
 }

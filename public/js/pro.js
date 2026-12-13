@@ -36,6 +36,8 @@ export async function refreshStatus() {
   } catch {
     status = { plan: null, remaining: null };
   }
+  // The whole page wears the plan: silver glass on Free, gold on Pro, diamond on Diamond (style.css).
+  document.body.dataset.tier = tier();
   paintPlans();
   window.dispatchEvent(new CustomEvent('fieldwork:plan'));
   return status;
@@ -43,6 +45,10 @@ export async function refreshStatus() {
 
 export const isPro = () => status.plan === 'pro' || status.plan === 'preview';
 export const proStatus = () => status;
+/** 'free', 'pro' or 'diamond'. */
+export const tier = () => (status.tier === 'diamond' ? 'diamond' : isPro() ? 'pro' : 'free');
+/** Free Connect searches this month: { left, of }, or null before the server has answered. */
+export const freeConnect = () => (status.connect && typeof status.connect.left === 'number' ? status.connect : null);
 export const aiAvailable = () => !!config.ai;
 /** When credits come back, as a sentence to add, or '' for the pilot (they don't). */
 export const refillText = () => (status.pilot ? '' : ' They refill on the 1st.');
@@ -52,7 +58,7 @@ export const creditsLeft = () => (typeof status.remaining?.credits === 'number' 
 export const creditCost = (action) => status.costs?.[action] ?? null;
 /** Headers that carry Pro access (preview code or session). */
 export { proHeaders };
-export const planLabel = () => (status.pilot ? 'Pilot' : status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
+export const planLabel = () => (status.pilot ? 'Pilot' : status.tier === 'diamond' ? 'Diamond' : status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
 
 /** True when Pro tools can run; otherwise shows the upgrade dialog and returns false. */
 export async function ensurePro(title = 'This is a Pro tool') {
@@ -133,7 +139,7 @@ function upsell(title) {
     return;
   }
   const body = openDialog(title, [
-    'Pro searches every employer’s site in your city with Local Scout, checks each posting is open, and gives you an application team: a coach, résumé and essay reviews, an application builder, interview practice, letter requests, and emails to professors and local employers.',
+    'Pro finds what’s open near you and does the applying work with you: forms, résumé, emails and interview practice.',
   ]);
   const actions = el('div', null, 'form-actions');
   if (config.checkout) {
@@ -157,7 +163,7 @@ function upsell(title) {
 }
 
 function afterUse(data) {
-  if (data && typeof data.remaining === 'number') refreshStatus();
+  if (data && (typeof data.remaining === 'number' || typeof data.freeLeft === 'number')) refreshStatus();
 }
 
 export async function proPost(path, payload) {

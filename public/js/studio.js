@@ -1308,7 +1308,7 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
   const p = getState().profile;
   const city = input({ placeholder: 'e.g. Cambridge', maxLength: 80, value: p.city || '', required: true });
   const state = el('select');
-  fillStateSelect(state, band ? 'State' : 'Choose a state');
+  fillStateSelect(state, 'Any state');
   state.value = p.state || '';
   let radius = 25;
   const radii = segmented(RADII.map((r) => [r, `${r} mi`]), 25, (v) => (radius = v));
@@ -1452,7 +1452,7 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
     side.append(badge, voice);
     head.append(title, side);
     const row = el('div', null, 'scout-band-row');
-    row.append(field('What kind of internship?', what), field('City', city), field('State', state), field('Distance', radii.row), go);
+    row.append(field('What kind of internship?', what), field('Town or city', city), field('State (optional)', state), field('Distance', radii.row), go);
     const more = el('details', null, 'scout-more');
     more.append(el('summary', 'More options: year, season, hours, pay'));
     const grid = el('div', null, 'scout-more-grid');
@@ -1485,7 +1485,7 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
     const search = el('div', null, 'connect-search scout-what-row');
     search.append(what, voice);
     const where = el('div', null, 'scout-hero-row');
-    where.append(field('City', city), field('State', state), field('How far', radii.row), go);
+    where.append(field('Town or city', city), field('State (optional)', state), field('How far', radii.row), go);
     const more = el('details', null, 'scout-more');
     more.append(el('summary', 'More options: year, season, hours, pay'));
     const grid = el('div', null, 'scout-more-grid');
@@ -1529,7 +1529,16 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!city.value.trim() || !state.value) return toast('Add your city and state.');
+    if (!city.value.trim()) return toast('Add a town to search around.');
+    // The state is optional: work it out from the town ("Boston", "Buffalo NY") when we can.
+    if (!state.value || city.value.includes(',')) {
+      const t = await fetch(`/api/place?q=${encodeURIComponent(city.value.trim())}`).then((r) => r.json()).catch(() => null);
+      if (t?.city && t.stateName) {
+        city.value = t.city;
+        if (!state.value) state.value = t.stateName;
+      }
+      if (!state.value) return toast(t?.many ? `More than one state has a ${city.value.trim()}. Pick the state too.` : 'We don’t know that town. Pick its state.');
+    }
     if (what.value.trim().length < 2) return toast('Say what kind of internship you want.');
     const full = isPro();
     const wishes = {
@@ -1610,7 +1619,7 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
       if (typeof w.avoid === 'string' && w.avoid) avoid.value = w.avoid;
       paintPlaces();
       paintNote();
-      if (run && city.value.trim() && state.value && what.value.trim().length >= 2) form.requestSubmit();
+      if (run && city.value.trim() && what.value.trim().length >= 2) form.requestSubmit();
       else (what.value.trim() ? city : what).focus();
     },
     scrollIntoView() {

@@ -16,7 +16,7 @@ const PAGE_FAR = 'Rainier Bio Lab Intern, Seattle, WA. Paid internship at $25 pe
 const PAGE_ORG = 'Charles River Health Innovation Hub. We host student interns each summer. For internship questions email careers@crhub.org or call us. General inquiries info@crhub.org. '.repeat(3);
 
 test('wishes need a place and a field; radius snaps to supported values', () => {
-  assert.throws(() => scoutWishes({ city: '', state: 'MA', field: 'x' }), /city and state/);
+  assert.throws(() => scoutWishes({ city: '', state: 'MA', field: 'x' }), /Add a town/);
   assert.throws(() => scoutWishes({ city: 'Boston', state: 'MA', field: '' }), /what kind/);
   const w = scoutWishes({ city: ' Boston ', state: 'Massachusetts', field: 'marketing', radius: 33, hours: 'weird' });
   assert.equal(w.state, 'MA');
