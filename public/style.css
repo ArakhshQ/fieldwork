@@ -1397,6 +1397,8 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 .adm-card-top h3 { margin: 0; font: 600 1.45rem/1.2 var(--display); }
 .adm-card-top select { width: auto; }
 .adm-sub { margin: 4px 0 0; color: var(--ink-2); font-size: 0.94rem; }
+.adm-compare { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.adm-compare input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .adm-chip { flex: none; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 500; background: var(--pearl-2); color: var(--ink-2); }
 .adm-chip.sent { background: var(--sapphire-50); color: var(--sapphire-ink); }
 .adm-chip.signed { background: var(--gilt); color: var(--on-foil); }

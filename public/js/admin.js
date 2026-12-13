@@ -527,6 +527,81 @@ function block(title, ...nodes) {
 }
 
 /** What each AI tool really cost in the last 30 days, and students still on credits from the old pilot. */
+// Local Scout, old search against new, on one real request. Runs on the live site with real AI,
+// so each comparison costs about $2. The tally below is for this visit only.
+const compared = [];
+function scoutCompare() {
+  const form = el('form', null, 'adm-compare');
+  const input = (name, placeholder, size) => {
+    const i = el('input');
+    Object.assign(i, { name, placeholder, required: true, size });
+    i.setAttribute('aria-label', placeholder);
+    return i;
+  };
+  const go = el('button', 'Compare (about $2)', 'button small');
+  go.type = 'submit';
+  form.append(input('field', 'Field, like marketing', 22), input('city', 'City', 14), input('state', 'State, like MA', 10), go);
+  const out = el('div');
+  const paint = () => {
+    const nodes = [];
+    const done = compared.filter((c) => c.classic.ok && c.split.ok);
+    if (done.length) {
+      const avg = (pick) => done.reduce((s, c) => s + pick(c), 0) / done.length;
+      const one = (n) => (Math.round(n * 10) / 10).toString();
+      nodes.push(
+        table(['So far', '#Old search', '#New search'], [
+          ['Average cost', usd(avg((c) => c.classic.usd)), usd(avg((c) => c.split.usd))],
+          ['Average open postings found', one(avg((c) => c.classic.open)), one(avg((c) => c.split.open))],
+          ['Of those, page says "open"', one(avg((c) => c.classic.confirmed)), one(avg((c) => c.split.confirmed))],
+          ['Average seconds', one(avg((c) => c.classic.seconds)), one(avg((c) => c.split.seconds))],
+        ]),
+        el('p', `${done.length} ${done.length === 1 ? 'comparison' : 'comparisons'} this visit. Aim for 10 across different fields and cities before deciding.`, 'fine'),
+      );
+    }
+    for (const c of compared) {
+      const side = (r, name) => {
+        const d = el('details');
+        d.append(el('summary', r.ok ? `${name}: ${r.open} open postings, ${usd(r.usd)}, ${r.seconds} s` : `${name}: failed (${r.error})`));
+        const ul = el('ul');
+        for (const p of r.postings) {
+          const li = el('li');
+          const a = el('a', `${p.title || 'Posting'} · ${p.employer || ''}`);
+          a.href = p.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          li.append(a, el('span', p.fit === null ? '' : `  fit ${p.fit}`, 'fine'));
+          ul.append(li);
+        }
+        d.append(ul);
+        return d;
+      };
+      nodes.push(el('h3', `${c.wishes.field} in ${c.wishes.city}, ${c.wishes.state}`), side(c.classic, 'Old'), side(c.split, 'New'), el('p', `${c.both} postings were found by both.`, 'fine'));
+    }
+    out.replaceChildren(...nodes);
+  };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(form));
+    go.disabled = true;
+    go.textContent = 'Searching both ways… (1–3 minutes)';
+    try {
+      compared.unshift(await api('scout-compare', { method: 'POST', body }));
+      paint();
+    } catch (err) {
+      out.prepend(el('p', `That comparison didn’t finish: ${err.message}`, 'adm-empty'));
+    }
+    go.disabled = false;
+    go.textContent = 'Compare (about $2)';
+  });
+  paint();
+  return block(
+    'Local Scout: old search against new',
+    el('p', 'Runs the same request through the old search (one long Opus search) and the new one (four short Sonnet searches), with the same page checks and ranking after. Open the postings and judge them yourself: are they real, open and a good fit?', 'adm-sub'),
+    form,
+    out,
+  );
+}
+
 async function renderCosts(body) {
   body.replaceChildren(el('p', 'Loading…', 'fine'));
   let r;
@@ -544,9 +619,10 @@ async function renderCosts(body) {
       costs.length
         ? table(['Tool', '#Students', '#Uses', '#Average', '#Highest', '#Total'], costs.map((c) => [c.tool, num(c.students), num(c.uses), usd(c.usd / c.uses), usd(c.highest), usd(c.usd)]))
         : el('p', 'Nothing yet. Every use by a signed-in student is added here.', 'adm-sub'),
-      el('p', `${usd(total)} in all. “scout” is the Pro Local Scout, priced at 90 credits ($0.90). “scout-free” is the free one. “voice” is understanding a spoken search; the spoken lines themselves are billed by ElevenLabs.`, 'fine'),
+      el('p', `${usd(total)} in all. “scout” is the Pro Local Scout, priced at 90 credits ($0.90); from 13 Dec 2026 it uses the new, cheaper search. “scout-free” is the free one. “voice” is understanding a spoken search; the spoken lines themselves are billed by ElevenLabs.`, 'fine'),
     ),
   ];
+  nodes.push(scoutCompare());
   if (r.members?.length)
     nodes.push(
       block(
