@@ -181,3 +181,34 @@ test('graduate-only roles are hidden from undergraduates', () => {
   assert.equal(ids({ state: 'MA' }).length, 3, 'everyone else still sees them');
   assert.equal(ids({ state: 'MA', level: 'PhD' }).length, 3);
 });
+
+// ---- Workday (13 Dec 2026): hospitals, universities, car makers ----
+test('Workday places and dates are read from the many ways employers write them', async () => {
+  const { workdayPlace, workdayPosted } = await import('../scripts/collect-internships.mjs');
+  assert.equal(workdayPlace('US, CA, Santa Clara'), 'Santa Clara, CA');
+  assert.equal(workdayPlace('USA - MI - Detroit'), 'Detroit, MI');
+  assert.equal(workdayPlace('Detroit, Michigan, United States of America'), 'Detroit, Michigan');
+  assert.equal(workdayPlace('Boise, ID - Main Site'), 'Boise, ID');
+  assert.equal(workdayPlace('United States-Oklahoma-Oklahoma City'), 'Oklahoma City, Oklahoma');
+  assert.equal(workdayPlace('USA - Seal Beach, CA'), 'Seal Beach, CA');
+  assert.equal(workdayPlace('US-IA-CEDAR RAPIDS-143 ~ 855 35Th St NE ~ BLDG 143'), 'Cedar Rapids, IA');
+  assert.equal(workdayPlace('Bethesda, MD, US'), 'Bethesda, MD');
+  const now = Date.parse('2026-12-13T12:00:00Z');
+  assert.equal(workdayPosted('Posted Today', now).slice(0, 10), '2026-12-13');
+  assert.equal(workdayPosted('Posted Yesterday', now).slice(0, 10), '2026-12-12');
+  assert.equal(workdayPosted('Posted 19 Days Ago', now).slice(0, 10), '2026-11-24');
+  assert.equal(workdayPosted('Posted 30+ Days Ago', now), '', 'no date is better than a made-up one');
+});
+
+test('the catalog adds related roles after the exact ones when there are few exact matches', async () => {
+  const { createCatalog } = await import('../lib/internships.mjs');
+  const { writeFileSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const job = (id, title) => ({ id, title, company: 'Acme', url: `https://acme.com/${id}`, places: [{ city: 'Cambridge', state: 'MA' }], remote: false, team: '', season: '', postedAt: '2026-12-01T00:00:00.000Z', source: 'greenhouse' });
+  const file = join(mkdtempSync(join(tmpdir(), 'cat-')), 'internships.json');
+  writeFileSync(file, JSON.stringify({ generatedAt: '2026-12-13T00:00:00Z', jobs: [job('a', 'Biomedical Engineering Intern'), job('b', 'Mechanical Engineering Intern'), job('c', 'Electrical Engineering Co-op'), job('d', 'Marketing Intern')] }));
+  const r = await createCatalog({ file }).search({ q: 'biomedical engineering', city: 'Cambridge', state: 'MA', radius: 25 });
+  assert.deepEqual(r.results.map((x) => x.title), ['Biomedical Engineering Intern', 'Mechanical Engineering Intern', 'Electrical Engineering Co-op'], 'exact first, related after, unrelated never');
+  assert.equal(r.total, 3);
+});
