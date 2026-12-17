@@ -15,7 +15,7 @@ let showAll = false;
 const STATUS = { new: 'New', talking: 'Talking', contract: 'Contract drafted', won: 'Won', closed: 'Closed' };
 const CSTATUS = { draft: 'Draft', sent: 'Waiting for signature', signed: 'Signed, ready to activate', active: 'Active', cancelled: 'Cancelled' };
 const PLAN = { pilot: 'Pilot', department: 'Department', campus: 'Campus', custom: 'Custom' };
-const TITLES = { people: 'Students', activity: 'What students did', checkout: 'Subscriptions and checkout', feedback: 'Feedback', costs: 'What AI really costs' };
+const TITLES = { visits: 'Visitors', people: 'Students', activity: 'What students did', checkout: 'Subscriptions and checkout', feedback: 'Feedback', costs: 'What AI really costs' };
 const day = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—');
 const num = (n) => Number(n || 0).toLocaleString('en-US');
 const contractLink = (c) => `${location.origin}/contract/${c.token}`;
@@ -56,6 +56,11 @@ async function start() {
   }
   try {
     me = await api('me');
+    try {
+      localStorage.setItem('fieldwork-not-counted', '1'); // the owner's own browsing isn't counted as a visit (visit.js)
+    } catch {
+      /* storage blocked */
+    }
   } catch (err) {
     return message('No access', err.message);
   }
@@ -96,14 +101,14 @@ function render() {
     stats.append(d);
   }
   const nav = el('nav', null, 'campus-tabs');
-  for (const [k, label] of [['people', 'Students'], ['activity', 'Activity'], ['checkout', 'Subscriptions'], ['feedback', 'Feedback'], ['costs', 'AI costs'], ['requests', 'School requests'], ['contracts', 'Contracts'], ['schools', 'Schools']]) {
+  for (const [k, label] of [['people', 'Students'], ['visits', 'Visitors'], ['activity', 'Activity'], ['checkout', 'Subscriptions'], ['feedback', 'Feedback'], ['costs', 'AI costs'], ['requests', 'School requests'], ['contracts', 'Contracts'], ['schools', 'Schools']]) {
     const a = el('a', label);
     a.href = `#${k}`;
     if (k === tab) a.setAttribute('aria-current', 'page');
     nav.append(a);
   }
   const body = el('div', null, 'adm-body');
-  ({ people: renderPeople, activity: renderActivity, checkout: renderCheckout, feedback: renderFeedback, requests: renderRequests, contracts: renderContracts, schools: renderSchools, costs: renderCosts }[tab] || renderPeople)(body);
+  ({ people: renderPeople, visits: renderVisits, activity: renderActivity, checkout: renderCheckout, feedback: renderFeedback, requests: renderRequests, contracts: renderContracts, schools: renderSchools, costs: renderCosts }[tab] || renderPeople)(body);
   root.replaceChildren(head, ...(school ? [stats] : []), nav, body);
 }
 
@@ -993,6 +998,54 @@ async function personDialog(p) {
   } catch (err) {
     story.replaceChildren(el('p', err.message, 'adm-empty'));
   }
+}
+
+// ---- Visitors: everyone who opened the website, signed in or not (023) ----------
+async function renderVisits(body) {
+  body.replaceChildren(el('p', 'Loading…', 'fine'));
+  let v;
+  try {
+    v = await api('visits');
+  } catch (err) {
+    body.replaceChildren(el('p', `Couldn’t load visitors (${err.message}). Run supabase/023_site_visits.sql in Supabase (SQL Editor → New query → paste → Run), then reload.`, 'adm-empty'));
+    return;
+  }
+  const daily = Array.isArray(v.daily) ? v.daily : [];
+  const sum = (rows, key) => rows.reduce((a, d) => a + Number(d[key] || 0), 0);
+  const today = daily[daily.length - 1] || {};
+  const week = daily.slice(-7);
+  const before = daily.slice(-14, -7);
+  const top = (rows, key) => (rows?.length ? rows[0][key] : '—');
+  const share = (rows, key, label) => table([label, '#Visitors'], rows.map((r) => [r[key], num(r.visitors)]));
+  const pageName = (p) => (p === '/' ? 'Home' : p);
+  const refresh = el('button', 'Refresh', 'button ghost small');
+  refresh.type = 'button';
+  refresh.addEventListener('click', () => renderVisits(body));
+  const tools = el('div', null, 'adm-tools');
+  tools.append(refresh);
+  const nodes = [
+    statRow([
+      ['Visitors today', num(today.visitors), `${num(today.pages)} pages opened`],
+      ['Last 7 days', num(sum(week, 'visitors')), `${num(sum(before, 'visitors'))} the 7 days before`],
+      ['Last 30 days', num(sum(daily, 'visitors')), `${num(sum(daily, 'pages'))} pages opened`],
+      ['Top source', top(v.sources, 'source'), 'where most visits came from'],
+      ['Top landing page', pageName(top(v.landing, 'path')), 'where most visits started'],
+    ]),
+    barChart('Visitors per day', daily, (d) => Number(d.visitors || 0), (d) => `${shortDay(d.day)}: ${num(d.visitors)} ${Number(d.visitors) === 1 ? 'visitor' : 'visitors'}, ${num(d.pages)} pages opened`, 'No visits counted yet. They appear here as soon as someone opens the site.'),
+  ];
+  if (v.sources?.length) nodes.push(block('Where visitors came from', el('p', '“Direct” means the address was typed, bookmarked, or opened from an app that doesn’t say where the link was. A link with ?utm_source=name on the end is counted under that name.', 'adm-sub'), share(v.sources, 'source', 'Source')));
+  if (v.landing?.length) nodes.push(block('Where visits started', share(v.landing.map((r) => ({ ...r, path: pageName(r.path) })), 'path', 'First page')));
+  if (v.devices?.length) nodes.push(block('Devices', share(v.devices, 'device', 'Device')));
+  if (v.countries?.length) nodes.push(block('Countries', share(v.countries, 'country', 'Country')));
+  if (v.recent?.length) nodes.push(block('Latest visits', table(['When', 'First page', 'Source', 'Device', '#Pages'], v.recent.map((r) => [when(r.at), pageName(r.path), r.source, r.device + (r.country ? `, ${r.country}` : ''), num(r.pages)]))));
+  nodes.push(
+    el(
+      'p',
+      'Counted when a page opens in a real browser, so search-engine crawlers and scanners aren’t in these numbers. One browser counts once a day (days are UTC). No cookie and no IP address is kept. Not counted: the phone app, browsers that ask not to be tracked, and any browser that has opened this admin page.',
+      'adm-sub',
+    ),
+  );
+  body.replaceChildren(tools, ...nodes);
 }
 
 function renderActivity(body) {
