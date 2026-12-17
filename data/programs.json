@@ -1,5 +1,5 @@
 {
- "about": "Programs checked by hand on their official pages. Rows disappear from the site once their deadline passes. Update \"checked\" only after re-opening every page.",
+ "about": "Programs checked by hand on their official pages. Rows disappear from the site once their deadline passes. Update \"checked\" (reu, highSchool) or \"premedChecked\" (premed) only after re-opening every page in that list. A reu row with \"award\" (the NSF award number) also puts its site, deadline and stipend on that program's own page.",
  "checked": "2026-12-07",
  "reu": [
   {
@@ -27,7 +27,8 @@
     "environmental-science"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://smconservation.gmu.edu/nsf-reu/"
+   "url": "https://smconservation.gmu.edu/nsf-reu/",
+   "award": "2447443"
   },
   {
    "deadline": "2027-01-27",
@@ -41,7 +42,8 @@
     "biology"
    ],
    "stipend": "$6,000 stipend",
-   "url": "https://csumb.edu/marinescience/research/research-experiences-for-undergraduates/"
+   "url": "https://csumb.edu/marinescience/research/research-experiences-for-undergraduates/",
+   "award": "2243999"
   },
   {
    "deadline": "2027-01-31",
@@ -54,7 +56,8 @@
     "biology"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://www.prairie.illinois.edu/about/internships/reu-extend/"
+   "url": "https://www.prairie.illinois.edu/about/internships/reu-extend/",
+   "award": "2548040"
   },
   {
    "deadline": "2027-01-31",
@@ -67,7 +70,8 @@
     "math"
    ],
    "stipend": "$5,400 stipend",
-   "url": "https://artsandsciences.fsu.edu/event/reu-2027-applied-mathematics-real-world-applications"
+   "url": "https://artsandsciences.fsu.edu/event/reu-2027-applied-mathematics-real-world-applications",
+   "award": "2349382"
   },
   {
    "deadline": "2027-02-01",
@@ -80,7 +84,8 @@
     "chemistry"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://artsandsciences.syracuse.edu/chemistry/research/reu/"
+   "url": "https://artsandsciences.syracuse.edu/chemistry/research/reu/",
+   "award": "2447431"
   },
   {
    "deadline": "2027-02-01",
@@ -106,7 +111,8 @@
     "physics-astronomy"
    ],
    "stipend": "",
-   "url": "https://sites.northwestern.edu/cierareu/application/"
+   "url": "https://sites.northwestern.edu/cierareu/application/",
+   "award": "2446392"
   },
   {
    "deadline": "2027-02-01",
@@ -119,7 +125,8 @@
     "computer-science"
    ],
    "stipend": "$600 a week",
-   "url": "https://aspreu.northwestern.edu/"
+   "url": "https://aspreu.northwestern.edu/",
+   "award": "2447155"
   },
   {
    "deadline": "2027-02-02",
@@ -146,7 +153,8 @@
     "computer-science"
    ],
    "stipend": "$6,300 stipend",
-   "url": "https://aireu.cs.brown.edu/"
+   "url": "https://aireu.cs.brown.edu/",
+   "award": "2447190"
   },
   {
    "deadline": "2027-02-03",
@@ -159,7 +167,8 @@
     "physics-astronomy"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://www.colorado.edu/physics-jila-reu/application"
+   "url": "https://www.colorado.edu/physics-jila-reu/application",
+   "award": "2548510"
   },
   {
    "deadline": "2027-02-05",
@@ -199,7 +208,8 @@
     "engineering"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://www.clarkson.edu/academics/research/research-experience-undergraduate-students/sdip-research-experiences-undergraduates-reu"
+   "url": "https://www.clarkson.edu/academics/research/research-experience-undergraduate-students/sdip-research-experiences-undergraduates-reu",
+   "award": "2349238"
   },
   {
    "deadline": "2027-02-15",
@@ -238,7 +248,8 @@
     "physics-astronomy"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://physics.uark.edu/undergraduate/reu-program/"
+   "url": "https://physics.uark.edu/undergraduate/reu-program/",
+   "award": "2547774"
   },
   {
    "deadline": "2027-02-15",
@@ -251,7 +262,8 @@
     "physics-astronomy"
    ],
    "stipend": "$700 a week",
-   "url": "https://www.uwyo.edu/physics/reu-info.html"
+   "url": "https://www.uwyo.edu/physics/reu-info.html",
+   "award": "2548378"
   },
   {
    "deadline": "2027-02-19",
@@ -265,7 +277,8 @@
     "biology"
    ],
    "stipend": "$8,150 stipend, depends on NSF funds",
-   "url": "https://www.udel.edu/academics/colleges/ceoe/research/marine-sciences-summer-program/"
+   "url": "https://www.udel.edu/academics/colleges/ceoe/research/marine-sciences-summer-program/",
+   "award": "2447647"
   },
   {
    "deadline": "2027-02-22",
@@ -279,7 +292,8 @@
     "environmental-science"
    ],
    "stipend": "",
-   "url": "https://www.usm.edu/biological-environmental-earth-sciences/reu-gulf-coastal-plain/"
+   "url": "https://www.usm.edu/biological-environmental-earth-sciences/reu-gulf-coastal-plain/",
+   "award": "2349627"
   },
   {
    "deadline": "2027-03-01",
@@ -292,7 +306,8 @@
     "computer-science"
    ],
    "stipend": "$6,300 stipend",
-   "url": "https://hpc.uwec.edu/explore-opportunities/nsf-reu/"
+   "url": "https://hpc.uwec.edu/explore-opportunities/nsf-reu/",
+   "award": "2447779"
   },
   {
    "deadline": "2027-03-01",
@@ -306,7 +321,8 @@
     "math"
    ],
    "stipend": "$7,000 stipend, rolling admission",
-   "url": "https://www.cs.umd.edu/projects/reucaar/"
+   "url": "https://www.cs.umd.edu/projects/reucaar/",
+   "award": "2447466"
   },
   {
    "deadline": "2027-03-01",
@@ -319,7 +335,8 @@
     "engineering"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://engineering.oregonstate.edu/research/research-resources/research-experiences"
+   "url": "https://engineering.oregonstate.edu/research/research-resources/research-experiences",
+   "award": "2349752"
   },
   {
    "deadline": "2027-03-15",
@@ -332,7 +349,8 @@
     "psychology-neuroscience"
    ],
    "stipend": "$7,000 stipend",
-   "url": "https://nairs.mufaculty.umsystem.edu/research/nsf-neural-reu-project"
+   "url": "https://nairs.mufaculty.umsystem.edu/research/nsf-neural-reu-project",
+   "award": "2548462"
   }
  ],
  "highSchool": [
@@ -610,6 +628,207 @@
    "deadline": "",
    "usually": "",
    "url": "https://aqua.org/education/programs/youthworks"
+  }
+ ],
+ "premedChecked": "2026-12-17",
+ "premed": [
+  {
+   "deadline": "2027-01-04",
+   "name": "Clinical Undergraduate Research Experience (CURE)",
+   "host": "Memorial Sloan Kettering Cancer Center",
+   "place": "New York, NY",
+   "state": "NY",
+   "kind": "clinical",
+   "who": "Rising sophomores and juniors enrolled in a bachelor’s program.",
+   "pay": "$25 an hour; travel not reimbursed",
+   "url": "https://www.mskcc.org/departments/medicine/training-programs/clinical-undergraduate-research-experience-cure"
+  },
+  {
+   "deadline": "2027-01-13",
+   "name": "CPRIT-CURE Summer Undergraduate Program",
+   "host": "MD Anderson Cancer Center",
+   "place": "Houston, TX",
+   "state": "TX",
+   "kind": "research",
+   "who": "Undergraduates who will have finished their first, second or third year by June 2027. International students need a visa valid for the whole program.",
+   "pay": "Up to $7,200 for 10 weeks, which covers housing, living and travel",
+   "url": "https://www.mdanderson.org/education-training/research-training/early-career-pathway-programs/summer-research-programs/programs/cprit-cure.html"
+  },
+  {
+   "deadline": "2027-01-15",
+   "name": "Undergraduate Research Program (URP)",
+   "host": "Cold Spring Harbor Laboratory",
+   "place": "Cold Spring Harbor, NY",
+   "state": "NY",
+   "kind": "research",
+   "who": "Current sophomores and juniors of any nationality.",
+   "pay": "$7,000 stipend plus on-campus housing",
+   "url": "https://www.cshl.edu/education/undergraduate-research-program/"
+  },
+  {
+   "deadline": "2027-01-15",
+   "name": "Summer Undergraduate Research Program for Underserved Scholars (SURP4US)",
+   "host": "Icahn School of Medicine at Mount Sinai",
+   "place": "New York, NY",
+   "state": "NY",
+   "kind": "research",
+   "who": "Sophomores and juniors at four-year US colleges who plan to apply to PhD or MD-PhD programs.",
+   "pay": "$5,000 stipend plus a housing allowance",
+   "url": "https://icahn.mssm.edu/education/non-degree/surp4us"
+  },
+  {
+   "deadline": "2027-01-26",
+   "name": "NIH Summer Internship Program (SIP)",
+   "host": "National Institutes of Health",
+   "place": "NIH campuses in several states",
+   "state": "",
+   "kind": "research",
+   "who": "US citizens and permanent residents who are 18 by September 30, 2027 and enrolled at least half-time in college.",
+   "pay": "Stipend, set each year by education level",
+   "url": "https://www.training.nih.gov/research-training/pb/sip/"
+  },
+  {
+   "deadline": "2027-01-31",
+   "name": "CHOP Research Institute Summer Scholars Program (CRISSP)",
+   "host": "Children’s Hospital of Philadelphia",
+   "place": "Philadelphia, PA",
+   "state": "PA",
+   "kind": "research",
+   "who": "Full-time students at four-year colleges who are US citizens or permanent residents.",
+   "pay": "$5,000 stipend and free housing",
+   "url": "https://www.research.chop.edu/crissp"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Amgen Scholars Program (US)",
+   "host": "Amgen Foundation, at 14 US universities",
+   "place": "Many sites",
+   "state": "",
+   "kind": "research",
+   "who": "Sophomores, juniors and non-graduating seniors who are US citizens or permanent residents.",
+   "pay": "Paid; amounts vary by host university",
+   "url": "https://amgenscholars.com/us-program/"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Mechanistic Biology Summer Program",
+   "host": "Memorial Sloan Kettering Cancer Center",
+   "place": "New York, NY",
+   "state": "NY",
+   "kind": "research",
+   "who": "Sophomores and juniors with a 3.0 GPA and some research experience. Students who aren’t US citizens need an F-1 or J-1 visa.",
+   "pay": "$6,500 stipend and housing",
+   "url": "https://www.mskcc.org/education-training/summer-scientific-undergraduate-programs/mechanistic-biology-summer-program"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Pediatric Oncology Education (POE) Program",
+   "host": "St. Jude Children’s Research Hospital",
+   "place": "Memphis, TN",
+   "state": "TN",
+   "kind": "research",
+   "who": "Full-time students at US schools, 18 or older, who have finished sophomore year and are US citizens, nationals or permanent residents.",
+   "pay": "About $600 a week; free group housing for students from outside the Memphis area",
+   "url": "https://www.stjude.org/education-training/research-training/undergraduate/poe.html"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Summer Undergraduate Research Fellowship (SURF)",
+   "host": "UT Southwestern Medical Center",
+   "place": "Dallas, TX",
+   "state": "TX",
+   "kind": "research",
+   "who": "Science majors who have finished their first year and are US citizens or hold an F-1 visa.",
+   "pay": "$5,000 stipend for 10 weeks; housing covered if needed",
+   "url": "https://gsbs.utsouthwestern.edu/research-opportunities/surf/"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Travelers Summer Research Fellowship Program",
+   "host": "Weill Cornell Medicine",
+   "place": "New York, NY",
+   "state": "NY",
+   "kind": "research",
+   "who": "Pre-med juniors who are US citizens or permanent residents.",
+   "pay": "$3,000 stipend and dormitory housing; travel helped for students from outside the New York area",
+   "url": "https://teach.weill.cornell.edu/medical-education/premedical-programs/travelers-summer-research-fellowship-program"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Stanford Summer Research Program (SSRP) / Amgen Scholars",
+   "host": "Stanford University",
+   "place": "Stanford, CA",
+   "state": "CA",
+   "kind": "research",
+   "who": "Sophomores, juniors and non-graduating seniors who are US citizens or permanent residents and are aiming for a PhD.",
+   "pay": "$4,800 stipend, plus housing, meals and travel",
+   "url": "https://biosciences.stanford.edu/prospective-students/diversity/ssrp/"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Summer Internship Program (SIP)",
+   "host": "Johns Hopkins University School of Medicine",
+   "place": "Baltimore, MD",
+   "state": "MD",
+   "kind": "research",
+   "who": "US citizens and permanent residents attending college in the US.",
+   "pay": "Stipend that varies by division; housing provided at no cost",
+   "url": "https://www.hopkinsmedicine.org/som/pathway/summer-internship-program"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Summer Undergraduate Research Fellowship (SURF)",
+   "host": "Cincinnati Children’s Hospital",
+   "place": "Cincinnati, OH",
+   "state": "OH",
+   "kind": "research",
+   "who": "Students who will be undergraduates in fall 2027, with a 3.0 GPA, who are US citizens or permanent residents.",
+   "pay": "$13 an hour, full time; students find their own housing",
+   "url": "https://www.cincinnatichildrens.org/education/research/surf/apply"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Chemers Neustein Summer Undergraduate Research Fellowship (SURF)",
+   "host": "The Rockefeller University",
+   "place": "New York, NY",
+   "state": "NY",
+   "kind": "research",
+   "who": "Sophomores and juniors majoring in the life or physical sciences. International students can apply.",
+   "pay": "$6,500 stipend; free housing for students who can’t commute",
+   "url": "https://www.rockefeller.edu/education-and-training/surf/application-information/"
+  },
+  {
+   "deadline": "2027-02-01",
+   "name": "Amgen Scholars Program at Washington University",
+   "host": "Washington University in St. Louis",
+   "place": "St. Louis, MO",
+   "state": "MO",
+   "kind": "research",
+   "who": "Sophomores, juniors and non-graduating seniors at four-year US colleges, with a 3.2 GPA, who are US citizens or permanent residents.",
+   "pay": "$5,000 stipend, a $400 meal card and campus housing",
+   "url": "https://dbbs.wustl.edu/admissions/summer-undergraduate-research-programs/"
+  },
+  {
+   "deadline": "2027-02-03",
+   "name": "Summer Undergraduate Research Fellowship (SURF)",
+   "host": "Mayo Clinic",
+   "place": "Rochester, MN (also Arizona and Florida)",
+   "state": "MN",
+   "kind": "research",
+   "who": "Students at US colleges who will have finished sophomore year, with a 3.0 GPA. International students studying full-time in the US can apply.",
+   "pay": "$7,000 for 10 weeks; housing not included",
+   "url": "https://college.mayo.edu/academics/biomedical-research-training/summer-undergraduate-research-fellowship-surf/"
+  },
+  {
+   "deadline": "2027-02-03",
+   "name": "Summer Honors Undergraduate Research Program (SHURP)",
+   "host": "Harvard Medical School",
+   "place": "Boston, MA",
+   "state": "MA",
+   "kind": "research",
+   "who": "Full-time US college students not graduating before June 2027, with a 3.0 GPA and some lab experience, who are US citizens or permanent residents.",
+   "pay": "Stipend, housing and travel",
+   "url": "https://shurp.hms.harvard.edu/application-faqs"
   }
  ]
 }
