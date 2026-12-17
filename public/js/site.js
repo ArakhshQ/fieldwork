@@ -33,3 +33,47 @@ if (new URLSearchParams(location.search).has('app')) {
   for (const a of document.querySelectorAll('a[href^="/pricing"], a[href^="/subscriptions"], a[href^="/#plans"]')) a.replaceWith(...a.childNodes);
   for (const a of document.querySelectorAll('a[href="/"]')) a.removeAttribute('href');
 }
+
+// "Save to my list" on a program's page: puts the program in the same list the app keeps in this
+// browser, so it's waiting in Saved (and joins the account at the next sign-in). No account needed.
+const SAVED = 'fieldwork-live-saved';
+const savedList = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+};
+const showSaved = (button) => {
+  const a = document.createElement('a');
+  a.className = button.className;
+  a.href = '/#saved';
+  a.textContent = 'Saved. Open my list';
+  button.replaceWith(a);
+};
+for (const button of document.querySelectorAll('button[data-save]')) {
+  let item = null;
+  try {
+    item = JSON.parse(button.dataset.save);
+  } catch {
+    /* not a program we can save */
+  }
+  if (!item || typeof item.id !== 'string') {
+    button.hidden = true;
+    continue;
+  }
+  if (savedList().some((s) => s && s.id === item.id)) {
+    showSaved(button);
+    continue;
+  }
+  button.addEventListener('click', () => {
+    try {
+      const list = savedList().filter((s) => s && s.id !== item.id);
+      localStorage.setItem(SAVED, JSON.stringify([{ ...item, savedAt: new Date().toISOString() }, ...list].slice(0, 200)));
+      showSaved(button);
+    } catch {
+      location.href = '/'; // this browser won't store anything: the app explains and offers sign-in
+    }
+  });
+}

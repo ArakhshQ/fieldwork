@@ -2681,6 +2681,15 @@ html.voice-open { overflow: hidden; }
 .seo-cta > div { flex: 1 1 320px; }
 .seo-body .seo-cta h2 { margin: 0 0 6px; color: var(--on-accent); }
 .seo-body .seo-cta p { margin: 0; color: #c9d2f5; }
+.seo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 24px; max-width: none !important; }
+.seo-facts { margin: 0 0 14px; padding: 4px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.seo-facts > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 18px; padding: 13px 0; border-top: 1px solid var(--line); }
+.seo-facts > div:first-child { border-top: 0; }
+.seo-facts dt { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+.seo-facts dd { margin: 0; line-height: 1.55; }
+.seo-inline a span { margin-left: 4px; color: var(--muted); font-weight: 400; }
+.seo-body details.seo-state:target > summary { color: var(--sapphire); }
+@media (max-width: 560px) { .seo-facts > div { grid-template-columns: 1fr; } .seo-actions .button { flex: 1 1 100%; justify-content: center; } }
 .seo-note { margin-top: 40px; }
 .home-explore { margin-top: 34px; }
 .seo .site-header .button { gap: 0.28em; }
