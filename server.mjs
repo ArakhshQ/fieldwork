@@ -16,6 +16,7 @@ import { createScoutLite } from './lib/scout-lite.mjs';
 import { townState, stateName } from './lib/locations.mjs';
 import { createScoutLimits } from './lib/scout-limits.mjs';
 import { createAdmin } from './lib/admin.mjs';
+import { createVisits } from './lib/visits.mjs';
 import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 import { startStripeSetup, refreshPortal } from './lib/stripe-setup.mjs';
 import { deleteAccount } from './lib/account.mjs';
@@ -208,6 +209,7 @@ export function createApp({
   const speech = createSpeech({ env });
   const seo = createSeo({ catalog, research, clock });
   const admin = createAdmin({ env, fetchImpl, clock, ai });
+  const visits = createVisits({ env, fetchImpl, clock });
   const people = createPeople({ env, fetchImpl, lookup, clock });
 
   async function readBody(req, limit) {
@@ -484,6 +486,7 @@ export function createApp({
     if (url.pathname === '/api/schools/inquiry' && req.method === 'POST') return schoolInquiry(req, res);
     if (url.pathname === '/api/feedback' && req.method === 'POST') return admin.feedback(req, await pro.user(req), send);
 
+    if (url.pathname === '/api/visit' && req.method === 'POST') return visits.handle(req, res, { headers, readBody }); // the private visit count (023)
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });

@@ -21,6 +21,7 @@ import { initBilling, showPlans } from './billing.js';
 import { inApp } from './platform.js';
 import { mountOffer } from './offer.js';
 import { initFeedback } from './feedback.js';
+import { countVisit } from './visit.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', connect: 'Connect', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -81,6 +82,7 @@ async function start() {
   hydrateIcons();
   mountBrandMarks();
   mountOffer();
+  countVisit();
   mountNavMarker();
   mountSpotlight();
   mountTilt();
