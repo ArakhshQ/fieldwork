@@ -62,6 +62,8 @@ test('a program page says what the record says, labels what it doesn’t know, a
   for (const part of ['Austin, TX', 'Led by Ada Person', 'Not in the award record', 'April 2025 to March 2028', 'Each summer ten undergraduates', 'From the National Science Foundation record', 'The grant record doesn’t give its web address', 'https://etap.nsf.gov/', 'More programs at Example University', 'Robots in the Wild', 'href="/pricing"'])
     assert.ok(html.includes(part), part);
   assert.ok(!html.includes('ada@example.edu'), 'the lead’s email is not printed on a public page');
+  const twice = reu({ title: 'Astrophysics REU at Example University' });
+  assert.match(await seoFor({ programs: [twice] }).render(programPath(twice), 'https://internium.app'), /<title>Astrophysics REU at Example University \| Internium<\/title>/);
   assert.match(html, /name="robots" content="index, follow/);
   const saved = JSON.parse(html.match(/data-save="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'"));
   assert.equal(saved.id, r.id);
