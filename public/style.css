@@ -3499,3 +3499,34 @@ body[data-tier='diamond'] .example-top .example-in { background: rgba(190, 235, 
 .price .was { color: var(--muted); font: 520 1.25rem/1 var(--sans); text-decoration: line-through; }
 .plan-pro .price .was { color: rgba(27, 21, 5, 0.62); }
 @media (max-width: 600px) { .offer-bar { padding: 6px 12px; font-size: 0.8rem; gap: 2px 8px; } .offer-bar span { font-size: 0.76rem; padding: 2px 9px; } }
+
+/* ---- Phone fixes (17 Dec 2026) ----
+   - Big two-line headings had less line height than their letters, so the lines touched on phones.
+   - Safari (before 18) ignores an unprefixed backdrop-filter, so the bar at the top was see-through
+     and the page's text showed under the name when scrolling. */
+.welcome h1, .welcome h1.plain, .faq-title { line-height: 1.12; }
+h1, .seo-page h1, .sch-hero h1 { line-height: 1.12; }
+@media (max-width: 1024px) {
+  .topbar { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background: rgba(22, 24, 29, 0.96); }
+}
+
+/* ---- A program page's reason to use Internium: a gold panel after the facts ---- */
+.seo-gold {
+  margin: 26px 0 8px; padding: 26px 28px 24px; border-radius: var(--r-xl);
+  background: var(--gold-plate); color: var(--on-gold);
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 240, 190, 0.45), 0 26px 60px -34px rgba(201, 161, 60, 0.75);
+}
+.seo-body .seo-gold h2 { margin: 2px 0 14px; color: #1c1503; font-size: clamp(1.45rem, 3.6vw, 1.8rem); line-height: 1.15; letter-spacing: -0.02em; }
+.seo-gold-kicker { margin: 0 !important; color: #3a2b07 !important; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.seo-gold ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.seo-gold li { position: relative; padding-left: 28px; color: #2e2206; line-height: 1.6; }
+.seo-gold li::before { content: ''; position: absolute; left: 2px; top: 0.5em; width: 10px; height: 10px; border-radius: 2px; background: #1c1503; transform: rotate(45deg); }
+.seo-gold li strong { color: #1c1503; }
+.seo-gold-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0 !important; max-width: none !important; }
+.seo-gold-actions .button { background: #17140c; color: #f0dc9c; box-shadow: none; }
+.seo-gold-actions .button.ghost { background: rgba(28, 21, 3, 0.1); color: #1c1503; box-shadow: inset 0 0 0 1.5px rgba(28, 21, 3, 0.4); }
+.from-app .seo-gold-pro { display: none; }
+@media (max-width: 560px) {
+  .seo-gold { padding: 22px 18px 20px; margin-left: calc(-1 * min(var(--pad), 8px)); margin-right: calc(-1 * min(var(--pad), 8px)); }
+  .seo-gold-actions .button { flex: 1 1 100%; justify-content: center; }
+}

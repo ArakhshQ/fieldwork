@@ -71,6 +71,12 @@ test('a program page says what the record says, labels what it doesn’t know, a
   assert.match(saved.url, /^https:\/\/www\.nsf\.gov\//);
   assert.equal(saved.kind, 'Summer research program');
   assert.ok(!('email' in saved));
+  // "Let Internium handle it" is a gold panel straight after the facts, above the long sections, with its own Save.
+  const gold = html.indexOf('class="seo-gold"');
+  assert.ok(gold > html.indexOf('class="seo-facts"') && gold < html.indexOf('<h2>What students work on') && gold < html.indexOf('<h2>How to apply'), 'gold panel sits after the facts');
+  assert.ok(html.includes('Let Internium handle it'));
+  assert.equal(html.match(/data-save="/g).length, 2);
+  assert.equal((html.match(/Apply with less busywork/g) || []).length, 1);
   assert.ok((await paths(seo)).includes(programPath(r)));
   assert.equal(await seo.render('/programs/nothing-here-1', 'https://internium.app'), null);
 });

@@ -71,7 +71,8 @@ for (const button of document.querySelectorAll('button[data-save]')) {
     try {
       const list = savedList().filter((s) => s && s.id !== item.id);
       localStorage.setItem(SAVED, JSON.stringify([{ ...item, savedAt: new Date().toISOString() }, ...list].slice(0, 200)));
-      showSaved(button);
+      // The page has two Save buttons (top and the gold panel): both now say it's saved.
+      for (const other of document.querySelectorAll('button[data-save]')) if (other.dataset.save === button.dataset.save) showSaved(other);
     } catch {
       location.href = '/'; // this browser won't store anything: the app explains and offers sign-in
     }
