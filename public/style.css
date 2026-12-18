@@ -3551,3 +3551,17 @@ h1, .seo-page h1, .sch-hero h1 { line-height: 1.12; }
 /* The words under the map always sit above it, never behind it. */
 .welcome .home-scout { position: relative; z-index: 3; }
 .welcome-art { z-index: 1; }
+
+/* ---- The gold map on phones: fixed sizes, nothing stacked in a grid (18 Dec 2026) ----
+   Safari on iPhone gets aspect-ratio wrong for a canvas inside a grid (WebKit bugs 227283, 258189):
+   the map could spill out of its box and cover "Tap the microphone". Here every piece has a fixed
+   width and height and sits by plain positioning, so there is nothing for Safari to work out. */
+.welcome-art { --plate: min(210px, calc(100vw - 40px)); }
+@media (min-width: 600px) { .welcome-art { --plate: 250px; } }
+.welcome-art .scan { display: block; position: relative; width: var(--plate); height: var(--plate); flex: none; }
+.welcome-art .scan::before { position: absolute; inset: -3px; margin: 0; }
+.welcome-art .scan::after { position: absolute; inset: 0; }
+.welcome-art .scan-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; aspect-ratio: auto; }
+.welcome-art .scan .scout-mic { position: absolute; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; aspect-ratio: auto; place-self: auto; }
+.welcome-art .scan .scout-mic:hover, .welcome-art .scan .scout-mic:active { transform: none; }
+.welcome-art { height: auto; min-height: var(--plate); flex: none; }

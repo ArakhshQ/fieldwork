@@ -287,12 +287,38 @@ function buildHomeConnect() {
   });
 }
 
+// Once per visit on a phone: tell the server log where the gold map and the words under it really are,
+// so a layout that only goes wrong on someone's iPhone can be seen (numbers only).
+let mapChecked = false;
+function checkMapLayout() {
+  if (mapChecked || innerWidth > 1024) return;
+  mapChecked = true;
+  setTimeout(() => {
+    try {
+      const r = (s) => {
+        const e = document.querySelector(s);
+        if (!e) return null;
+        const b = e.getBoundingClientRect();
+        return [b.left, b.top + scrollY, b.width, b.height];
+      };
+      const rects = { art: r('#home-scan'), scan: r('#home-scan .scan'), canvas: r('#home-scan .scan-canvas'), mic: r('#home-scan .scout-mic'), cta: r('.scout-voice-cta'), say: r('.scout-voice-say'), alt: r('.scout-voice-alt') };
+      const c = rects.canvas;
+      const overlap = !!c && ['cta', 'say', 'alt'].some((k) => rects[k] && rects[k][2] > 0 && rects[k][1] < c[1] + c[3] - 2 && rects[k][1] + rects[k][3] > c[1] + 2);
+      const body = { vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, zoom: window.visualViewport?.scale || 1, scrollY, overlap, rects };
+      fetch('/api/layout/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+    } catch {
+      /* a check only */
+    }
+  }, 3000);
+}
+
 export function renderHome() {
   buildHomeScout();
   buildHomeConnect();
   mountScanner($('home-scan'));
   const plate = $('home-scan')?.querySelector('.scan');
   if (plate && homeMic && homeMic.parentNode !== plate) plate.append(homeMic);
+  checkMapLayout();
   paintNudges($('home-nudges'));
   paintSchoolInvite($('school-invite'));
   renderHomeRoadmap();

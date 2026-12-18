@@ -113,3 +113,24 @@ test('phones get no see-through blur, and the words under the gold map sit above
   assert.match(css, /@media \(max-width: 1024px\), \(hover: none\) \{\s*\*, \*::before, \*::after \{ -webkit-backdrop-filter: none !important; backdrop-filter: none !important; \}/, 'Safari misplaces blurred layers when zoomed');
   assert.match(css, /\.welcome \.home-scout \{ position: relative; z-index: 3; \}/);
 });
+
+test('the home map has fixed sizes on phones, and a phone reports where it really is', async (t) => {
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.welcome-art \.scan \{ display: block; position: relative; width: var\(--plate\); height: var\(--plate\);/, 'no aspect-ratio for Safari to get wrong');
+  assert.match(css, /\.welcome-art \.scan-canvas \{ position: absolute; inset: 0;/);
+  const js = readFileSync(new URL('../public/js/home.js', import.meta.url), 'utf8');
+  assert.match(js, /\/api\/layout\/report/);
+  const { report } = await server(t);
+  const logs = [];
+  const log = console.log;
+  console.log = (m) => logs.push(String(m));
+  try {
+    const res = await fetch(new URL('/api/layout/report', (await report({})).url).href, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vw: 300, zoom: 1.25, overlap: true, rects: { canvas: [45, 485, 210, 210], cta: [10, 600, 100, 19] }, email: 'x@y.z' }) });
+    assert.equal(res.status, 200);
+  } finally {
+    console.log = log;
+  }
+  const line = logs.find((l) => l.startsWith('Layout check'));
+  assert.match(line, /vw=300 .*zoom=1\.25 .*overlap=YES .*canvas=45,485,210,210/);
+  assert.doesNotMatch(line, /x@y/);
+});
