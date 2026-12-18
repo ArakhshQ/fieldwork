@@ -47,6 +47,7 @@ export const KEPT = [
   'fieldwork-pilot-offer', // when the pilot pop-up was last turned down
   'fieldwork-notice', // "Signed out.", shown once after the page reloads
   'fieldwork-not-counted', // set on /admin, so the owner's own browsing isn't counted as a visit
+  'fieldwork-voice-engine', // 'server' when this browser's own speech recognition didn't work
 ];
 
 const each = (store, fn) => {

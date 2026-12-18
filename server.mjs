@@ -23,6 +23,7 @@ import { deleteAccount } from './lib/account.mjs';
 import { sendMail, accountDeletedEmail } from './lib/mailer.mjs';
 import { createVoice } from './lib/voice.mjs';
 import { createSpeech } from './lib/speech.mjs';
+import { createTranscriber } from './lib/transcribe.mjs';
 import { createSeo } from './lib/seo.mjs';
 import { withPhrase } from './lib/phrase.mjs';
 
@@ -208,6 +209,7 @@ export function createApp({
   const scoutLite = createScoutLite({ limits, clock });
   const voice = createVoice({ env });
   const speech = createSpeech({ env });
+  const transcriber = createTranscriber({ env });
   const seo = createSeo({ catalog, research, clock });
   const admin = createAdmin({ env, fetchImpl, clock, ai });
   const visits = createVisits({ env, fetchImpl, clock });
@@ -490,6 +492,8 @@ export function createApp({
     if (url.pathname === '/api/visit' && req.method === 'POST') return visits.handle(req, res, { headers, readBody }); // the private visit count (023)
     if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/contract/')) return admin.handle(req, res, url, headers);
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
+    if (url.pathname === '/api/voice/transcribe' && req.method === 'POST') return transcriber.handle(req, res, { send, pro, fetchImpl, clock });
+    if (url.pathname === '/api/voice/report' && req.method === 'POST') return transcriber.report(req, res, { send, readBody });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
     if (url.pathname === '/api/person' || url.pathname === '/api/photo/image') return people.handle(req, res, url, { send, headers });
     // "Boston" → Boston, MA; "Texas" → the state. So search boxes can ask for a town or a state in one field.
@@ -541,6 +545,7 @@ export function createApp({
         scoutLite: ai.enabled && !!env.TAVILY_API_KEY,
         voice: ai.enabled,
         naturalVoice: ai.enabled && speech.enabled,
+        voiceTranscribe: ai.enabled && transcriber.enabled,
         gmail: gmailClientId(env) ? { clientId: gmailClientId(env), replies: env.GMAIL_REPLY_CHECK === 'on' } : null,
       });
 
