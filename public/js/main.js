@@ -152,7 +152,7 @@ async function start() {
   const wasSignedIn = /access_token=/.test(location.hash);
   proReady = !!config.pro?.ai;
   initGmail(config.gmail);
-  setVoiceConfig({ voice: !!config.voice, naturalVoice: !!config.naturalVoice });
+  setVoiceConfig({ voice: !!config.voice, naturalVoice: !!config.naturalVoice, voiceTranscribe: !!config.voiceTranscribe });
   initBilling(config.pro?.checkout);
   window.dispatchEvent(new Event('fieldwork:config'));
   await initPro(config.pro);

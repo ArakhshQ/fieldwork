@@ -3,8 +3,11 @@
 //    for, listens, and turns what they said into a search.
 //  - Talk with the coach (Pro) is a hands-free conversation: listen, answer out loud, listen again.
 //
-// Speech-to-text is the browser's own (Web Speech API): in Chrome and Edge the browser's maker
-// turns the speech into text, and Internium receives only the text. Internium's own lines are
+// Speech-to-text is the browser's own (Web Speech API) where it works: in Chrome, Edge and Safari
+// the browser's maker turns the speech into text, and Internium receives only the text. Where it
+// doesn't (Firefox has none; Brave, Opera and others report "network"; some networks block it), the
+// page records the sentence and the server turns it into text (lib/transcribe.mjs), and the browser
+// remembers to do that from then on. Internium's own lines are
 // spoken in a natural voice (ElevenLabs, through /api/voice/speak) when that's switched on, and
 // in the browser's built-in voice otherwise. Free accounts get one voice search and the faster
 // voice; Pro has unlimited voice search, the better voice and the spoken coach.
@@ -16,14 +19,43 @@ import { inApp } from './platform.js';
 import { pickVoice } from './browser-voice.js';
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
-let config = { voice: false, naturalVoice: false };
+let config = { voice: false, naturalVoice: false, voiceTranscribe: false };
 export const setVoiceConfig = (c) => {
   config = { ...config, ...c };
   window.dispatchEvent(new Event('fieldwork:voice-config'));
 };
 
-/** Voice needs the browser's speech recognition (Chrome, Edge, Safari) and the AI switched on. */
-export const voiceAvailable = () => !!Recognition() && !!config.voice && !inApp();
+// The browser's speech recognition failed here before, so go straight to recording (kept on this device).
+const ENGINE_KEY = 'fieldwork-voice-engine';
+const canRecord = () => !!(config.voiceTranscribe && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+const remembered = () => {
+  try {
+    return localStorage.getItem(ENGINE_KEY) === 'server';
+  } catch {
+    return false;
+  }
+};
+/** 'browser' (the browser turns speech into text), 'server' (we record and the server does), or '' (neither). */
+export const voiceEngine = () => (Recognition() && !(remembered() && canRecord()) ? 'browser' : canRecord() ? 'server' : '');
+const useServer = () => {
+  try {
+    localStorage.setItem(ENGINE_KEY, 'server');
+  } catch {
+    /* storage blocked: it switches again next time */
+  }
+};
+
+/** Voice needs a way to hear (the browser's speech recognition, or recording) and the AI switched on. */
+export const voiceAvailable = () => !!voiceEngine() && !!config.voice && !inApp();
+
+/** Tells the server log that voice failed, and why (no words, nothing about the person). */
+export function reportVoice(code, engine, step = '') {
+  try {
+    fetch('/api/voice/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, engine, step }), keepalive: true }).catch(() => {});
+  } catch {
+    /* never mind */
+  }
+}
 
 /** The student's first name, when we know it ('' otherwise). */
 export function firstName() {
@@ -289,11 +321,142 @@ function listen(onPartial, onSound, { pause = PAUSE_MS, unfinished = UNFINISHED_
   });
 }
 
+// When the browser's own recognition can't work, record instead. These failures mean "this browser or
+// network can't do it", not "the student did something wrong".
+const SWITCH = new Set(['network', 'service-not-allowed', 'language-not-supported', 'bad-grammar', 'phrases-not-supported']);
+
+/** Record one sentence and have the server write it down. Resolves with the text ('' if nothing was said). */
+export function record(onPartial, onSound, { pause = PAUSE_MS, longest = 45000, onUpload = () => {} } = {}) {
+  return new Promise((resolve, reject) => {
+    let stream = null;
+    let rec = null;
+    let audioCtx = null;
+    let timer = null;
+    let ending = false;
+    let cancelled = false;
+    let heard = false;
+    let loud = false;
+    let lastLoud = 0;
+    let floor = 0.008;
+    const chunks = [];
+    const started = Date.now();
+    const cleanup = () => {
+      clearInterval(timer);
+      try {
+        stream?.getTracks().forEach((t) => t.stop());
+      } catch {
+        /* already stopped */
+      }
+      try {
+        audioCtx?.close();
+      } catch {
+        /* already closed */
+      }
+    };
+    async function finish() {
+      cleanup();
+      onSound(false);
+      if (cancelled || !heard || !chunks.length) return resolve('');
+      const type = (rec?.mimeType || chunks[0]?.type || 'audio/webm').split(';')[0];
+      const blob = new Blob(chunks, { type });
+      onUpload();
+      try {
+        const headers = { ...(await proHeaders()), 'Content-Type': type };
+        const res = await fetch('/api/voice/transcribe', { method: 'POST', headers, body: blob, signal: AbortSignal.timeout(40000) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return reject(Object.assign(new Error(data.error || 'We couldn’t hear that clearly. Try again, or type your search.'), { code: data.code || 'transcribe_failed', server: true }));
+        const text = String(data.text || '').trim();
+        if (text) onPartial(text);
+        resolve(text);
+      } catch {
+        reject(Object.assign(new Error('transcribe_network'), { code: 'transcribe_network' }));
+      }
+    }
+    const end = () => {
+      if (ending) return;
+      ending = true;
+      clearInterval(timer);
+      try {
+        if (rec && rec.state !== 'inactive') rec.stop(); // onstop → finish
+        else if (rec || !stream) finish();
+      } catch {
+        finish();
+      }
+    };
+    listen.stop = end;
+    listen.abort = () => {
+      cancelled = true;
+      end();
+    };
+    navigator.mediaDevices
+      .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      .then((s) => {
+        stream = s;
+        if (ending) return finish();
+        const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find((t) => window.MediaRecorder.isTypeSupported?.(t)) || '';
+        rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
+        rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+        rec.onstop = finish;
+        rec.start(250);
+        // The level tells us when they start and stop talking.
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        let analyser = null;
+        let buf = null;
+        try {
+          audioCtx = new Ctx();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          audioCtx.createMediaStreamSource(stream).connect(analyser);
+          buf = new Float32Array(analyser.fftSize);
+        } catch {
+          analyser = null;
+        }
+        timer = setInterval(() => {
+          const now = Date.now();
+          let speaking;
+          if (analyser) {
+            analyser.getFloatTimeDomainData(buf);
+            let sum = 0;
+            for (const v of buf) sum += v * v;
+            const level = Math.sqrt(sum / buf.length);
+            // The room's own noise, learned in the first half second, but never so high that someone
+            // already talking (as they are after a switch from the browser's recognition) counts as noise.
+            if (now - started < 500) floor = Math.min(0.012, Math.max(floor, level));
+            speaking = level > Math.max(0.02, floor * 2.6);
+          } else speaking = now - started > 400; // no level meter: record until "Done talking" or the limit
+          if (speaking) {
+            heard = true;
+            lastLoud = now;
+            if (!loud) {
+              loud = true;
+              onSound(true);
+              onPartial('…');
+            }
+          } else if (loud && now - lastLoud > 250) {
+            loud = false;
+            onSound(false);
+          }
+          if (analyser && heard && now - lastLoud > pause) end();
+          else if (!heard && now - started > START_MS) end();
+          else if (now - started > longest) end();
+        }, 80);
+      })
+      .catch((e) => {
+        cleanup();
+        const name = e?.name || '';
+        const code = name === 'NotAllowedError' || name === 'SecurityError' ? 'not-allowed' : name === 'NotReadableError' ? 'mic-busy' : 'audio-capture';
+        reject(Object.assign(new Error(code), { code }));
+      });
+  });
+}
+
 const MIC_ERRORS = {
-  'not-allowed': 'Microphone access is blocked. Allow it in your browser’s address bar, or type instead.',
+  'not-allowed': 'Microphone access is blocked. Allow it in your browser’s address bar. If you already did, your computer may be blocking this browser: on Windows, Settings → Privacy & security → Microphone; on a Mac, System Settings → Privacy & Security → Microphone. Or type instead.',
+  'mic-busy': 'Another app is using your microphone. Close it (a call or a recorder), then try again, or type instead.',
   'service-not-allowed': 'Your browser doesn’t allow voice input here. Type instead.',
   'audio-capture': 'No microphone was found. Plug one in, or type instead.',
   network: 'Voice input needs an internet connection. Check it and try again.',
+  transcribe_network: 'We couldn’t reach Internium. Check your connection and try again.',
   'language-not-supported': 'Your browser couldn’t start voice input in English. Type your search instead.',
 };
 /** What to show when listening failed; an unknown reason is named, so it can be reported. */
@@ -374,17 +537,43 @@ function voiceView({ label, ask, hint = '', foot = '', className = '', panel = n
       return b;
     },
     /** Listen once with the orb reacting to the voice. */
-    hear() {
-      return listen(
-        (t) => {
-          heard.textContent = t ? `“${t}”` : '';
-          words.scrollTop = words.scrollHeight; // after a long answer, keep their words in sight
-          orb.classList.remove('blip');
-          void orb.offsetWidth; // restart the pulse for each new word
-          orb.classList.add('blip');
-        },
-        (on) => orb.classList.toggle('hearing', on),
-      );
+    async hear() {
+      const onPartial = (t) => {
+        heard.textContent = t === '…' ? '…' : t ? `“${t}”` : '';
+        words.scrollTop = words.scrollHeight; // after a long answer, keep their words in sight
+        orb.classList.remove('blip');
+        void orb.offsetWidth; // restart the pulse for each new word
+        orb.classList.add('blip');
+      };
+      const onSound = (on) => orb.classList.toggle('hearing', on);
+      const viaServer = () => record(onPartial, onSound, { onUpload: () => view.setState('thinking', 'Writing down what you said…') });
+      if (voiceEngine() === 'server') {
+        try {
+          return await viaServer();
+        } catch (e) {
+          reportVoice(e.code || 'unknown', 'server');
+          throw e;
+        }
+      }
+      try {
+        return await listen(onPartial, onSound);
+      } catch (e) {
+        const code = e.code || 'unknown';
+        // The browser can't turn speech into text here: record instead, now and from now on.
+        if ((SWITCH.has(code) || !MIC_ERRORS[code]) && canRecord() && !view.closed) {
+          reportVoice(code, 'browser', 'switched');
+          useServer();
+          view.setState('listening', 'Listening…');
+          try {
+            return await viaServer();
+          } catch (e2) {
+            reportVoice(e2.code || 'unknown', 'server');
+            throw e2;
+          }
+        }
+        reportVoice(code, 'browser');
+        throw e;
+      }
     },
     close({ keepVoice = false } = {}) {
       if (view.closed) return;
@@ -511,7 +700,7 @@ export function openVoice({ mode, onResult }) {
     try {
       said = await v.hear();
     } catch (err) {
-      return fail(micError(err.code, 'Try again, or type your search.'));
+      return fail(err.server ? err.message : micError(err.code, 'Try again, or type your search.'));
     }
     if (v.closed) return;
     // Nothing heard: ask again out loud, twice, before stopping with buttons.
@@ -645,7 +834,7 @@ export function openTalk({ returning = false, reply, greeting: line = '', foot =
     try {
       said = await v.hear();
     } catch (err) {
-      return pause(micError(err.code, 'Tap to talk again.'));
+      return pause(err.server ? err.message : micError(err.code, 'Tap to talk again.'));
     }
     if (v.closed) return;
     if (!said) {

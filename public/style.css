@@ -1041,7 +1041,9 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 .google-slot { display: grid; justify-items: center; min-height: 44px; margin-top: 14px; }
 .google-slot .google-button { margin-top: 0; }
 /* Until Google's styles arrive its logo is huge, so hold the space the button will take. */
-.google-slot:not(:has(.google-button)) { height: 44px; overflow: hidden; align-items: center; }
+.google-slot:not(:has(.google-button)) { height: 44px; overflow: hidden; align-items: center; border-radius: 999px; }
+/* Google draws its button in a white box; round the box so no square corners show on the dark dialog. */
+.google-slot iframe { border-radius: 999px; }
 .google-slot:not(:has(.google-button)) svg { width: 18px; height: 18px; }
 .google-button {
   width: 100%;
@@ -3506,9 +3508,14 @@ body[data-tier='diamond'] .example-top .example-in { background: rgba(190, 235, 
      and the page's text showed under the name when scrolling. */
 .welcome h1, .welcome h1.plain, .faq-title { line-height: 1.12; }
 h1, .seo-page h1, .sch-hero h1 { line-height: 1.12; }
+/* Safari (seen in WebKit as an iPhone X, 18 Dec): a layer with a backdrop blur, like the home voice
+   section, is painted over the sticky top bar, and the bar's own blur let the page show through. So on
+   phones and tablets the bar is solid with no blur, and the voice section has no blur (it has no
+   background to blur anyway). */
 @media (max-width: 1024px) {
-  .topbar { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background: rgba(22, 24, 29, 0.96); }
+  .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: #16181d; }
 }
+.welcome .home-scout { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ---- A program page's reason to use Internium: a gold panel after the facts ---- */
 .seo-gold {
