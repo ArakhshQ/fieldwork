@@ -107,3 +107,9 @@ test('the page switches to recording when the browser can’t hear, and remember
   const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
   assert.match(css, /\.welcome \.home-scout[^{]*\{[^}]*backdrop-filter: none/, 'no blur layer that Safari paints over the header');
 });
+
+test('phones get no see-through blur, and the words under the gold map sit above it', () => {
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(max-width: 1024px\), \(hover: none\) \{\s*\*, \*::before, \*::after \{ -webkit-backdrop-filter: none !important; backdrop-filter: none !important; \}/, 'Safari misplaces blurred layers when zoomed');
+  assert.match(css, /\.welcome \.home-scout \{ position: relative; z-index: 3; \}/);
+});

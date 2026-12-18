@@ -3537,3 +3537,17 @@ h1, .seo-page h1, .sch-hero h1 { line-height: 1.12; }
   .seo-gold { padding: 22px 18px 20px; margin-left: calc(-1 * min(var(--pad), 8px)); margin-right: calc(-1 * min(var(--pad), 8px)); }
   .seo-gold-actions .button { flex: 1 1 100%; justify-content: center; }
 }
+
+/* ---- Phones and tablets: no see-through blur anywhere (18 Dec 2026) ----
+   Safari on iPhone draws a blurred (backdrop-filter) layer as a separate picture and, while the page
+   is zoomed or scrolled, can paint it in the wrong place: the gold map ended up on top of "Tap the
+   microphone" and the example line. The colours behind these panels are flat and dark, so the blur
+   added almost nothing on a phone; without it there is nothing to misplace. */
+@media (max-width: 1024px), (hover: none) {
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  /* The map was gold glass; on its own it is now solid enough to read as gold. */
+  .welcome-art .scan-canvas { background: radial-gradient(circle at 32% 24%, #f3dc93 0%, #d2a945 42%, #8f6716 100%); }
+}
+/* The words under the map always sit above it, never behind it. */
+.welcome .home-scout { position: relative; z-index: 3; }
+.welcome-art { z-index: 1; }
