@@ -494,6 +494,7 @@ export function createApp({
     if (url.pathname === '/api/voice/speak' && req.method === 'POST') return speech.handle(req, res, { send, pro, fetchImpl, clock, readBody, headers });
     if (url.pathname === '/api/voice/transcribe' && req.method === 'POST') return transcriber.handle(req, res, { send, pro, fetchImpl, clock });
     if (url.pathname === '/api/voice/report' && req.method === 'POST') return transcriber.report(req, res, { send, readBody });
+    if (url.pathname === '/api/layout/report' && req.method === 'POST') return transcriber.layout(req, res, { send, readBody });
     if (url.pathname === '/api/voice/parse' && req.method === 'POST') return voice.handle(req, res, { send, ai, pro, fetchImpl, clock, readBody });
     if (url.pathname === '/api/person' || url.pathname === '/api/photo/image') return people.handle(req, res, url, { send, headers });
     // "Boston" → Boston, MA; "Texas" → the state. So search boxes can ask for a town or a state in one field.
