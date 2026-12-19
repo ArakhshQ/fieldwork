@@ -17,7 +17,7 @@ import { townState, stateName } from './lib/locations.mjs';
 import { createScoutLimits } from './lib/scout-limits.mjs';
 import { createAdmin } from './lib/admin.mjs';
 import { createVisits } from './lib/visits.mjs';
-import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
+import { stripeConfig, publicBilling, billingReady, verifyStripeSignature, handleEvent, startCheckout, openPortal, billingDetails, setCancel, subscriptionsFor, isActive, siteOrigin } from './lib/stripe.mjs';
 import { startStripeSetup, refreshPortal } from './lib/stripe-setup.mjs';
 import { deleteAccount } from './lib/account.mjs';
 import { sendMail, accountDeletedEmail } from './lib/mailer.mjs';
@@ -454,8 +454,34 @@ export function createApp({
           }
           return send(200, await startCheckout({ cfg: stripe, env, user, plan, origin, fetchImpl, now: clock() }));
         }
-        if (req.method === 'POST' && url.pathname === '/api/billing/portal')
-          return send(200, await openPortal({ cfg: stripe, env, user, origin, fetchImpl }));
+        // The Billing page (#plans/billing): plan, renewal, credits left, every payment and refund.
+        if (req.method === 'GET' && url.pathname === '/api/billing/details') {
+          const [details, who] = await Promise.all([billingDetails({ cfg: stripe, env, user, fetchImpl, now: clock() }), pro.identify(req)]);
+          const left = who && who.kind !== 'free' ? await pro.remaining(who) : null;
+          return send(200, {
+            ...details,
+            credits: left ? { left: left.credits, cap: left.cap, kind: who.kind } : null,
+          });
+        }
+        if (req.method === 'POST' && (url.pathname === '/api/billing/cancel' || url.pathname === '/api/billing/resume')) {
+          let reason = '';
+          try {
+            reason = String(JSON.parse((await readBody(req, 1024)) || '{}').reason || '');
+          } catch {
+            return send(400, { error: 'Invalid JSON.' });
+          }
+          const cancel = url.pathname === '/api/billing/cancel';
+          return send(200, await setCancel({ cfg: stripe, env, user, cancel, reason, fetchImpl, now: clock() }));
+        }
+        if (req.method === 'POST' && url.pathname === '/api/billing/portal') {
+          let flow = 'card';
+          try {
+            flow = String(JSON.parse((await readBody(req, 1024)) || '{}').flow || 'card');
+          } catch {
+            return send(400, { error: 'Invalid JSON.' });
+          }
+          return send(200, await openPortal({ cfg: stripe, env, user, origin, flow, fetchImpl, now: clock() }));
+        }
         return send(404, { error: 'Not found.' });
       } catch (e) {
         if (e.status && e.status < 500) return send(e.status, { error: e.message, ...(e.code ? { code: e.code } : {}) });
