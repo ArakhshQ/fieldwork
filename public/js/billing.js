@@ -2,11 +2,13 @@
 // the server makes a session and we send the browser there. Nothing about cards touches us.
 //   #plans/monthly, #plans/season  start checkout (after sign-in if needed)
 //   #plans/thanks                  back from Stripe: wait for Pro to switch on
+//   #plans/billing                 the Billing page (billing-page.js): plan, renewal, credits, payments, cancelling
 import { $, el, toast, celebrate, shortDate } from './ui.js';
 import { accessToken, getState } from './store.js';
 import { refreshStatus, isPro, proStatus, tier } from './pro.js';
 import { signInDialog } from './profile.js';
 import { mountCreditCalc } from './credit-calc.js';
+import { showBilling } from './billing-page.js';
 
 const PENDING = 'fieldwork-pending-checkout';
 let config = null;
@@ -17,7 +19,7 @@ export function initBilling(checkout) {
   config = checkout || null;
   for (const b of document.querySelectorAll('#cycle-toggle button')) b.addEventListener('click', () => setCycle(b.dataset.cycle));
   $('pro-cta')?.addEventListener('click', () => startCheckout(cycle));
-  // Someone who already pays for Pro moves up in Stripe's billing page; everyone else checks out.
+  // Someone who already pays for Pro moves up from the Billing page; everyone else checks out.
   $('diamond-cta')?.addEventListener('click', () => (status() === 'pro' && info?.canManage ? openBilling() : startCheckout('diamond')));
   $('manage-billing')?.addEventListener('click', openBilling);
   // Back from Google or an email link with a checkout waiting: carry on.
@@ -43,7 +45,7 @@ async function authHeaders() {
 /** Start Stripe Checkout for a plan, signing in first if needed. */
 export async function startCheckout(plan) {
   if (!config) return toast('Pro checkout opens soon. Everything else is free to use now.');
-  if (status() === 'pro') return toast(plan === 'diamond' ? 'To move up to Diamond, use Manage billing.' : 'You already have Pro.');
+  if (status() === 'pro') return plan === 'diamond' ? openBilling() : toast('You already have Pro.');
   const headers = await authHeaders();
   if (!headers) {
     try {
@@ -84,22 +86,9 @@ export async function startCheckout(plan) {
   }
 }
 
-/** Open Stripe's Customer Portal: plan, card, invoices, cancelling. */
-export async function openBilling() {
-  const headers = await authHeaders();
-  if (!headers) return signInDialog({ title: 'Sign in to manage billing' });
-  const btn = $('manage-billing');
-  btn.disabled = true;
-  try {
-    const res = await fetch('/api/billing/portal', { method: 'POST', headers, body: '{}' });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.url) return location.assign(data.url);
-    toast(data.error || 'Billing didn’t open. Try again in a minute.');
-  } catch {
-    toast('Couldn’t reach Internium. Check your connection and try again.');
-  } finally {
-    btn.disabled = false;
-  }
+/** Internium's own Billing page: plan, renewal, credits, payments, and the only Cancel button. */
+export function openBilling() {
+  location.hash = '#plans/billing';
 }
 
 function resumePending() {
@@ -174,6 +163,8 @@ export async function paint() {
 
 /** Called by the router for #plans and #plans/<sub>. */
 export function showPlans(sub) {
+  showBilling(sub === 'billing');
+  if (sub === 'billing') return;
   paint();
   if (sub === 'monthly' || sub === 'season' || sub === 'diamond') {
     if (sub !== 'diamond') setCycle(sub);
