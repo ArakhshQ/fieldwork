@@ -10,7 +10,7 @@
   "scripts": {
     "build": "node scripts/build-web.mjs",
     "sync": "node scripts/build-web.mjs && cap sync",
-    "assets": "capacitor-assets generate --android --iconBackgroundColor '#0f1730' --splashBackgroundColor '#f4f3fa' --splashBackgroundColorDark '#0f1730'",
+    "assets": "capacitor-assets generate --android --iconBackgroundColor '#b9bec7' --splashBackgroundColor '#f4f5f7' --splashBackgroundColorDark '#16181d'",
     "test": "node --test"
   },
   "dependencies": {
