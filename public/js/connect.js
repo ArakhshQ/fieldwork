@@ -503,12 +503,18 @@ export function buildConnect({ chipSlot } = {}) {
   const go = btn('Find people', 'sparkle', 'button foil');
   go.type = 'submit';
   const row = el('div', null, 'connect-search');
-  row.append(ask);
+  // The box, with the mic sitting inside its right end so the two read as one control at every width.
+  const field = el('div', null, 'connect-field');
+  field.append(ask);
+  row.append(field);
   // Say it instead of typing it: the browser turns speech into the words in the box. Nothing is sent until Find people.
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (Speech) {
-    const mic = btn('', 'mic', 'connect-mic');
+    const mic = el('button', null, 'connect-mic');
+    mic.type = 'button';
+    mic.append(icon('mic'));
     mic.setAttribute('aria-label', 'Say who you want to meet');
+    mic.title = 'Say it instead of typing';
     let rec = null;
     mic.addEventListener('click', () => {
       if (rec) return rec.stop();
@@ -525,7 +531,8 @@ export function buildConnect({ chipSlot } = {}) {
       mic.classList.add('on');
       rec.start();
     });
-    row.append(mic);
+    field.classList.add('has-mic');
+    field.append(mic);
   }
   row.append(go);
   const foot = el('div', null, 'connect-hero-foot');
