@@ -79,3 +79,64 @@ for (const button of document.querySelectorAll('button[data-save]')) {
     }
   });
 }
+
+// A program page's free email (lib/seo.mjs draftBox): the visitor types four things and the
+// email to the person who runs the program writes itself. All in this page: nothing typed is sent
+// anywhere. The visit count only hears that the draft was started, copied or opened in mail.
+for (const box of document.querySelectorAll('[data-draft]')) {
+  let t = null;
+  try {
+    t = JSON.parse(box.dataset.draft);
+  } catch {
+    continue;
+  }
+  const form = box.querySelector('form');
+  const subject = box.querySelector('[data-subject]');
+  const body = box.querySelector('[data-body]');
+  const copy = box.querySelector('[data-copy]');
+  const mail = box.querySelector('[data-mailto]');
+  if (!form || !body || !Array.isArray(t.lines)) continue;
+  const value = (k) => String(form.elements[k]?.value || '').trim().replace(/\s+/g, ' ');
+  const fill = (line) => line.replace(/\{(first|year|major|school)\}/g, (_, k) => value(k) || t.blank[k]);
+  const text = () => t.lines.map(fill);
+  let started = false;
+  const paint = () => {
+    const lines = text();
+    body.replaceChildren(
+      ...lines.map((l) => {
+        const p = document.createElement('p');
+        l.split('\n').forEach((part, i) => {
+          if (i) p.append(document.createElement('br'));
+          p.append(part);
+        });
+        return p;
+      }),
+    );
+    body.classList.toggle('filled', ['first', 'major', 'school'].every((k) => value(k)));
+    if (mail) mail.href = `mailto:?subject=${encodeURIComponent(t.subject)}&body=${encodeURIComponent(lines.join('\n\n'))}`;
+  };
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('input', () => {
+    paint();
+    if (!started) {
+      started = true;
+      noteTool('Free email draft: started');
+    }
+  });
+  if (subject) subject.textContent = t.subject;
+  copy?.addEventListener('click', async () => {
+    const all = `Subject: ${t.subject}\n\n${text().join('\n\n')}`;
+    try {
+      await navigator.clipboard.writeText(all);
+      copy.textContent = 'Copied';
+    } catch {
+      // Clipboard blocked: select the email so the visitor can copy it themself.
+      getSelection()?.selectAllChildren(body);
+      copy.textContent = 'Selected: copy it now';
+    }
+    setTimeout(() => (copy.textContent = 'Copy email'), 2400);
+    noteTool('Free email draft: copied');
+  });
+  mail?.addEventListener('click', () => noteTool('Free email draft: opened in mail'));
+  paint();
+}

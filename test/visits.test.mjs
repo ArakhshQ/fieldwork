@@ -237,7 +237,8 @@ test('the pages report in-app pages and tools, never typed text, and the policy 
   // What a tool step says comes from fixed words and counts, never from what the visitor typed.
   for (const f of ['discover.js', 'voice.js', 'workspace.js', 'billing.js', 'feedback.js', 'store.js', 'profile.js', 'site.js', 'pro.js'])
     for (const line of read(`public/js/${f}`).split('\n').filter((l) => l.includes('noteTool(')))
-      assert.doesNotMatch(line, /input\.q|transcript|\.value\b|\bresume\b|\bemail\b|\.name\b|\btext\b/i, `${f}: ${line.trim()}`);
+      // Fixed words in quotes ('Free email draft: copied') are fine; code that reads what was typed is not.
+      assert.doesNotMatch(line.replace(/'[^']*'|"[^"]*"/g, "''"), /input\.q|transcript|\.value\b|\bresume\b|\bemail\b|\.name\b|\btext\b/i, `${f}: ${line.trim()}`);
   const beacon = read('public/js/visit.js');
   assert.ok(beacon.includes('#[a-z]{2,20}(\\/[a-z0-9-]{1,40})?$'), 'only our own #view/sub, never a sign-in token');
   assert.doesNotMatch(beacon, /document\.cookie|localStorage\.setItem|location\.href|location\.search\)\s*;?\s*\n?\s*path/);
