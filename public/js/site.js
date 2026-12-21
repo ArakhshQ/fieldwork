@@ -4,7 +4,7 @@ import { mountBrandMarks } from './brand.js';
 import { mountSpotlight, mountTilt } from './motion.js';
 import { mountCreditCalc } from './credit-calc.js';
 import { mountOffer } from './offer.js';
-import { countVisit } from './visit.js';
+import { countVisit, noteTool } from './visit.js';
 
 mountBrandMarks();
 mountOffer();
@@ -71,6 +71,7 @@ for (const button of document.querySelectorAll('button[data-save]')) {
     try {
       const list = savedList().filter((s) => s && s.id !== item.id);
       localStorage.setItem(SAVED, JSON.stringify([{ ...item, savedAt: new Date().toISOString() }, ...list].slice(0, 200)));
+      noteTool('Saved an opportunity');
       // The page has two Save buttons (top and the gold panel): both now say it's saved.
       for (const other of document.querySelectorAll('button[data-save]')) if (other.dataset.save === button.dataset.save) showSaved(other);
     } catch {

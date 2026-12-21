@@ -16,6 +16,7 @@ import { icon } from './icons.js';
 import { getState } from './store.js';
 import { isPro, proHeaders } from './pro.js';
 import { inApp } from './platform.js';
+import { noteTool, outcome } from './visit.js';
 import { pickVoice } from './browser-voice.js';
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -630,6 +631,7 @@ async function understand(mode, transcript, followUp) {
     signal: AbortSignal.timeout(30000),
   });
   const data = await res.json().catch(() => ({}));
+  noteTool(mode === 'scout' ? 'Voice: Local Scout' : 'Voice search', outcome(res.status, data.code));
   if (!res.ok) throw Object.assign(new Error(data.error || 'We couldn’t understand that. Try again, or type your search.'), { code: data.code });
   return data;
 }

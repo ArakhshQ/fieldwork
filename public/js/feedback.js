@@ -3,6 +3,7 @@
 import { el, toast, openDialog, closeDialog } from './ui.js';
 import { getState } from './store.js';
 import { proHeaders } from './pro.js';
+import { noteTool } from './visit.js';
 
 const KINDS = [
   ['idea', 'An idea'],
@@ -64,6 +65,7 @@ export function feedbackDialog() {
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(out.error || 'That didn’t send. Try again.');
+      noteTool('Sent feedback');
       closeDialog();
       toast('Thanks! Your feedback was sent.');
     } catch (err) {

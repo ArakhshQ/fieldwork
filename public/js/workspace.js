@@ -3,6 +3,7 @@
 // answers and the email, sends it from Gmail and drafts the follow-up). On Free, the same
 // steps are a guide the student works through by hand. Nothing is sent without a click.
 import { inApp } from './platform.js';
+import { noteTool, outcome } from './visit.js';
 import { $, el, toast, daysUntil, shortDate, safeLink, externalLink, celebrate, copyText } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication, STAGES, getOutreach, markReplied } from './store.js';
 import { resumeFileCard } from './resume-file.js';
@@ -415,6 +416,7 @@ async function lookForLinks(a) {
   let found = { links: [], emails: [], read: false };
   try {
     const res = await fetch('/api/apply-links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: a.url }) });
+    noteTool('How to apply: find the link', outcome(res.status));
     if (res.ok) found = await res.json();
   } catch {
     /* offline: treat as unreadable */

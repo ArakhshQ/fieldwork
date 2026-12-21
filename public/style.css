@@ -1437,6 +1437,29 @@ h1, h2, h3 { font-variant-numeric: lining-nums; }
 .adm-event span { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .adm-event.kind-visit { color: var(--muted); }
 .adm-person-story .adm-timeline { max-height: 50vh; }
+/* Visitors → each visit step by step (admin.js journeys) */
+.adm-journey-filters { justify-content: flex-start; gap: 8px 20px; }
+.adm-check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 0.92rem; cursor: pointer; }
+.adm-check input { width: auto; margin: 0; }
+.adm-journey-list { display: grid; max-height: 75vh; overflow: auto; border-top: 1px solid var(--line); }
+.adm-journey { border-bottom: 1px solid var(--line); }
+.adm-journey summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 2px; font-size: 0.92rem; cursor: pointer; list-style: none; }
+.adm-journey summary::-webkit-details-marker { display: none; }
+.adm-journey summary::before { content: "\203A"; flex: 0 0 auto; color: var(--muted); transition: rotate 0.15s; }
+.adm-journey[open] summary::before { rotate: 90deg; }
+.adm-journey summary time { flex: 0 0 116px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.adm-journey summary strong { flex: 0 1 220px; min-width: 0; font-weight: 550; }
+.adm-journey summary > span { color: var(--ink-2); }
+.adm-journey-end { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.adm-journey-who { margin-left: auto; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-style: normal; color: var(--muted); box-shadow: 0 0 0 1px var(--line); }
+.adm-journey.signed .adm-journey-who { color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.adm-steps { display: grid; gap: 0; margin: 0 0 12px; padding: 0 0 0 22px; list-style: none; border-left: 1px solid var(--line); margin-left: 6px; }
+.adm-step { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 5px 0; font-size: 0.9rem; color: var(--ink-2); }
+.adm-step time { flex: 0 0 72px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.adm-step span { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.adm-step.kind-tool span { color: var(--ink); font-weight: 550; }
+.adm-step.stopped span { color: var(--gold); }
+.adm-step-note { color: var(--muted); font-size: 0.8rem; }
 .adm-feedback.status-done { opacity: 0.65; }
 .adm-feedback > p { margin: 10px 0 0; white-space: pre-wrap; }
 .adm-code-inline { font-weight: 600; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
