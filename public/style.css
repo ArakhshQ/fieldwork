@@ -2261,6 +2261,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--sapphire); }
 .price.when-season { display: none; }
 [data-cycle='season'] .price.when-season { display: flex; }
 [data-cycle='season'] .price.when-monthly { display: none; }
+[data-cycle='season'] #trial-cta { display: none; } /* the free trial comes with the monthly plan */
 .credit-calc .cc-row input[type='range']:focus { border: 0; box-shadow: none; }
 
 /* ---- Account and profile photo ------------------------------------------------------------ */

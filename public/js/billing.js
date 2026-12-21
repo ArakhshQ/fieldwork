@@ -1,6 +1,7 @@
 // Buying and managing Pro. Checkout and billing changes happen on Stripe's own pages:
 // the server makes a session and we send the browser there. Nothing about cards touches us.
 //   #plans/monthly, #plans/season  start checkout (after sign-in if needed)
+//   #plans/trial                   the monthly plan with 3 free days first (card on file, a first plan only)
 //   #plans/thanks                  back from Stripe: wait for Pro to switch on
 //   #plans/billing                 the Billing page (billing-page.js): plan, renewal, credits, payments, cancelling
 import { $, el, toast, celebrate, shortDate } from './ui.js';
@@ -20,6 +21,7 @@ export function initBilling(checkout) {
   config = checkout || null;
   for (const b of document.querySelectorAll('#cycle-toggle button')) b.addEventListener('click', () => setCycle(b.dataset.cycle));
   $('pro-cta')?.addEventListener('click', () => startCheckout(cycle));
+  $('trial-cta')?.addEventListener('click', () => startCheckout('monthly', { trial: true }));
   // Someone who already pays for Pro moves up from the Billing page; everyone else checks out.
   $('diamond-cta')?.addEventListener('click', () => (status() === 'pro' && info?.canManage ? openBilling() : startCheckout('diamond')));
   $('manage-billing')?.addEventListener('click', openBilling);
@@ -44,36 +46,38 @@ async function authHeaders() {
 }
 
 /** Start Stripe Checkout for a plan, signing in first if needed. */
-export async function startCheckout(plan) {
+export async function startCheckout(plan, { trial = false } = {}) {
   if (!config) return toast('Pro checkout opens soon. Everything else is free to use now.');
   if (status() === 'pro') return plan === 'diamond' ? openBilling() : toast('You already have Pro.');
   const headers = await authHeaders();
   if (!headers) {
     try {
-      localStorage.setItem(PENDING, JSON.stringify({ plan, at: Date.now() }));
+      localStorage.setItem(PENDING, JSON.stringify({ plan, trial, at: Date.now() }));
     } catch {
       /* storage blocked: they'll press Get Pro again after signing in */
     }
     signInDialog({
-      title: 'Sign in to get Pro',
-      why: 'Pro is attached to your account, so it works on every device. After you sign in, you’ll go straight to Stripe’s secure checkout.',
+      title: trial ? 'Sign in to start your free trial' : 'Sign in to get Pro',
+      why: trial
+        ? 'Pro is attached to your account, so it works on every device. After you sign in, you’ll add a card on Stripe’s secure checkout. Nothing is charged for 3 days.'
+        : 'Pro is attached to your account, so it works on every device. After you sign in, you’ll go straight to Stripe’s secure checkout.',
     });
     return;
   }
-  const btn = $(plan === 'diamond' ? 'diamond-cta' : 'pro-cta');
+  const btn = $(trial ? 'trial-cta' : plan === 'diamond' ? 'diamond-cta' : 'pro-cta');
   if (btn) {
     btn.disabled = true;
     btn.classList.add('is-busy');
   }
   try {
-    const res = await fetch('/api/billing/checkout', { method: 'POST', headers, body: JSON.stringify({ plan }) });
+    const res = await fetch('/api/billing/checkout', { method: 'POST', headers, body: JSON.stringify({ plan, ...(trial ? { trial: true } : {}) }) });
     const data = await res.json().catch(() => ({}));
-    noteTool(plan === 'diamond' ? 'Opened checkout: Diamond' : 'Opened checkout: Pro', outcome(res.status, data.code));
+    noteTool(trial ? 'Opened checkout: free trial' : plan === 'diamond' ? 'Opened checkout: Diamond' : 'Opened checkout: Pro', outcome(res.status, data.code));
     if (res.ok && data.url) {
       location.assign(data.url);
       return;
     }
-    if (data.code === 'already_pro') {
+    if (data.code === 'already_pro' || data.code === 'trial_used') {
       await refreshStatus();
       paint();
     }
@@ -103,11 +107,12 @@ function resumePending() {
   if (!pending || Date.now() - pending.at > 30 * 60000 || !getState().user) return;
   localStorage.removeItem(PENDING);
   location.hash = '#plans';
-  startCheckout(['season', 'diamond'].includes(pending.plan) ? pending.plan : 'monthly');
+  if (pending.trial) startCheckout('monthly', { trial: true });
+  else startCheckout(['season', 'diamond'].includes(pending.plan) ? pending.plan : 'monthly');
 }
 
-// A free trial (or the old pilot) is Pro to use but not bought, so the Plans page still sells Pro to them.
-const status = () => (proStatus().plan === 'pro' && !proStatus().trial && !proStatus().pilot ? 'pro' : proStatus().plan === 'preview' ? 'preview' : 'free');
+// The old pilot is Pro to use but not bought, so the Plans page still sells Pro to it. A free trial is a real plan.
+const status = () => (proStatus().plan === 'pro' && !proStatus().pilot ? 'pro' : proStatus().plan === 'preview' ? 'preview' : 'free');
 
 async function loadInfo() {
   const headers = config ? await authHeaders() : null;
@@ -140,6 +145,8 @@ export async function paint() {
   cta.textContent = config ? `Get Pro: ${cycle === 'season' ? '$79 for 4 months' : '$19.99 a month'}` : 'Pro opens soon';
   cta.disabled = !config;
   $('cycle-toggle').hidden = s === 'pro';
+  const trialBtn = $('trial-cta');
+  if (trialBtn) trialBtn.hidden = !config || s === 'pro' || cycle !== 'monthly' || proStatus().trialOffer === false;
   const diamond = $('diamond-cta');
   if (diamond) {
     const open = !!config?.plans?.includes('diamond');
@@ -169,7 +176,11 @@ export function showPlans(sub) {
   showBilling(sub === 'billing');
   if (sub === 'billing') return;
   paint();
-  if (sub === 'monthly' || sub === 'season' || sub === 'diamond') {
+  if (sub === 'trial') {
+    history.replaceState(null, '', '#plans');
+    if (config) startCheckout('monthly', { trial: true });
+    else window.addEventListener('fieldwork:config', () => startCheckout('monthly', { trial: true }), { once: true });
+  } else if (sub === 'monthly' || sub === 'season' || sub === 'diamond') {
     if (sub !== 'diamond') setCycle(sub);
     history.replaceState(null, '', '#plans');
     // Config may still be loading on a fresh page; wait for it once.
@@ -183,8 +194,9 @@ async function waitForPro() {
   banner([el('p', 'Payment received. Switching on Pro…')], 'wait');
   for (let i = 0; i < 20; i++) {
     await refreshStatus();
-    if (isPro() && proStatus().plan === 'pro' && !proStatus().pilot && !proStatus().trial) {
-      banner([el('p', tier() === 'diamond' ? 'Diamond is on. Thank you! Your 2,500 credits are ready.' : 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
+    if (isPro() && proStatus().plan === 'pro' && !proStatus().pilot) {
+      const t = proStatus().trial;
+      banner([el('p', t ? `Your free trial has started. Every Pro tool is on, with ${t.cap} AI credits to try them.${t.endsAt ? ` Your card is charged $19.99 on ${shortDate(t.endsAt)} unless you cancel on the Billing page before then.` : ''}` : tier() === 'diamond' ? 'Diamond is on. Thank you! Your 2,500 credits are ready.' : 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
       celebrate();
       history.replaceState(null, '', '#plans');
       paint();

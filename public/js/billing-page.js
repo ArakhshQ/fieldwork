@@ -86,16 +86,21 @@ function planCard(data) {
   const name = NAMES[p.plan] || 'Pro';
   const short = p.plan === 'diamond' ? 'Diamond' : 'Pro';
   const top = el('div', null, 'billing-plan-top');
-  top.append(el('h2', `Internium ${name}`), el('span', p.cancelAtPeriodEnd ? 'Cancelled' : p.status === 'past_due' ? 'Payment due' : 'Active', `billing-pill ${p.cancelAtPeriodEnd ? 'off' : 'on'}`));
+  top.append(el('h2', `Internium ${name}`), el('span', p.cancelAtPeriodEnd ? 'Cancelled' : p.status === 'past_due' ? 'Payment due' : p.status === 'trialing' ? 'Free trial' : 'Active', `billing-pill ${p.cancelAtPeriodEnd ? 'off' : 'on'}`));
   rows.push(top);
   const when = p.periodEnd ? shortDate(p.periodEnd) : '';
   const per = p.plan === 'season' ? 'every 4 months' : 'a month';
+  const trial = p.status === 'trialing';
   rows.push(
     el(
       'p',
       p.cancelAtPeriodEnd
-        ? `Your plan won’t renew. You keep everything in ${short} until ${when}, then you’re on Free.`
-        : `Renews on ${when} for ${money(p.amount, p.currency)}${p.amount ? ` (${per})` : ''}.`,
+        ? trial
+          ? `Your free trial is cancelled and you won’t be charged. You keep ${short} until ${when}, then you’re on Free.`
+          : `Your plan won’t renew. You keep everything in ${short} until ${when}, then you’re on Free.`
+        : trial
+          ? `Free until ${when}. Then ${money(p.amount, p.currency)} ${per}, charged to your card, unless you cancel before then.`
+          : `Renews on ${when} for ${money(p.amount, p.currency)}${p.amount ? ` (${per})` : ''}.`,
       'billing-renew',
     ),
   );
@@ -107,7 +112,7 @@ function planCard(data) {
   if (p.plan !== 'diamond' && !p.cancelAtPeriodEnd) buttons.push(button('Move up to Diamond', 'ghost', () => portal('plan')));
   if (p.cancelAtPeriodEnd) buttons.push(button('Keep my plan', '', () => resume(short, when)));
   rows.push(actions(buttons));
-  if (!p.cancelAtPeriodEnd) rows.push(cancelZone(short, when));
+  if (!p.cancelAtPeriodEnd) rows.push(cancelZone(short, when, trial));
   return card(rows, 'billing-plan');
 }
 
@@ -116,7 +121,7 @@ function credits(c) {
   const left = Math.max(0, Number(c.left) || 0);
   const capN = Math.max(1, Number(c.cap) || 1);
   const line = el('p');
-  line.append(el('strong', `${left.toLocaleString()} of ${capN.toLocaleString()}`), document.createTextNode(c.kind === 'pilot' ? ' pilot credits left.' : ' AI credits left this month.'));
+  line.append(el('strong', `${left.toLocaleString()} of ${capN.toLocaleString()}`), document.createTextNode(c.kind === 'pilot' ? ' pilot credits left.' : c.kind === 'trial' ? ' free trial credits left.' : ' AI credits left this month.'));
   const bar = el('div', null, 'billing-meter');
   const fill = el('span');
   fill.style.setProperty('--fill', `${Math.round((left / capN) * 100)}%`);
@@ -128,7 +133,7 @@ function credits(c) {
   return box;
 }
 
-function cancelZone(name, when) {
+function cancelZone(name, when, trial = false) {
   const zone = el('div', null, 'billing-cancel');
   const open = button('Cancel subscription', 'danger ghost', () => {
     open.hidden = true;
@@ -139,7 +144,7 @@ function cancelZone(name, when) {
   form.hidden = true;
   form.append(
     el('h3', 'Cancel your subscription?'),
-    el('p', `You won’t be charged again. ${name} stays on until ${when}, then you’re on Free. Your saved work stays. Payments aren’t refunded.`),
+    el('p', trial ? `You won’t be charged. ${name} stays on until your trial ends on ${when}, then you’re on Free. Your saved work stays.` : `You won’t be charged again. ${name} stays on until ${when}, then you’re on Free. Your saved work stays. Payments aren’t refunded.`),
   );
   const select = el('select');
   select.setAttribute('aria-label', 'Why are you cancelling? (optional)');

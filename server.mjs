@@ -447,12 +447,15 @@ export function createApp({
         }
         if (req.method === 'POST' && url.pathname === '/api/billing/checkout') {
           let plan = '';
+          let trial = false;
           try {
-            plan = String(JSON.parse(await readBody(req, 1024)).plan || '');
+            const b = JSON.parse(await readBody(req, 1024));
+            plan = String(b.plan || '');
+            trial = b.trial === true;
           } catch {
             return send(400, { error: 'Invalid JSON.' });
           }
-          return send(200, await startCheckout({ cfg: stripe, env, user, plan, origin, fetchImpl, now: clock() }));
+          return send(200, await startCheckout({ cfg: stripe, env, user, plan, origin, trial, fetchImpl, now: clock() }));
         }
         // The Billing page (#plans/billing): plan, renewal, credits left, every payment and refund.
         if (req.method === 'GET' && url.pathname === '/api/billing/details') {
@@ -510,6 +513,8 @@ export function createApp({
         school: who?.school || null,
         pilot: who?.pilot || null,
         trial: who?.trial || null,
+        // The free trial is for a first plan only: anyone who has had one before isn't offered it.
+        trialOffer: billingReady(stripe) &&(!who || (who.plan === 'free' && !who.hadPlan)),
       });
     }
 

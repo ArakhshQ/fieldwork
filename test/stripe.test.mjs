@@ -265,3 +265,27 @@ test('checkout: before a Terms URL is saved in Stripe, it still opens, without t
   assert.notEqual((await post(other.base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' })).status, 200);
   assert.equal(other.calls.filter((c) => c.url.includes('/checkout/sessions')).length, 1);
 });
+
+test('checkout: the free trial is 3 days on the monthly plan, card taken, and only for a first plan', async (t) => {
+  const { base, calls } = await billingServer(t);
+  assert.equal((await post(base, '/api/billing/checkout', { plan: 'monthly', trial: true }, { Authorization: 'Bearer good' })).status, 200);
+  const body = decodeURIComponent(calls.find((c) => c.url.includes('/checkout/sessions')).init.body).replaceAll('+', ' ');
+  assert.ok(body.includes('subscription_data[trial_period_days]=3'));
+  assert.ok(body.includes('subscription_data[trial_settings][end_behavior][missing_payment_method]=cancel'), 'no card at the end: cancelled, not billed');
+  assert.ok(body.includes('payment_method_collection=always'), 'the card is taken now');
+  assert.ok(body.includes('subscription_data[metadata][trial]=3d'));
+  assert.ok(body.includes('Pro is free for 3 days, then my card is charged each month until I cancel.'), 'the box says what happens after the trial');
+
+  // Without trial: true, nothing about a trial is sent.
+  const plain = await billingServer(t);
+  await post(plain.base, '/api/billing/checkout', { plan: 'monthly' }, { Authorization: 'Bearer good' });
+  assert.doesNotMatch(decodeURIComponent(plain.calls.find((c) => c.url.includes('/checkout/sessions')).init.body), /trial/);
+
+  // Only with the monthly plan, and never twice: anyone with an earlier plan (even a cancelled trial) pays from day one.
+  assert.equal((await post(base, '/api/billing/checkout', { plan: 'season', trial: true }, { Authorization: 'Bearer good' })).status, 400);
+  const before = await billingServer(t, { rows: [{ subscription_id: 'sub_old', customer_id: 'cus_1', status: 'canceled', plan: 'monthly', current_period_end: '2026-01-01T00:00:00Z' }] });
+  const again = await post(before.base, '/api/billing/checkout', { plan: 'monthly', trial: true }, { Authorization: 'Bearer good' });
+  assert.equal(again.status, 409);
+  assert.equal((await again.json()).code, 'trial_used');
+  assert.ok(!before.calls.some((c) => c.url.includes('/checkout/sessions')));
+});

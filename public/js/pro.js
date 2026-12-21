@@ -45,43 +45,75 @@ export async function refreshStatus() {
   return status;
 }
 
-/** Once per account on this device: "Pro is free for three days", and again on the trial's last day. */
+const OFFER_KEY = 'fieldwork-trial-offer';
+let offerTimer = null;
+
+/** The free trial on the website: an offer to try Pro (once per device), and a reminder on the trial's last day. */
 function trialNotice() {
+  if (inApp()) return; // store rules: no prices or buy buttons in the phone app
   const t = status.trial;
-  if (!t?.endsAt || $('dialog')?.open) return;
+  if (t?.endsAt) return trialEnding(t);
+  // The offer: to anyone who hasn't had Pro, once, after they've had 20 seconds to look around.
+  if (offerTimer || !config.checkout || isPro() || !status.trialOffer) return;
+  try {
+    if (localStorage.getItem(OFFER_KEY)) return;
+  } catch {
+    return; // storage blocked: better no pop-up than one on every page
+  }
+  offerTimer = setTimeout(trialOffer, 20000);
+}
+
+function trialOffer() {
+  if (isPro() || !status.trialOffer || $('dialog')?.open) {
+    offerTimer = null; // try again on the next status check
+    return;
+  }
+  try {
+    localStorage.setItem(OFFER_KEY, '1');
+  } catch {
+    return;
+  }
+  const free = new Date(Date.now() + 3 * 86400000);
+  const body = openDialog('Try Internium Pro free for 3 days', [
+    'Every Pro tool: applications done with AI, form answers, a résumé for each listing, emails to professors and interview practice.',
+    `Add a card to start. You won’t be charged until ${shortDate(free)}, and you can cancel before then on the Billing page and pay nothing. After that, Pro is $19.99 a month.`,
+  ]);
+  body.closest('dialog').classList.add('trial-dialog');
+  const go = el('a', 'Start free trial', 'button');
+  go.href = '#plans/trial';
+  go.addEventListener('click', () => closeDialog());
+  const later = el('button', 'Not now', 'button ghost');
+  later.type = 'button';
+  later.addEventListener('click', () => closeDialog());
+  const actions = el('div', null, 'form-actions');
+  actions.append(go, later);
+  body.append(actions);
+}
+
+/** In the last 24 hours of a trial, once: when the card will be charged, and where to cancel. */
+function trialEnding(t) {
   const left = new Date(t.endsAt).valueOf() - Date.now();
-  if (!(left > 0)) return;
-  const stage = left < 86400000 ? 'last' : 'welcome';
-  const key = stage === 'last' ? `fieldwork-trial-last:${t.endsAt}` : `fieldwork-trial-welcome:${t.endsAt}`;
+  if (t.cancelled || !(left > 0 && left < 86400000) || $('dialog')?.open) return;
+  const key = `fieldwork-trial-last:${t.endsAt}`;
   try {
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, '1');
   } catch {
-    return; // storage blocked: better no pop-up than one on every page
+    return;
   }
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][t.days] || String(t.days);
   const ends = new Date(t.endsAt).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
-  const body =
-    stage === 'welcome'
-      ? openDialog(`Internium Pro is free for ${words} days`, [
-          `Your new account has every Pro tool until ${ends}: AI application help, forms, emails, interview practice and Local Scout, with ${t.cap.toLocaleString()} credits to spend.`,
-        ])
-      : openDialog('Your free trial ends soon', [
-          `Pro stays on until ${ends}${typeof t.credits === 'number' ? `, with ${t.credits.toLocaleString()} credits left` : ''}. Upgrade to keep it, with 1,000 credits a month.`,
-        ]);
+  const body = openDialog('Your free trial ends soon', [
+    `Your Pro trial ends ${ends}. Then your card is charged $19.99 for your first month, and you get 1,000 AI credits a month. To stop it, cancel on the Billing page before then.`,
+  ]);
   body.closest('dialog').classList.add('trial-dialog');
+  const keep = el('button', 'Keep Pro', 'button');
+  keep.type = 'button';
+  keep.addEventListener('click', () => closeDialog());
+  const manage = el('a', 'Billing page', 'button ghost');
+  manage.href = '#plans/billing';
+  manage.addEventListener('click', () => closeDialog());
   const actions = el('div', null, 'form-actions');
-  // Store rules: no prices or buy buttons in the phone app.
-  if (!inApp() && config.checkout) {
-    const up = el('a', 'Upgrade now', 'button');
-    up.href = '#plans/monthly';
-    up.addEventListener('click', () => closeDialog());
-    actions.append(up);
-  }
-  const later = el('button', stage === 'welcome' ? 'Start exploring' : 'Maybe later', inApp() || !config.checkout ? 'button' : 'button ghost');
-  later.type = 'button';
-  later.addEventListener('click', () => closeDialog());
-  actions.append(later);
+  actions.append(keep, manage);
   body.append(actions);
 }
 
@@ -128,7 +160,7 @@ function paintPlans() {
             status.pilot
               ? ` in the pilot, until ${shortDate(status.pilot.endsAt)}.`
               : status.trial
-                ? ` in your free trial, until ${shortDate(status.trial.endsAt)}. Get Pro to keep it after that.`
+                ? ` in your free trial. ${status.trial.cancelled ? `Pro ends on ${shortDate(status.trial.endsAt)}; you won’t be charged.` : `Your plan starts on ${shortDate(status.trial.endsAt)} unless you cancel.`}`
                 : ' this month. They refill on the 1st.'
           }`
         : 'Pro is active on this device.';
@@ -197,7 +229,13 @@ function upsell(title) {
     const see = el('a', 'See plans', 'button ghost');
     see.href = '#plans';
     see.addEventListener('click', () => closeDialog());
-    actions.append(a, see);
+    if (status.trialOffer) {
+      // A first plan can start with 3 free days instead.
+      const tryIt = el('a', 'Try free for 3 days', 'button ghost');
+      tryIt.href = '#plans/trial';
+      tryIt.addEventListener('click', () => closeDialog());
+      actions.append(a, tryIt, see);
+    } else actions.append(a, see);
   } else {
     body.append(el('p', 'Pro opens soon.', 'fine'));
   }
