@@ -1025,7 +1025,7 @@ async function renderVisits(body) {
   tools.append(refresh);
   const nodes = [
     statRow([
-      ['Visitors today', num(today.visitors), `${num(today.pages)} pages opened`],
+      ['Visitors today', num(today.visitors), `${num(today.pages)} pages opened${today.tools != null ? `, ${num(today.tools)} tool uses` : ''}`],
       ['Last 7 days', num(sum(week, 'visitors')), `${num(sum(before, 'visitors'))} the 7 days before`],
       ['Last 30 days', num(sum(daily, 'visitors')), `${num(sum(daily, 'pages'))} pages opened`],
       ['Top source', top(v.sources, 'source'), 'where most visits came from'],
@@ -1033,6 +1033,23 @@ async function renderVisits(body) {
     ]),
     barChart('Visitors per day', daily, (d) => Number(d.visitors || 0), (d) => `${shortDay(d.day)}: ${num(d.visitors)} ${Number(d.visitors) === 1 ? 'visitor' : 'visitors'}, ${num(d.pages)} pages opened`, 'No visits counted yet. They appear here as soon as someone opens the site.'),
   ];
+  if (v.journeys) {
+    const guests = (v.journeys || []).filter((j) => !j.signedIn).length;
+    nodes.push(
+      block(
+        'Tools visitors used',
+        el('p', 'Every visitor, signed in or not, for the last 30 days. “Needed sign-in” or “needed Pro” means they tried the tool and were asked to sign in or go Pro.', 'adm-sub'),
+        v.tools?.length
+          ? table(
+              ['Tool', '#Uses', '#Visitors', '#Not signed in', '#Worked', '#Needed sign-in', '#Needed Pro', '#Hit a limit', '#Failed'],
+              v.tools.map((t) => [t.tool, num(t.uses), num(t.visitors), num(t.guests), num(t.ok), num(t.signin), num(t.pro), num(t.limit), num(t.failed)]),
+            )
+          : el('p', 'No tool used yet. Uses appear here as soon as a visitor runs one.', 'adm-sub'),
+      ),
+    );
+    if (v.stops?.length) nodes.push(block('Where visits ended', el('p', 'The last thing each visit did before the visitor left.', 'adm-sub'), table(['Last thing they did', '#Visits'], v.stops.map((s) => [stepText(s), num(s.visitors)]))));
+    nodes.push(block('Each visit, step by step', el('p', `The latest ${num(v.journeys.length)} visits (${num(guests)} never signed in), newest first. Open one to see every page and tool in order. Visitors are anonymous: the same browser is one visitor for a day (UTC), and visits on different days can’t be linked.`, 'adm-sub'), journeys(v.journeys)));
+  } else nodes.push(block('Tools visitors used', el('p', 'Run supabase/024_visit_steps.sql in Supabase (SQL Editor → New query → paste → Run) to see which tools visitors used and where they stopped.', 'adm-empty')));
   if (v.sources?.length) nodes.push(block('Where visitors came from', el('p', '“Direct” means the address was typed, bookmarked, or opened from an app that doesn’t say where the link was. A link with ?utm_source=name on the end is counted under that name.', 'adm-sub'), share(v.sources, 'source', 'Source')));
   if (v.landing?.length) nodes.push(block('Where visits started', share(v.landing.map((r) => ({ ...r, path: pageName(r.path) })), 'path', 'First page')));
   if (v.devices?.length) nodes.push(block('Devices', share(v.devices, 'device', 'Device')));
@@ -1041,11 +1058,85 @@ async function renderVisits(body) {
   nodes.push(
     el(
       'p',
-      'Counted when a page opens in a real browser, so search-engine crawlers and scanners aren’t in these numbers. One browser counts once a day (days are UTC). No cookie and no IP address is kept. Not counted: the phone app, browsers that ask not to be tracked, and any browser that has opened this admin page.',
+      'Counted when a page opens in a real browser, so search-engine crawlers and scanners aren’t in these numbers. One browser counts once a day (days are UTC). Pages opened inside the app and tools used count too, but never what was typed (no search words, no résumé, no names). No cookie and no IP address is kept. Not counted: the phone app, browsers that ask not to be tracked, and any browser that has opened this admin page.',
       'adm-sub',
     ),
   );
   body.replaceChildren(tools, ...nodes);
+}
+
+// Pages inside the app by name: "/#ai/resume" -> "AI Studio › Résumé", "/" -> "Home".
+const VIEW_NAMES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
+const STUDIO_NAMES = { resume: 'Résumé', coach: 'Coach', essay: 'Essay', interview: 'Interview practice', letter: 'Letters', local: 'Local Scout', application: 'Application drafts', billing: 'Billing' };
+function pageLabel(p = '') {
+  const [path, hash = ''] = String(p).split('#');
+  if (!hash) return path === '/' ? 'Home' : path;
+  const [view, sub = ''] = hash.split('/');
+  const name = view === 'ai' && sub === 'connect' ? 'Connect' : [VIEW_NAMES[view] || view, sub && (STUDIO_NAMES[sub] || sub.replace(/-/g, ' '))].filter(Boolean).join(' › ');
+  return path === '/' ? name : `${path} ${name}`;
+}
+const ENDED = { 'needs sign-in': 'asked to sign in', 'needs Pro': 'asked to go Pro', 'limit reached': 'hit the free limit', failed: 'didn’t work' };
+/** One step in words: "Opened Discover", "Résumé review (asked to sign in)". */
+function stepText(s) {
+  if (s.kind !== 'tool') return `Opened ${pageLabel(s.path)}`;
+  return ENDED[s.result] ? `${s.what} (${ENDED[s.result]})` : s.what;
+}
+const clock = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+function lasted(a, b) {
+  const min = Math.round((new Date(b) - new Date(a)) / 60000);
+  return min < 1 ? 'under a minute' : min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+
+/** The recent visits, each a line that opens into every step it took. */
+function journeys(list) {
+  const wrap = el('div', null, 'adm-journeys');
+  const tools = el('div', null, 'adm-tools adm-journey-filters');
+  const box = (label) => {
+    const l = el('label', null, 'adm-check');
+    const i = el('input');
+    i.type = 'checkbox';
+    l.append(i, el('span', label));
+    tools.append(l);
+    return i;
+  };
+  const onlyGuests = box('Only visitors who never signed in');
+  const onlyTools = box('Only visits that used a tool');
+  const rows = el('div', null, 'adm-journey-list');
+  const paint = () => {
+    const shown = list.filter((j) => (!onlyGuests.checked || !j.signedIn) && (!onlyTools.checked || Number(j.tools) > 0));
+    rows.replaceChildren(...(shown.length ? shown.map(journey) : [el('p', 'No visits match.', 'adm-sub')]));
+  };
+  onlyGuests.addEventListener('change', paint);
+  onlyTools.addEventListener('change', paint);
+  paint();
+  wrap.append(tools, rows);
+  return wrap;
+}
+
+function journey(j) {
+  const steps = Array.isArray(j.steps) ? j.steps : [];
+  const last = steps[steps.length - 1];
+  const d = el('details', null, `adm-journey${j.signedIn ? ' signed' : ''}`);
+  const s = el('summary');
+  const where = [j.source, j.device + (j.country ? `, ${j.country}` : '')].filter(Boolean).join(' · ');
+  s.append(
+    el('time', when(j.start)),
+    el('strong', where),
+    el('span', `${num(j.pages)} ${Number(j.pages) === 1 ? 'page' : 'pages'}, ${num(j.tools)} ${Number(j.tools) === 1 ? 'tool' : 'tools'}, ${lasted(j.start, j.end)}`),
+    el('span', last ? `Ended: ${stepText(last)}` : '', 'adm-journey-end'),
+    el('em', j.signedIn ? 'Signed in' : 'Guest', 'adm-journey-who'),
+  );
+  const ol = el('ol', null, 'adm-steps');
+  let wasIn = false;
+  for (const st of steps) {
+    const li = el('li', null, `adm-step kind-${st.kind === 'tool' ? 'tool' : 'page'}${ENDED[st.result] ? ' stopped' : ''}`);
+    li.append(el('time', clock(st.at)), el('span', stepText(st)));
+    if (st.signedIn && !wasIn) li.append(el('em', 'signed in', 'adm-step-note'));
+    wasIn = !!st.signedIn;
+    ol.append(li);
+  }
+  d.append(s, ol);
+  return d;
 }
 
 function renderActivity(body) {

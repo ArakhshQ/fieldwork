@@ -4,6 +4,7 @@
 // subscription once billing is live. Drafts open in the student's own Gmail or
 // Outlook; Internium never sends email itself.
 import { inApp } from './platform.js';
+import { noteTool, toolName, outcome } from './visit.js';
 import { $, el, toast, openDialog, closeDialog, externalLink, shortDate } from './ui.js';
 import { mailEditor } from './mail-editor.js';
 import { getState, getResume, getOutreach, setOutreach, track, updateApplication, accessToken } from './store.js';
@@ -169,6 +170,7 @@ function afterUse(data) {
 export async function proPost(path, payload) {
   const res = await fetch(path, { method: 'POST', headers: await proHeaders(), body: JSON.stringify(payload) });
   const data = await res.json().catch(() => ({}));
+  noteTool(toolName(path), outcome(res.status, data.code));
   if (!res.ok) {
     if (data.code === 'pro_required') upsell('This is a Pro tool');
     throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { code: data.code });
@@ -180,8 +182,10 @@ export async function proPost(path, payload) {
 /** POST and read a server-sent event stream; onText gets each piece of text, onEvent every other update. */
 export async function proStream(path, payload, onText = () => {}, onEvent = () => {}, extraHeaders = {}) {
   const res = await fetch(path, { method: 'POST', headers: { ...(await proHeaders()), ...extraHeaders }, body: JSON.stringify(payload) });
+  if (res.ok) noteTool(toolName(path));
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
+    noteTool(toolName(path), outcome(res.status, data.code));
     if (data.code === 'pro_required') upsell('This is a Pro tool');
     throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { code: data.code });
   }

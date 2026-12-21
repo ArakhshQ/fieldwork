@@ -9,6 +9,7 @@
 import { clearPrivateData } from './private-data.js';
 import { clearResumeFile, readResumeFile, putResumeFile } from './resume-file.js';
 import { createCloudSave, SAVED_KINDS } from './cloud-save.js';
+import { noteTool } from './visit.js';
 
 const KEYS = {
   profile: 'fieldwork-profile',
@@ -558,6 +559,7 @@ export function toggleSave(r) {
   }
   const item = { ...r, savedAt: new Date().toISOString() };
   state.saved = [item, ...state.saved];
+  noteTool('Saved an opportunity');
   schoolTrack('saved');
   if (/research|lab/i.test(r.kind || '')) logActivity('saved_research');
   if (r.kind === 'Internship' || r.employer) schoolEmployer(r, 'saved');
@@ -573,6 +575,7 @@ export function track(r) {
   const app = { id: r.id, title: r.title, url: r.url || '', status: 'Saved', deadline: '', notes: '' };
   rememberEmployer(r);
   state.applications = [app, ...state.applications];
+  noteTool('Added to applications');
   emit();
   cloud('track', () => db.from('applications').upsert(appRow(app)));
   return 'added';

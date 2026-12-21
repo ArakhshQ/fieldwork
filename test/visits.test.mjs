@@ -3,19 +3,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../server.mjs';
-import { visitSource, visitDevice } from '../lib/visits.mjs';
+import { visitSource, visitDevice, visitSteps } from '../lib/visits.mjs';
+import { outcome, toolName } from '../public/js/visit.js';
 
 const ENV = { SUPABASE_URL: 'https://db.test', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SECRET_KEY: 'secret', ADMIN_EMAILS: 'owner@internium.app', STRIPE_AUTO_SETUP: 'off' };
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36';
 const IPHONE_IG = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 410.0';
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-async function site(t, { now = Date.parse('2026-12-17T15:00:00Z') } = {}) {
+async function site(t, { now = Date.parse('2026-12-17T15:00:00Z'), has024 = false } = {}) {
   const saved = [];
+  const steps = [];
   let time = now;
   const fetchImpl = async (url, init = {}) => {
     const u = new URL(String(url));
     if (u.pathname === '/auth/v1/user') return init.headers.Authorization === 'Bearer owner' ? json({ id: 'u1', email: 'owner@internium.app' }) : json({}, 401);
+    if (u.pathname === '/rest/v1/rpc/record_visit_steps') {
+      if (!has024) return json({ code: 'PGRST202', message: 'Could not find the function' }, 404);
+      assert.equal(init.headers.Authorization, 'Bearer secret');
+      steps.push(JSON.parse(init.body));
+      return json(null);
+    }
     if (u.pathname === '/rest/v1/rpc/record_visit') {
       assert.equal(init.headers.Authorization, 'Bearer secret');
       saved.push(JSON.parse(init.body));
@@ -33,7 +41,7 @@ async function site(t, { now = Date.parse('2026-12-17T15:00:00Z') } = {}) {
   const base = `http://127.0.0.1:${app.address().port}`;
   const visit = (body, headers = {}) =>
     fetch(`${base}/api/visit`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': CHROME, 'X-Forwarded-For': '203.0.113.7', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
-  return { base, visit, saved, tick: (ms) => (time += ms) };
+  return { base, visit, saved, steps, tick: (ms) => (time += ms) };
 }
 
 test('a page opened in a browser is counted, with no IP address or browser name kept', async (t) => {
@@ -122,4 +130,123 @@ test('every page reports its visit, and the policy and the database match what t
   const privacy = read('public/privacy.html');
   for (const part of ['without cookies', 'IP address itself', 'deleted after 180 days', 'Do Not Track'].map((s) => s.replace(/\s+/g, ' '))) assert.ok(privacy.replace(/\s+/g, ' ').includes(part), part);
   assert.ok(sql.includes('today - 180'));
+});
+
+// ---- Visitor steps (024): the pages and tools of one visit, never anything typed ----------------
+
+test('a visit reports its pages and tools in one go, with the signed-in flag and no address or browser name', async (t) => {
+  const { visit, steps, saved } = await site(t, { has024: true });
+  const res = await visit({
+    ref: 'l.instagram.com',
+    utm: '',
+    signedIn: false,
+    steps: [
+      { kind: 'page', path: '/', ago: 9000 },
+      { kind: 'page', path: '/#discover', ago: 7000 },
+      { kind: 'tool', path: '/#discover', what: 'Search: internships, 12 results', result: 'ok', ago: 4000 },
+      { kind: 'tool', path: '/#ai/resume', what: 'Résumé review', result: 'needs sign-in', ago: 0 },
+    ],
+  });
+  assert.equal(res.status, 204);
+  assert.equal(saved.length, 0, 'the new function took it');
+  assert.equal(steps.length, 1);
+  const r = steps[0];
+  assert.match(r.p_visitor, /^[0-9a-f]{24}$/);
+  assert.deepEqual({ ...r, p_visitor: 'x' }, {
+    p_visitor: 'x',
+    p_source: 'Instagram',
+    p_device: 'computer',
+    p_country: '',
+    p_signed_in: false,
+    p_steps: [
+      { kind: 'page', path: '/', what: '', result: '', ago: 9000 },
+      { kind: 'page', path: '/#discover', what: '', result: '', ago: 7000 },
+      { kind: 'tool', path: '/#discover', what: 'Search: internships, 12 results', result: 'ok', ago: 4000 },
+      { kind: 'tool', path: '/#ai/resume', what: 'Résumé review', result: 'needs sign-in', ago: 0 },
+    ],
+  });
+  const all = JSON.stringify(steps);
+  assert.ok(!all.includes('203.0.113.7') && !all.includes('Chrome'), 'no address, no browser name');
+});
+
+test('steps that could carry private or made-up text are dropped', () => {
+  const kept = visitSteps([
+    { kind: 'page', path: '/?q=my+search' },
+    { kind: 'page', path: '/#access_token=eyJhbGciOi.secret&type=recovery' },
+    { kind: 'page', path: '/#ai/resume?x=1' },
+    { kind: 'page', path: '/admin' },
+    { kind: 'page', path: '/#admin' },
+    { kind: 'page', path: '/api/visit' },
+    { kind: 'tool', path: '/#discover', what: '<img src=x onerror=alert(1)>' },
+    { kind: 'tool', path: '/#discover', what: 'x'.repeat(81) },
+    { kind: 'tool', path: '/#discover', what: '' },
+    { kind: 'tool', path: 'https://evil.example/', what: 'Search' },
+    null,
+    'page',
+    { kind: 'tool', path: '/#discover', what: 'Voice search', result: 'whatever', ago: 99999999 },
+    { kind: 'page', path: '/reu-programs/biology', ago: -5 },
+  ]);
+  assert.deepEqual(kept, [
+    { kind: 'page', path: '/#admin', what: '', result: '', ago: 0 },
+    { kind: 'tool', path: '/#discover', what: 'Voice search', result: 'ok', ago: 600000 },
+    { kind: 'page', path: '/reu-programs/biology', what: '', result: '', ago: 0 },
+  ]);
+  assert.equal(visitSteps(Array.from({ length: 40 }, () => ({ kind: 'page', path: '/' }))).length, 25, 'at most 25 a report');
+  assert.deepEqual(visitSteps('nope'), []);
+});
+
+test('until 024 is run, the pages of a report are still counted the old way and tools wait', async (t) => {
+  const { visit, saved, steps } = await site(t);
+  await visit({ steps: [{ kind: 'page', path: '/' }, { kind: 'tool', path: '/', what: 'Search: everything, 3 results' }, { kind: 'page', path: '/#saved' }] });
+  assert.equal(steps.length, 0);
+  assert.deepEqual(saved.map((s) => s.p_path), ['/', '/#saved']);
+});
+
+test('a report from a crawler, another site or with no usable step saves nothing', async (t) => {
+  const { visit, saved, steps } = await site(t, { has024: true });
+  for (const res of [
+    await visit({ steps: [{ kind: 'page', path: '/' }] }, { 'User-Agent': 'Mozilla/5.0 (compatible; bingbot/2.0)' }),
+    await visit({ steps: [{ kind: 'page', path: '/' }] }, { Origin: 'https://evil.example' }),
+    await visit({ steps: [{ kind: 'page', path: '/?q=secret' }, { kind: 'tool', path: '/', what: '<b>' }] }),
+    await visit({ steps: [] }),
+  ])
+    assert.equal(res.status, 204);
+  assert.equal(steps.length + saved.length, 0);
+});
+
+test('how a tool ended, and the names the owner sees', () => {
+  assert.equal(outcome(200), 'ok');
+  assert.equal(outcome(401, 'signin_required'), 'needs sign-in');
+  assert.equal(outcome(403, 'pro_required'), 'needs Pro');
+  assert.equal(outcome(429, 'rate_limited'), 'limit reached');
+  assert.equal(outcome(403, 'free_used'), 'limit reached');
+  assert.equal(outcome(500), 'failed');
+  assert.equal(toolName('/api/pro/review'), 'Résumé review');
+  assert.equal(toolName('/api/scout/lite'), 'Local Scout (free)');
+  assert.equal(toolName('/api/pro/something-new?x=1'), 'something-new');
+  for (const p of ['/api/pro/review', '/api/scout/lite', '/api/pro/coach', '/api/pro/connect']) assert.equal(visitSteps([{ kind: 'tool', path: '/', what: toolName(p) }]).length, 1, p);
+});
+
+test('the pages report in-app pages and tools, never typed text, and the policy and 024 match', () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  assert.match(read('public/js/main.js'), /notePage\(\);/);
+  assert.match(read('public/js/main.js'), /setSignedIn\(!!id\);/);
+  const pro = read('public/js/pro.js');
+  assert.equal((pro.match(/noteTool\(toolName\(path\)/g) || []).length, 3, 'proPost and proStream (ok and refused)');
+  for (const f of ['discover.js', 'voice.js', 'workspace.js', 'billing.js', 'feedback.js', 'store.js', 'profile.js', 'site.js']) assert.match(read(`public/js/${f}`), /noteTool\(/, f);
+  // What a tool step says comes from fixed words and counts, never from what the visitor typed.
+  for (const f of ['discover.js', 'voice.js', 'workspace.js', 'billing.js', 'feedback.js', 'store.js', 'profile.js', 'site.js', 'pro.js'])
+    for (const line of read(`public/js/${f}`).split('\n').filter((l) => l.includes('noteTool(')))
+      assert.doesNotMatch(line, /input\.q|transcript|\.value\b|\bresume\b|\bemail\b|\.name\b|\btext\b/i, `${f}: ${line.trim()}`);
+  const beacon = read('public/js/visit.js');
+  assert.ok(beacon.includes('#[a-z]{2,20}(\\/[a-z0-9-]{1,40})?$'), 'only our own #view/sub, never a sign-in token');
+  assert.doesNotMatch(beacon, /document\.cookie|localStorage\.setItem|location\.href|location\.search\)\s*;?\s*\n?\s*path/);
+  const sql = read('supabase/024_visit_steps.sql');
+  for (const f of ['record_visit_steps(text, text, text, text, boolean, jsonb)', 'admin_visits(integer)']) assert.ok(sql.includes(f), f);
+  assert.ok(sql.includes("revoke all on function public.' || f || ' from public, anon, authenticated"));
+  assert.ok(sql.includes('today - 180'));
+  assert.doesNotMatch(sql, /\b(ip|address|user_agent|ua|email|query|search_words)\s+(text|inet|cidr)\b/i, 'no column for an address, a browser name or typed words');
+  for (const part of ["'tools'", "'stops'", "'journeys'"]) assert.ok(sql.includes(part), part);
+  const privacy = read('public/privacy.html').replace(/\s+/g, ' ');
+  for (const part of ['which tool was used', 'We never keep what you type', 'whether you were signed in (yes or no)']) assert.ok(privacy.includes(part), part);
 });

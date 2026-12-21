@@ -2,6 +2,7 @@
 import { $, el, toast, openDialog, closeDialog, fillStateSelect } from './ui.js';
 import { resumeFileCard, getResumeFile } from './resume-file.js';
 import { onlyInThisBrowser } from './private-data.js';
+import { noteTool } from './visit.js';
 import {
   getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signInWithGoogleToken, signOut, saveEverything, getResume, setResume,
   signUpWithEmail, signInWithEmail, verifyEmailCode, resendSignupCode, sendPasswordReset, setPassword,
@@ -61,6 +62,8 @@ export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 
     openDialog('Accounts are coming soon', ['Sign-in isn’t switched on yet. Your work is saved on this device in the meantime.']);
     return;
   }
+  // Which feature sent them here, by its fixed heading ("Sign in to search by voice").
+  noteTool(`${mode === 'signup' ? 'Opened sign-up' : 'Opened sign-in'}${title === 'Sign in to Internium' ? '' : `: ${title}`}`);
   const body = openDialog(title, [why || 'Keep your profile, saved items and applications on every device.']);
   if (google) {
     const slot = el('div', null, 'google-slot');

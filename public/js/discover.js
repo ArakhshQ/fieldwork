@@ -7,6 +7,7 @@ import { createScout, takeScoutHandoff } from './studio.js';
 import { paintCampusStrip } from './campus.js';
 import { voiceButton } from './voice.js';
 import { signInDialog } from './profile.js';
+import { noteTool } from './visit.js';
 
 const TYPES = [
   ['all', 'research or internships'],
@@ -382,6 +383,9 @@ async function runSearch({ typeOnce = false } = {}) {
   loading = false;
   $('submit').disabled = false;
   renderResults();
+  const found = listings.length + research.programs.length + research.labs.length + web.results.length;
+  const kind = { internship: 'internships', research: 'research' }[input.type] || 'everything';
+  noteTool(`Search: ${kind}, ${found} ${found === 1 ? 'result' : 'results'}`, found || web.state !== 'error' ? 'ok' : 'failed');
 }
 
 function renderStatus() {

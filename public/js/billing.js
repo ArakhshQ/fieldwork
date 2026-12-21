@@ -9,6 +9,7 @@ import { refreshStatus, isPro, proStatus, tier } from './pro.js';
 import { signInDialog } from './profile.js';
 import { mountCreditCalc } from './credit-calc.js';
 import { showBilling } from './billing-page.js';
+import { noteTool, outcome } from './visit.js';
 
 const PENDING = 'fieldwork-pending-checkout';
 let config = null;
@@ -67,6 +68,7 @@ export async function startCheckout(plan) {
   try {
     const res = await fetch('/api/billing/checkout', { method: 'POST', headers, body: JSON.stringify({ plan }) });
     const data = await res.json().catch(() => ({}));
+    noteTool(plan === 'diamond' ? 'Opened checkout: Diamond' : 'Opened checkout: Pro', outcome(res.status, data.code));
     if (res.ok && data.url) {
       location.assign(data.url);
       return;

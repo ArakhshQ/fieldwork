@@ -21,7 +21,7 @@ import { initBilling, showPlans } from './billing.js';
 import { inApp } from './platform.js';
 import { mountOffer } from './offer.js';
 import { initFeedback } from './feedback.js';
-import { countVisit } from './visit.js';
+import { countVisit, notePage, setSignedIn } from './visit.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', connect: 'Connect', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -95,6 +95,7 @@ async function start() {
   let who = null;
   subscribe((st) => {
     const id = st.user?.id || null;
+    setSignedIn(!!id);
     if (id !== who) {
       who = id;
       window.dispatchEvent(new CustomEvent('fieldwork:account'));
@@ -122,6 +123,7 @@ async function start() {
     lastView = route().view;
     if (swap) document.startViewTransition(() => show());
     else show();
+    notePage();
     if (route().view !== 'discover') scrollTo({ top: 0 });
   });
   window.addEventListener('fieldwork:plan', renderMe);
