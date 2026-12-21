@@ -71,12 +71,16 @@ test('a program page says what the record says, labels what it doesn’t know, a
   assert.match(saved.url, /^https:\/\/www\.nsf\.gov\//);
   assert.equal(saved.kind, 'Summer research program');
   assert.ok(!('email' in saved));
-  // "Let Internium handle it" is a gold panel straight after the facts, above the long sections, with its own Save.
-  const gold = html.indexOf('class="seo-gold"');
-  assert.ok(gold > html.indexOf('class="seo-facts"') && gold < html.indexOf('<h2>What students work on') && gold < html.indexOf('<h2>How to apply'), 'gold panel sits after the facts');
-  assert.ok(html.includes('Let Internium handle it'));
+  // The page leads with tiles and a free email, then what Internium does, then the long sections.
+  const at = (s) => html.indexOf(s);
+  assert.ok(at('class="seo-glance"') > 0 && at('class="seo-glance"') < at('data-draft='), 'facts as tiles first');
+  assert.ok(at('data-draft=') < at('class="seo-offers"') && at('class="seo-offers"') < at('<h2>What students work on') && at('<h2>What students work on') < at('<h2>How to apply') && at('<h2>How to apply') < at('class="seo-facts"'), 'then the offers, the long sections, and the fine print');
+  assert.ok(html.includes('Write to Dr. Person in a minute'));
+  assert.ok(html.includes('Dear Dr. Person,') && html.includes('[your college]'), 'the email is on the page before anyone types');
+  assert.ok(html.includes('NSF REU</span>') && html.includes('Summer 2027</span>'), 'chips above the name');
+  for (const tag of ['>Free<', '>Free account<', '>2 free a month<', '>Pro<']) assert.ok(html.includes(tag), tag);
   assert.equal(html.match(/data-save="/g).length, 2);
-  assert.equal((html.match(/Apply with less busywork/g) || []).length, 1);
+  assert.ok(html.includes('Find programs like this'));
   assert.ok((await paths(seo)).includes(programPath(r)));
   assert.equal(await seo.render('/programs/nothing-here-1', 'https://internium.app'), null);
 });
@@ -178,4 +182,33 @@ test('the tracker page offers a real Excel template, and the save button works f
   assert.ok(page.includes('href="/internship-tracker.xlsx"') && page.includes('href="/internship-tracker.csv"') && page.includes('Tracking internship hours'));
   const script = await readFile(new URL('../public/js/site.js', import.meta.url), 'utf8');
   assert.ok(script.includes("'fieldwork-live-saved'") && script.includes('button[data-save]') && script.includes('savedAt'));
+});
+
+test('the free email on a program page: the person’s name, the program, and blanks only the visitor fills', async () => {
+  const { emailDraft, lastName } = await import('../lib/seo.mjs');
+  assert.equal(lastName('Ioannis Kymissis'), 'Kymissis');
+  assert.equal(lastName('Martin Luther King, Jr.'), 'King');
+  assert.equal(lastName('Plato'), '');
+  const t = emailDraft({ name: 'NanoNYC', host: 'Columbia University', pi: 'Ioannis Kymissis', topic: 'chemistry', year: 2027 });
+  assert.equal(t.subject, 'Question about NanoNYC (summer 2027)');
+  assert.equal(t.lines[0], 'Dear Dr. Kymissis,');
+  assert.match(t.lines[1], /\{first\}.*\{year\}.*\{major\}.*\{school\}.*NanoNYC at Columbia University for summer 2027, and the program’s focus on chemistry/);
+  const team = emailDraft({ name: 'Ocean Lab', host: 'Example University', pi: '', topic: '', year: 2027 });
+  assert.equal(team.lines[0], 'Dear Ocean Lab team,');
+  assert.doesNotMatch(team.lines[1], /focus on/);
+  // Only the four blanks are the visitor's; the page script fills them in the browser and sends nothing.
+  for (const l of t.lines) assert.deepEqual([...l.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !['first', 'year', 'major', 'school'].includes(k)), []);
+  const script = await readFile(new URL('../public/js/site.js', import.meta.url), 'utf8');
+  const part = script.slice(script.indexOf('[data-draft]'));
+  assert.doesNotMatch(part, /fetch\(|sendBeacon|localStorage\.setItem/, 'the draft never leaves the page');
+});
+
+test('REU list pages say what Internium does before the list', async () => {
+  const programs = Array.from({ length: 12 }, (_, i) => reu({ title: `Chemistry of Things ${i}`, topics: `Chemistry of Things ${i} REU SITES ${LONG} chemistry` }));
+  const seo = seoFor({ programs });
+  for (const path of ['/reu-programs', '/reu-programs/chemistry']) {
+    const html = await seo.render(path, 'https://internium.app');
+    assert.ok(html.includes('class="seo-offer"') && html.indexOf('class="seo-offer"') < html.indexOf('class="seo-body"'), path);
+    assert.ok(html.includes('Email the director, free') && html.includes('href="/pricing"'), path);
+  }
 });
