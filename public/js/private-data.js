@@ -43,6 +43,8 @@ export const PRIVATE_PREFIXES = ['fieldwork-ai-send:', 'fieldwork-voice-used:'];
 export const KEPT = [
   'fieldwork-gmail-sent', // today's date and how many emails went out, so the daily limit can't be reset
   'fieldwork-school-visit', // today's date
+  'fieldwork-trial-welcome:', // + the date a free trial ends: its welcome pop-up was shown (so it isn't shown again after signing back in)
+  'fieldwork-trial-last:', // + the same date: the "trial ends soon" pop-up was shown
   'fieldwork-signin-nudged',
   'fieldwork-pilot-offer', // when the pilot pop-up was last turned down
   'fieldwork-notice', // "Signed out.", shown once after the page reloads

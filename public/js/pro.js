@@ -40,8 +40,49 @@ export async function refreshStatus() {
   // The whole page wears the plan: silver glass on Free, gold on Pro, diamond on Diamond (style.css).
   document.body.dataset.tier = tier();
   paintPlans();
+  trialNotice();
   window.dispatchEvent(new CustomEvent('fieldwork:plan'));
   return status;
+}
+
+/** Once per account on this device: "Pro is free for three days", and again on the trial's last day. */
+function trialNotice() {
+  const t = status.trial;
+  if (!t?.endsAt || $('dialog')?.open) return;
+  const left = new Date(t.endsAt).valueOf() - Date.now();
+  if (!(left > 0)) return;
+  const stage = left < 86400000 ? 'last' : 'welcome';
+  const key = stage === 'last' ? `fieldwork-trial-last:${t.endsAt}` : `fieldwork-trial-welcome:${t.endsAt}`;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+  } catch {
+    return; // storage blocked: better no pop-up than one on every page
+  }
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][t.days] || String(t.days);
+  const ends = new Date(t.endsAt).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  const body =
+    stage === 'welcome'
+      ? openDialog(`Internium Pro is free for ${words} days`, [
+          `Your new account has every Pro tool until ${ends}: AI application help, forms, emails, interview practice and Local Scout, with ${t.cap.toLocaleString()} credits to spend.`,
+        ])
+      : openDialog('Your free trial ends soon', [
+          `Pro stays on until ${ends}${typeof t.credits === 'number' ? `, with ${t.credits.toLocaleString()} credits left` : ''}. Upgrade to keep it, with 1,000 credits a month.`,
+        ]);
+  body.closest('dialog').classList.add('trial-dialog');
+  const actions = el('div', null, 'form-actions');
+  // Store rules: no prices or buy buttons in the phone app.
+  if (!inApp() && config.checkout) {
+    const up = el('a', 'Upgrade now', 'button');
+    up.href = '#plans/monthly';
+    up.addEventListener('click', () => closeDialog());
+    actions.append(up);
+  }
+  const later = el('button', stage === 'welcome' ? 'Start exploring' : 'Maybe later', inApp() || !config.checkout ? 'button' : 'button ghost');
+  later.type = 'button';
+  later.addEventListener('click', () => closeDialog());
+  actions.append(later);
+  body.append(actions);
 }
 
 export const isPro = () => status.plan === 'pro' || status.plan === 'preview';
@@ -52,14 +93,14 @@ export const tier = () => (status.tier === 'diamond' ? 'diamond' : isPro() ? 'pr
 export const freeConnect = () => (status.connect && typeof status.connect.left === 'number' ? status.connect : null);
 export const aiAvailable = () => !!config.ai;
 /** When credits come back, as a sentence to add, or '' for the pilot (they don't). */
-export const refillText = () => (status.pilot ? '' : ' They refill on the 1st.');
+export const refillText = () => (status.pilot || status.trial ? '' : ' They refill on the 1st.');
 /** Credits left this month (pilot: in all), or null when unknown. */
 export const creditsLeft = () => (typeof status.remaining?.credits === 'number' ? status.remaining.credits : null);
 /** What one use of a tool costs in credits. */
 export const creditCost = (action) => status.costs?.[action] ?? null;
 /** Headers that carry Pro access (preview code or session). */
 export { proHeaders };
-export const planLabel = () => (status.pilot ? 'Pilot' : status.tier === 'diamond' ? 'Diamond' : status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
+export const planLabel = () => (status.pilot ? 'Pilot' : status.trial ? 'Free trial' : status.tier === 'diamond' ? 'Diamond' : status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
 
 /** True when Pro tools can run; otherwise shows the upgrade dialog and returns false. */
 export async function ensurePro(title = 'This is a Pro tool') {
@@ -79,11 +120,17 @@ function paintPlans() {
   const tag = $('pro-tag');
   if (!tag) return;
   if (isPro()) {
-    tag.textContent = status.pilot ? 'On with the pilot' : status.plan === 'preview' ? 'Preview active' : 'Active';
+    tag.textContent = status.pilot ? 'On with the pilot' : status.trial ? 'Free trial' : status.plan === 'preview' ? 'Preview active' : 'Active';
     const r = status.remaining;
     $('pro-note').textContent =
       r && typeof r.credits === 'number'
-        ? `${r.credits.toLocaleString()} of ${r.cap.toLocaleString()} credits left${status.pilot ? ` in the pilot, until ${shortDate(status.pilot.endsAt)}.` : ' this month. They refill on the 1st.'}`
+        ? `${r.credits.toLocaleString()} of ${r.cap.toLocaleString()} credits left${
+            status.pilot
+              ? ` in the pilot, until ${shortDate(status.pilot.endsAt)}.`
+              : status.trial
+                ? ` in your free trial, until ${shortDate(status.trial.endsAt)}. Get Pro to keep it after that.`
+                : ' this month. They refill on the 1st.'
+          }`
         : 'Pro is active on this device.';
   } else {
     tag.textContent = config.checkout ? (config.checkout.mode === 'test' ? 'Test mode' : 'Available') : 'Coming soon';

@@ -106,7 +106,8 @@ function resumePending() {
   startCheckout(['season', 'diamond'].includes(pending.plan) ? pending.plan : 'monthly');
 }
 
-const status = () => (proStatus().plan === 'pro' ? 'pro' : proStatus().plan === 'preview' ? 'preview' : 'free');
+// A free trial (or the old pilot) is Pro to use but not bought, so the Plans page still sells Pro to them.
+const status = () => (proStatus().plan === 'pro' && !proStatus().trial && !proStatus().pilot ? 'pro' : proStatus().plan === 'preview' ? 'preview' : 'free');
 
 async function loadInfo() {
   const headers = config ? await authHeaders() : null;
@@ -182,7 +183,7 @@ async function waitForPro() {
   banner([el('p', 'Payment received. Switching on Pro…')], 'wait');
   for (let i = 0; i < 20; i++) {
     await refreshStatus();
-    if (isPro() && proStatus().plan === 'pro' && !proStatus().pilot) {
+    if (isPro() && proStatus().plan === 'pro' && !proStatus().pilot && !proStatus().trial) {
       banner([el('p', tier() === 'diamond' ? 'Diamond is on. Thank you! Your 2,500 credits are ready.' : 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
       celebrate();
       history.replaceState(null, '', '#plans');

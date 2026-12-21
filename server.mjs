@@ -509,6 +509,7 @@ export function createApp({
         costs: CREDIT_COST,
         school: who?.school || null,
         pilot: who?.pilot || null,
+        trial: who?.trial || null,
       });
     }
 
