@@ -66,3 +66,16 @@ test('the SQL keeps trial credits apart and stops a trial spending paid credits'
   assert.ok(sql.includes("grant execute on function public.refund_trial_credits(uuid, text) to service_role"));
   assert.ok(!/trial_members/.test(sql), 'no table of automatic trials');
 });
+
+test('the trial card can open on every page: the app and the standalone pages share one card', () => {
+  const read = (f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
+  const card = read('trial-offer.js');
+  assert.match(read('site.js'), /mountTrialOffer\(\)/, 'pricing, guides and program pages mount it');
+  assert.match(read('pro.js'), /scheduleTrialOffer\(/, 'the app schedules the same card');
+  assert.match(card, /fieldwork-trial-offer/, 'once per browser, the key the app already used');
+  assert.match(card, /inApp\(\)/, 'never in the phone app');
+  assert.match(card, /\$19\.99 a month/, 'the price after the trial is stated');
+  assert.ok(!/innerHTML|style\s*=/.test(card), 'text only, no inline styles (CSP)');
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+  assert.match(css, /dialog\.trial-card/, 'styled in style.css');
+});
