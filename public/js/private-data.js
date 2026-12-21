@@ -44,6 +44,7 @@ export const KEPT = [
   'fieldwork-gmail-sent', // today's date and how many emails went out, so the daily limit can't be reset
   'fieldwork-school-visit', // today's date
   'fieldwork-trial-offer', // a yes: the free trial pop-up was shown on this device
+  'fieldwork-trial-clock', // sessionStorage: when this visit's first page opened, so the trial card waits 20 seconds in all
   'fieldwork-trial-last:', // + the date a free trial ends: its "trial ends soon" pop-up was shown
   'fieldwork-signin-nudged',
   'fieldwork-pilot-offer', // when the pilot pop-up was last turned down

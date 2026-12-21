@@ -45,49 +45,13 @@ export async function refreshStatus() {
   return status;
 }
 
-const OFFER_KEY = 'fieldwork-trial-offer';
-let offerTimer = null;
-
-/** The free trial on the website: an offer to try Pro (once per device), and a reminder on the trial's last day. */
+/** The free trial on the website: the golden offer card (trial-offer.js), and a reminder on the trial's last day. */
 function trialNotice() {
   if (inApp()) return; // store rules: no prices or buy buttons in the phone app
   const t = status.trial;
   if (t?.endsAt) return trialEnding(t);
   // The offer: to anyone who hasn't had Pro, once, after they've had 20 seconds to look around.
-  if (offerTimer || !config.checkout || isPro() || !status.trialOffer) return;
-  try {
-    if (localStorage.getItem(OFFER_KEY)) return;
-  } catch {
-    return; // storage blocked: better no pop-up than one on every page
-  }
-  offerTimer = setTimeout(trialOffer, 20000);
-}
-
-function trialOffer() {
-  if (isPro() || !status.trialOffer || $('dialog')?.open) {
-    offerTimer = null; // try again on the next status check
-    return;
-  }
-  try {
-    localStorage.setItem(OFFER_KEY, '1');
-  } catch {
-    return;
-  }
-  const free = new Date(Date.now() + 3 * 86400000);
-  const body = openDialog('Try Internium Pro free for 3 days', [
-    'Every Pro tool: applications done with AI, form answers, a résumé for each listing, emails to professors and interview practice.',
-    `Add a card to start. You won’t be charged until ${shortDate(free)}, and you can cancel before then on the Billing page and pay nothing. After that, Pro is $19.99 a month.`,
-  ]);
-  body.closest('dialog').classList.add('trial-dialog');
-  const go = el('a', 'Start free trial', 'button');
-  go.href = '#plans/trial';
-  go.addEventListener('click', () => closeDialog());
-  const later = el('button', 'Not now', 'button ghost');
-  later.type = 'button';
-  later.addEventListener('click', () => closeDialog());
-  const actions = el('div', null, 'form-actions');
-  actions.append(go, later);
-  body.append(actions);
+  scheduleTrialOffer(() => !!config.checkout && !isPro() && !!status.trialOffer && !status.trial, '#plans/trial');
 }
 
 /** In the last 24 hours of a trial, once: when the card will be charged, and where to cancel. */

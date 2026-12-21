@@ -1,13 +1,15 @@
-// Shared bits for the standalone pages (pricing, schools, policies): the logo mark,
-// the credit calculator where there is one, and the monthly/season switch on pricing.
+// Shared bits for the standalone pages (pricing, schools, policies, program and guide pages): the logo
+// mark, the free-trial card, the credit calculator where there is one, and the monthly/season switch on pricing.
 import { mountBrandMarks } from './brand.js';
 import { mountSpotlight, mountTilt } from './motion.js';
 import { mountCreditCalc } from './credit-calc.js';
 import { mountOffer } from './offer.js';
+import { mountTrialOffer } from './trial-offer.js';
 import { countVisit, noteTool } from './visit.js';
 
 mountBrandMarks();
 mountOffer();
+mountTrialOffer(); // the free-trial card, on these pages too (once per browser)
 countVisit();
 mountSpotlight();
 mountTilt();
