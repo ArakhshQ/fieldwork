@@ -186,9 +186,11 @@ function upsell(title) {
     openDialog(title, ['This is a Pro tool. If you have Internium Pro, sign in with the same account and it’s on here too.']);
     return;
   }
-  const body = openDialog(title, [
-    'Pro has 60 Local Scout searches and 1,000 AI credits a month, and does the applying work with you: forms, résumé, emails and interview practice.',
-  ]);
+  const body = openDialog(title, []);
+  body.closest('dialog').classList.add('upsell-dialog');
+  const list = el('ul', null, 'upsell-list');
+  for (const line of ['Application forms filled in, with a cover letter', 'Your résumé rewritten for each listing', 'Emails to professors and employers, and the follow-ups', 'Interview practice and a coach who knows your plan']) list.append(el('li', line));
+  body.append(list);
   const actions = el('div', null, 'form-actions');
   if (config.checkout) {
     const a = el('a', 'Get Pro for $19.99 a month', 'button');
@@ -198,11 +200,12 @@ function upsell(title) {
     see.href = '#plans';
     see.addEventListener('click', () => closeDialog());
     if (status.trialOffer) {
-      // A first plan can start with 3 free days instead.
-      const tryIt = el('a', 'Try free for 3 days', 'button ghost');
+      // A first plan can start with 3 free days: that comes first, with its terms beside it.
+      const tryIt = el('a', 'Try it free for 3 days', 'button');
       tryIt.href = '#plans/trial';
       tryIt.addEventListener('click', () => closeDialog());
-      actions.append(a, tryIt, see);
+      actions.append(tryIt, see);
+      body.append(el('p', '$0 today, with 150 AI credits. Then $19.99 a month unless you cancel first. Card needed.', 'upsell-terms'));
     } else actions.append(a, see);
   } else {
     body.append(el('p', 'Pro opens soon.', 'fine'));
@@ -214,6 +217,14 @@ function upsell(title) {
     actions.append(b);
   }
   body.append(actions);
+  if (config.checkout) {
+    // Not ready to add a card: something real to try first.
+    const p = el('p', null, 'upsell-free');
+    const free = el('a', 'Check your résumé free');
+    free.href = '/resume-check';
+    p.append(document.createTextNode('Not ready? '), free, document.createTextNode(' and see what it can do.'));
+    body.append(p);
+  }
 }
 
 function afterUse(data) {

@@ -12,6 +12,7 @@ import { countTo } from './motion.js';
 import { openVoice, voiceAvailable, voiceFreeUsed } from './voice.js';
 import { lookupPerson, personPhoto } from './person-photo.js';
 import { buildHomeSearch, canDictate, dictate } from './home-search.js';
+import { mountShowcase } from './showcase.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -317,6 +318,7 @@ function checkMapLayout() {
 
 export function renderHome() {
   buildHomeSearch();
+  mountShowcase();
   buildHomeScout();
   buildHomeConnect();
   mountScanner($('home-scan'));

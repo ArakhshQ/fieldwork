@@ -27,14 +27,15 @@
     <a class="offer-bar" href="/#plans/trial" hidden><strong>Try Pro free for 3 days.</strong> Then $19.99 a month. Cancel anytime. <span>Start free trial</span></a>
     <header class="site-header">
       <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
-      <nav aria-label="Site"><a href="/pricing" aria-current="page">Pricing</a><a href="/schools">For schools</a></nav>
-      <div class="account"><a class="button small" href="/">Open Internium</a></div>
+      <nav aria-label="Site"><a href="/summer-internships">Internships</a><a href="/resume-check">Résumé<span class="seo-wide"> check</span></a><a href="/pricing" aria-current="page">Pricing</a></nav>
+      <div class="account"><a class="button small" href="/">Open<span class="seo-wide"> Internium</span></a></div>
     </header>
 
     <main id="main" class="page pricing">
       <div class="pricing-head">
         <h1>Search free. Go Pro when you’re applying.</h1>
         <p>Finding internships and research is free for everyone. Pro does the applying work with you: it reads each listing, fills out the form, tailors your résumé and writes your emails.</p>
+        <p class="pricing-try"><a href="/resume-check">See what it can do first: check your résumé free</a></p>
         <div class="cycle-toggle" data-cycle-toggle role="group" aria-label="Billing period">
           <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
           <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Lowest price</span></button>
@@ -60,6 +61,17 @@
           <h3>Pro</h3>
           <p class="price when-monthly"><s class="was">$24.99</s><strong>$19.99</strong><span>a month, 20% off until March 15</span></p>
           <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
+          <div class="plan-buy when-monthly trial-only" hidden>
+            <a class="button" href="/#plans/trial">Try it free for 3 days</a>
+            <ol class="trial-line">
+              <li><b>Today</b><span>$0. Add a card and use 150 AI credits.</span></li>
+              <li><b>In 3 days</b><span>$19.99 a month starts, with 1,000 credits. Cancel before then and pay nothing.</span></li>
+            </ol>
+            <a class="plan-skip" href="/#plans/monthly">Or get Pro now for $19.99 a month</a>
+          </div>
+          <a class="button no-trial when-monthly" href="/#plans/monthly">Get Pro: $19.99 a month</a>
+          <a class="button when-season" href="/#plans/season">Get Pro: $79 for 4 months</a>
+          <p class="fine">Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.</p>
           <p class="plan-lead">AI that does the applying work with you.</p>
           <ul>
             <li>60 Local Scout searches a month: employers’ own sites near you, ranked by fit</li>
@@ -70,8 +82,6 @@
             <li>Writes your application emails and follow-ups</li>
             <li>Coach, interview practice, lab briefings and professor emails</li>
           </ul>
-          <a class="button" id="pro-cta" href="/#plans/monthly">Get Pro</a>
-          <p class="fine">Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.</p>
         </article>
 
         <article class="plan plan-diamond">
@@ -123,6 +133,7 @@
               <tr><th scope="row">Step-by-step applying</th><td>Guided</td><td>Done with AI</td></tr>
               <tr><th scope="row">Eligibility and deadline check</th><td>—</td><td>Yes</td></tr>
               <tr><th scope="row">Application forms filled in</th><td>—</td><td>Yes</td></tr>
+              <tr><th scope="row">Résumé check</th><td>Score and first fixes</td><td>Every fix, every version</td></tr>
               <tr><th scope="row">Résumé tailored to each listing</th><td>—</td><td>Yes</td></tr>
               <tr><th scope="row">Emails, cover letters and follow-ups</th><td>Templates</td><td>Written for you</td></tr>
               <tr><th scope="row">Coach and interview practice</th><td>—</td><td>Yes</td></tr>
@@ -133,20 +144,21 @@
 
       <section class="pricing-section faq" aria-labelledby="faq-title">
         <h2 id="faq-title">Questions</h2>
-        <details><summary>Can I cancel anytime?</summary><p>Yes. Go to Plans in Internium and press Manage billing. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
-        <details><summary>What’s the season plan?</summary><p>$79 covers four months, which is about one application season. It renews every four months until you cancel, and it’s 21% less than paying monthly.</p></details>
+        <details class="trial-only" hidden><summary>How does the free trial work?</summary><p>You add a card on Stripe’s checkout and pay $0. For 3 days every Pro tool is on, with 150 AI credits. After 3 days the monthly plan starts at $19.99, unless you cancel on the Billing page before then. One trial per account.</p></details>
+        <details><summary>Can I cancel anytime?</summary><p>Yes. Go to Plans in Internium, open Manage billing and press Cancel. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
+        <details><summary>What’s the season plan?</summary><p>$79 covers four months, which is about one application season. It renews every four months until you cancel. That’s about the same as four months at today’s $19.99, and it stays at $79 when the monthly price goes back to $24.99 on March 15.</p></details>
         <details><summary>Can I get a refund?</summary><p>No. Payments aren’t refunded, but when you cancel, Pro stays on until the end of the period you paid for. See <a href="/subscriptions">billing and cancelling</a>.</p></details>
         <details><summary>Is my payment safe?</summary><p>Payments go through Stripe. Internium never sees or stores your card number.</p></details>
-        <details><summary>What happens if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month. One Local Scout search uses 90 credits; a coach message uses 2.</p></details>
+        <details><summary>What happens if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month. A résumé review uses 20 and a coach message uses 2. Local Scout doesn’t use credits.</p></details>
         <details><summary>Does Internium send applications for me?</summary><p>It fills out everything and writes your emails, but you always press Submit or Send yourself. Employers’ hiring systems only accept applications from the applicant, and it keeps you in control of what goes out.</p></details>
         <details><summary>Can my school pay for it?</summary><p>If your school has an Internium plan, you get Pro free with your school email. Career offices can <a href="/schools">see school plans</a>.</p></details>
         <details><summary>Does Internium guarantee an internship?</summary><p>No one can promise that. Internium finds more real openings, helps you apply well, and makes sure you follow up.</p></details>
       </section>
 
       <section class="pricing-cta">
-        <h2>Start free today.</h2>
-        <p>Search as much as you like. Upgrade when you’re ready to apply.</p>
-        <div class="row-actions"><a class="button" href="/">Open Internium</a><a class="button ghost" href="/#plans/monthly">Get Pro</a></div>
+        <h2>Not sure yet? Try it on your own résumé.</h2>
+        <p>You get a score and your first fixes in about 30 seconds. Free, no account.</p>
+        <div class="row-actions"><a class="button" href="/resume-check">Check my résumé free</a><a class="button ghost" href="/">Find internships</a></div>
       </section>
     </main>
 

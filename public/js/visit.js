@@ -119,6 +119,7 @@ const TOOLS = {
   'pro/coach': 'Coach chat',
   'pro/application': 'Application drafts',
   'pro/review': 'Résumé review',
+  'resume-check/open': 'Résumé check: opened the rest',
   'pro/resume-import': 'Résumé import',
   'pro/letter': 'Letter writer',
   'pro/interview/start': 'Interview practice',

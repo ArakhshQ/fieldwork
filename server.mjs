@@ -25,6 +25,7 @@ import { createVoice } from './lib/voice.mjs';
 import { createSpeech } from './lib/speech.mjs';
 import { createTranscriber } from './lib/transcribe.mjs';
 import { createSeo } from './lib/seo.mjs';
+import { createResumeCheck } from './lib/resume-check.mjs';
 import { withPhrase } from './lib/phrase.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -44,7 +45,7 @@ const MIME = {
   '.xml': 'application/xml; charset=utf-8',
 };
 // Old addresses that moved.
-const REDIRECTS = { '/upgrade': '/pricing', '/upgrade.html': '/pricing' };
+const REDIRECTS = { '/upgrade': '/pricing', '/upgrade.html': '/pricing', '/resume': '/resume-check', '/resume-checker': '/resume-check' };
 // Friendly URLs for the policy pages.
 const ALIASES = {
   '/': '/index.html',
@@ -53,6 +54,7 @@ const ALIASES = {
   '/privacy': '/privacy.html',
   '/subscriptions': '/subscriptions.html',
   '/pricing': '/pricing.html',
+  '/resume-check': '/resume-check.html',
   '/schools': '/schools.html',
   '/admin': '/admin.html',
 };
@@ -211,6 +213,7 @@ export function createApp({
   const speech = createSpeech({ env });
   const transcriber = createTranscriber({ env });
   const seo = createSeo({ catalog, research, clock });
+  const resumeCheck = createResumeCheck({ env, clock });
   const admin = createAdmin({ env, fetchImpl, clock, ai });
   const visits = createVisits({ env, fetchImpl, clock });
   const people = createPeople({ env, fetchImpl, lookup, clock });
@@ -536,6 +539,9 @@ export function createApp({
     }
     if (url.pathname === '/api/scout/lite' && req.method === 'POST')
       return scoutLite.handle(req, res, { send, ai, pro, env, fetchImpl, headers });
+
+    if ((url.pathname === '/api/resume-check' || url.pathname === '/api/resume-check/open') && req.method === 'POST')
+      return resumeCheck.handle(req, res, url, { send, ai, pro, readBody });
 
     if (url.pathname.startsWith('/api/pro/') && req.method === 'POST') {
       const handled = await handlePro(req, res, url, { send, ai, pro, research, env, fetchImpl, clock, gatherCache, headers, lookup, limits });

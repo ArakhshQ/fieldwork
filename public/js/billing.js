@@ -11,6 +11,7 @@ import { signInDialog } from './profile.js';
 import { mountCreditCalc } from './credit-calc.js';
 import { showBilling } from './billing-page.js';
 import { noteTool, outcome } from './visit.js';
+import { lastCheck } from './resume-result.js';
 
 const PENDING = 'fieldwork-pending-checkout';
 let config = null;
@@ -146,7 +147,12 @@ export async function paint() {
   cta.disabled = !config;
   $('cycle-toggle').hidden = s === 'pro';
   const trialBtn = $('trial-cta');
-  if (trialBtn) trialBtn.hidden = !config || s === 'pro' || cycle !== 'monthly' || proStatus().trialOffer === false;
+  if (trialBtn) {
+    trialBtn.hidden = !config || s === 'pro' || cycle !== 'monthly' || proStatus().trialOffer === false;
+    // One clear first choice: the free days while they're possible, else Get Pro.
+    cta.classList.toggle('ghost', !trialBtn.hidden);
+    if (!trialBtn.hidden) cta.textContent = 'Or get Pro now: $19.99 a month';
+  }
   const diamond = $('diamond-cta');
   if (diamond) {
     const open = !!config?.plans?.includes('diamond');
@@ -199,7 +205,13 @@ async function waitForPro() {
       banner([el('p', t ? `Your free trial has started. Every Pro tool is on, with ${t.cap} AI credits to try them.${t.endsAt ? ` Your card is charged $19.99 on ${shortDate(t.endsAt)} unless you cancel on the Billing page before then.` : ''}` : tier() === 'diamond' ? 'Diamond is on. Thank you! Your 2,500 credits are ready.' : 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
       celebrate();
       history.replaceState(null, '', '#plans');
-      paint();
+      await paint();
+      const check = lastCheck();
+      if (check) {
+        const go = el('a', 'Open all my résumé fixes', 'button small');
+        go.href = '#ai/resume';
+        banner([el('p', t ? `Your free trial has started, with ${t.cap} AI credits.${t.endsAt ? ` Your card is charged $19.99 on ${shortDate(t.endsAt)} unless you cancel on the Billing page before then.` : ''}` : 'Pro is on. Thank you!'), go], 'ok');
+      }
       return;
     }
     await new Promise((r) => setTimeout(r, 3000));
