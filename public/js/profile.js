@@ -5,7 +5,7 @@ import { onlyInThisBrowser } from './private-data.js';
 import { noteTool } from './visit.js';
 import {
   getState, saveProfile, deleteWorkspace, deleteAccount, signInWithGoogle, signInWithGoogleToken, signOut, saveEverything, getResume, setResume,
-  signUpWithEmail, signInWithEmail, verifyEmailCode, resendSignupCode, sendPasswordReset, setPassword,
+  accountsSettled, whenAccountsSettle, signUpWithEmail, signInWithEmail, verifyEmailCode, resendSignupCode, sendPasswordReset, setPassword,
 } from './store.js';
 import { squarePhoto, paintAvatar } from './photo.js';
 import { canUseGoogleButton, renderGoogleButton } from './google-signin.js';
@@ -59,6 +59,11 @@ export function renderAccountButton() {
  */
 export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 'signin' } = {}) {
   const { google, googleOrigin, accounts, emailAccounts } = getState();
+  // Tapped in the page's first moments: wait for sign-in to be ready. Signed in after all? Nothing to ask.
+  if (!accounts && !accountsSettled()) {
+    whenAccountsSettle().then(() => !getState().user && accountsSettled() && signInDialog({ title, why, mode }));
+    return;
+  }
   if (!accounts) {
     openDialog('Accounts are coming soon', ['Sign-in isn’t switched on yet. Your work is saved on this device in the meantime.']);
     return;
@@ -66,6 +71,7 @@ export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 
   // Which feature sent them here, by its fixed heading ("Sign in to search by voice").
   noteTool(`${mode === 'signup' ? 'Opened sign-up' : 'Opened sign-in'}${title === 'Sign in to Internium' ? '' : `: ${title}`}`);
   const body = openDialog(title, [why || 'Keep your profile, saved items and applications on every device.']);
+  if (title !== 'Sign in to Internium') $('dialog-title').dataset.own = title;
   // Google refuses sign-in inside Instagram's and TikTok's own browsers, so there it's email.
   const app = emailAccounts ? inAppBrowser() : '';
   if (app) body.append(el('p', `Use your email here. Google doesn’t allow its sign-in inside ${app}. To use Google, open internium.app in Safari or Chrome.`, 'in-app-note'));
@@ -225,7 +231,8 @@ function resendButton(send) {
 /** One email step: a form that shows its own errors and keeps the button busy while it works. */
 function step(panel, { mode, lead, fields, submit, run, links = [] }) {
   const h = $('dialog-title');
-  if (h && TITLES[mode]) h.textContent = TITLES[mode];
+  // "Start your free trial" stays the heading while they sign in or sign up; the later steps name themselves.
+  if (h && TITLES[mode]) h.textContent = (['signin', 'signup'].includes(mode) && h.dataset.own) || TITLES[mode];
   // The 'why' line under the title only fits signing in and signing up.
   const why = h?.nextElementSibling;
   if (why?.tagName === 'P' && TITLES[mode]) why.hidden = !['signin', 'signup'].includes(mode);

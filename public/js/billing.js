@@ -5,7 +5,7 @@
 //   #plans/thanks                  back from Stripe: wait for Pro to switch on
 //   #plans/billing                 the Billing page (billing-page.js): plan, renewal, credits, payments, cancelling
 import { $, el, toast, celebrate, shortDate } from './ui.js';
-import { accessToken, getState } from './store.js';
+import { accessToken, getState, whenAccountsSettle } from './store.js';
 import { refreshStatus, isPro, proStatus, tier } from './pro.js';
 import { signInDialog } from './profile.js';
 import { mountCreditCalc } from './credit-calc.js';
@@ -46,9 +46,19 @@ async function authHeaders() {
   return token ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } : null;
 }
 
+/** Whether someone has signed in on this browser before. */
+function hadAccount() {
+  try {
+    return !!localStorage.getItem('fieldwork-last-account');
+  } catch {
+    return false;
+  }
+}
+
 /** Start Stripe Checkout for a plan, signing in first if needed. */
 export async function startCheckout(plan, { trial = false } = {}) {
   if (!config) return toast('Pro checkout opens soon. Everything else is free to use now.');
+  await whenAccountsSettle(); // arriving straight from a "Start free trial" link, sign-in isn't ready yet
   if (status() === 'pro') return plan === 'diamond' ? openBilling() : toast('You already have Pro.');
   const headers = await authHeaders();
   if (!headers) {
@@ -58,10 +68,12 @@ export async function startCheckout(plan, { trial = false } = {}) {
       /* storage blocked: they'll press Get Pro again after signing in */
     }
     signInDialog({
-      title: trial ? 'Sign in to start your free trial' : 'Sign in to get Pro',
+      title: trial ? 'Start your free trial' : 'Get Internium Pro',
       why: trial
-        ? 'Pro is attached to your account, so it works on every device. After you sign in, you’ll add a card on Stripe’s secure checkout. Nothing is charged for 3 days.'
-        : 'Pro is attached to your account, so it works on every device. After you sign in, you’ll go straight to Stripe’s secure checkout.',
+        ? 'First, an account, so Pro works on every device. Then you add a card on Stripe’s secure checkout. $0 today; $19.99 a month after 3 days unless you cancel.'
+        : 'First, an account, so Pro works on every device. Then you go straight to Stripe’s secure checkout.',
+      // Most people buying for the first time have no account yet.
+      mode: hadAccount() ? 'signin' : 'signup',
     });
     return;
   }

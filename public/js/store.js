@@ -370,7 +370,25 @@ async function loadAccount(user) {
 }
 
 /** Wire up accounts. Returns the Supabase client, or null when accounts are off. */
-export async function initAccounts(config, { onMoved } = {}) {
+// Until the page has asked who is signed in, nobody knows whether accounts are on. Someone who taps
+// "Start free trial" on another page arrives before that, and must wait a moment, not be turned away.
+let settled = false;
+let settle;
+const settling = new Promise((r) => (settle = r));
+export const accountsSettled = () => settled;
+/** Resolves once sign-in is ready (or, at worst, after `ms`). */
+export const whenAccountsSettle = (ms = 12000) => (settled ? Promise.resolve() : Promise.race([settling, new Promise((r) => setTimeout(r, ms))]));
+
+export async function initAccounts(config, options) {
+  try {
+    return await openAccounts(config, options);
+  } finally {
+    settled = true;
+    settle();
+  }
+}
+
+async function openAccounts(config, { onMoved } = {}) {
   if (!config?.url || !config?.key || !window.supabase?.createClient) {
     emit();
     return null;
