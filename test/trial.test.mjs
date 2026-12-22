@@ -79,3 +79,15 @@ test('the trial card can open on every page: the app and the standalone pages sh
   const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
   assert.match(css, /dialog\.trial-card/, 'styled in style.css');
 });
+
+test('a trial or plan link from another page waits for sign-in to be ready instead of saying accounts are off', async () => {
+  const { readFile: read } = await import('node:fs/promises');
+  const src = (p) => read(new URL(`../public/js/${p}`, import.meta.url), 'utf8');
+  const [billing, profile, store, main] = await Promise.all(['billing.js', 'profile.js', 'store.js', 'main.js'].map(src));
+  const start = billing.slice(billing.indexOf('export async function startCheckout'));
+  assert.ok(start.indexOf('await whenAccountsSettle()') > 0 && start.indexOf('await whenAccountsSettle()') < start.indexOf('await authHeaders()'), 'asks who is signed in only once that is known');
+  const dialog = profile.slice(profile.indexOf('export function signInDialog'));
+  assert.ok(dialog.indexOf('!accountsSettled()') > 0 && dialog.indexOf('!accountsSettled()') < dialog.indexOf('Accounts are coming soon'));
+  assert.match(store, /finally \{\s*settled = true;\s*settle\(\);/, 'settles even when accounts are off or the sign-in service is down');
+  assert.ok(main.indexOf("new Event('fieldwork:config')") < main.indexOf('await initAccounts('), 'the order that made the wait necessary');
+});
