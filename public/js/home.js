@@ -3,6 +3,7 @@ import { $, el, daysUntil, shortDate, downloadCalendar, applicationEvent, toast 
 import { getState, getResume, allOutreach, getOutreach } from './store.js';
 import { icon } from './icons.js';
 import { isPro } from './pro.js';
+import { inApp } from './platform.js';
 import { openScoutFor, freeScoutBadge } from './studio.js';
 import { connectionSummary, openConnectFor } from './connect.js';
 import { paintCampusStrip, paintSchoolInvite, paintNudges } from './campus.js';
@@ -318,6 +319,7 @@ function checkMapLayout() {
 
 export function renderHome() {
   buildHomeSearch();
+  mountReveal();
   mountShowcase();
   buildHomeScout();
   buildHomeConnect();
@@ -332,7 +334,9 @@ export function renderHome() {
   const { profile, saved, applications } = getState();
   // The heading always carries the name and what Internium is (new visitors, search engines and
   // Google's app review read it). The line under it greets a student who gave a name.
-  $('home-tag').textContent = profile.name ? `${greeting(profile.name)}. What are you looking for?` : 'What are you looking for?';
+  $('home-tag').textContent = profile.name ? `${greeting(profile.name)}. What are you looking for?` : 'Say the internship or research you want. Internium finds what’s open and helps you apply.';
+  // The Pro section is for visitors who could buy it on the website: never in the phone app, never for Pro.
+  $('home-pro').hidden = inApp() || isPro();
   paintOpenStrip($('home-strip'));
   paintConnectExamples($('home-connect-examples'));
   paintTrustCount($('trust-count'));
@@ -416,4 +420,31 @@ export function renderHome() {
     s.querySelector('span:last-child').textContent = label;
     countTo(s.querySelector('strong'), n);
   });
+}
+
+// The plan arrives after the first paint: hide the Pro section as soon as we know the student has Pro.
+if (typeof window !== 'undefined')
+  window.addEventListener('fieldwork:plan', () => {
+    const band = $('home-pro');
+    if (band) band.hidden = inApp() || isPro();
+  });
+
+// Home's sections rise in gently as they come on screen. Only marked once the observer exists, so
+// without it (or with reduced motion) everything simply shows.
+let revealDone = false;
+export function mountReveal() {
+  if (revealDone || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  revealDone = true;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries)
+        if (e.isIntersecting) {
+          e.target.classList.add('lp-in');
+          io.unobserve(e.target);
+        }
+    },
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+  );
+  for (const band of document.querySelectorAll('.home .lp-band')) io.observe(band);
+  document.documentElement.classList.add('lp-reveal');
 }
