@@ -4,6 +4,8 @@
 // subscription once billing is live. Drafts open in the student's own Gmail or
 // Outlook; Internium never sends email itself.
 import { inApp } from './platform.js';
+import { scheduleTrialOffer } from './trial-offer.js';
+import { hideOffer } from './offer.js';
 import { noteTool, toolName, outcome } from './visit.js';
 import { $, el, toast, openDialog, closeDialog, externalLink, shortDate } from './ui.js';
 import { mailEditor } from './mail-editor.js';
@@ -49,6 +51,8 @@ export async function refreshStatus() {
 function trialNotice() {
   if (inApp()) return; // store rules: no prices or buy buttons in the phone app
   const t = status.trial;
+  // The free-trial line at the top of the page is only for someone who can still start a trial.
+  if (!config.checkout || isPro() || !status.trialOffer || t) hideOffer();
   if (t?.endsAt) return trialEnding(t);
   // The offer: to anyone who hasn't had Pro, once, after they've had 20 seconds to look around.
   scheduleTrialOffer(() => !!config.checkout && !isPro() && !!status.trialOffer && !status.trial, '#plans/trial');
