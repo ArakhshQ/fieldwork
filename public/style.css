@@ -4065,3 +4065,13 @@ body[data-cycle='season'] .when-monthly, body[data-cycle='monthly'] .when-season
 .upsell-dialog .form-actions { margin-top: 14px; }
 .upsell-free { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 0.95rem; }
 .upsell-free a { color: #f0dc9c; font-weight: 600; }
+
+/* The week pass: one line beside the plans */
+.week-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; max-width: 920px; margin: 22px 0 0; padding: 18px 22px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.pricing .week-offer { max-width: none; margin-top: 26px; }
+.week-offer[hidden] { display: none; }
+.week-offer > div { display: grid; gap: 3px; flex: 1 1 320px; }
+.week-offer strong { font-size: 1.05rem; }
+.week-offer span { color: var(--ink-2); line-height: 1.45; }
+.upsell-week, .check-week { display: block; margin-top: 12px; font-weight: 600; text-underline-offset: 4px; }
+.check-unlock .check-week { margin: 0; color: #1c1503; grid-column: 1 / -1; }

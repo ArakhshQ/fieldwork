@@ -15,10 +15,10 @@ let busy = false;
 async function offerFor() {
   try {
     const [config, status] = await Promise.all([fetch('/api/config').then((r) => r.json()), fetch('/api/pro/status').then((r) => r.json())]);
-    if (!config?.pro?.checkout) return '';
-    return status?.trialOffer ? 'trial' : 'pro';
+    if (!config?.pro?.checkout) return { offer: '' };
+    return { offer: status?.trialOffer ? 'trial' : 'pro', week: !!config.pro.checkout.plans?.includes('week') };
   } catch {
-    return '';
+    return { offer: '' };
   }
 }
 
@@ -32,7 +32,7 @@ async function check(input) {
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
   try {
     const [data, offer] = await Promise.all([runCheck({ ...input, target: target.value.trim() }), offerFor()]);
-    result.replaceChildren(checkView(data.check, { offer, base: '/' }));
+    result.replaceChildren(checkView(data.check, { ...offer, base: '/' }));
     document.body.dataset.check = 'done';
     result.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {

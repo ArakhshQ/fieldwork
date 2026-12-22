@@ -93,14 +93,14 @@ export const tier = () => (status.tier === 'diamond' ? 'diamond' : isPro() ? 'pr
 export const freeConnect = () => (status.connect && typeof status.connect.left === 'number' ? status.connect : null);
 export const aiAvailable = () => !!config.ai;
 /** When credits come back, as a sentence to add, or '' for the pilot (they don't). */
-export const refillText = () => (status.pilot || status.trial ? '' : ' They refill on the 1st.');
+export const refillText = () => (status.pilot || status.trial || status.pass ? '' : ' They refill on the 1st.');
 /** Credits left this month (pilot: in all), or null when unknown. */
 export const creditsLeft = () => (typeof status.remaining?.credits === 'number' ? status.remaining.credits : null);
 /** What one use of a tool costs in credits. */
 export const creditCost = (action) => status.costs?.[action] ?? null;
 /** Headers that carry Pro access (preview code or session). */
 export { proHeaders };
-export const planLabel = () => (status.pilot ? 'Pilot' : status.trial ? 'Free trial' : status.tier === 'diamond' ? 'Diamond' : status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
+export const planLabel = () => (status.pilot ? 'Pilot' : status.trial ? 'Free trial' : status.pass ? 'Week pass' : status.tier === 'diamond' ? 'Diamond' : status.plan === 'pro' ? 'Pro' : status.plan === 'preview' ? 'Pro preview' : 'Free');
 
 /** True when Pro tools can run; otherwise shows the upgrade dialog and returns false. */
 export async function ensurePro(title = 'This is a Pro tool') {
@@ -120,14 +120,16 @@ function paintPlans() {
   const tag = $('pro-tag');
   if (!tag) return;
   if (isPro()) {
-    tag.textContent = status.pilot ? 'On with the pilot' : status.trial ? 'Free trial' : status.plan === 'preview' ? 'Preview active' : 'Active';
+    tag.textContent = status.pilot ? 'On with the pilot' : status.trial ? 'Free trial' : status.pass ? 'Week pass' : status.plan === 'preview' ? 'Preview active' : 'Active';
     const r = status.remaining;
     $('pro-note').textContent =
       r && typeof r.credits === 'number'
         ? `${r.credits.toLocaleString()} of ${r.cap.toLocaleString()} credits left${
             status.pilot
               ? ` in the pilot, until ${shortDate(status.pilot.endsAt)}.`
-              : status.trial
+              : status.pass
+                ? ` in your week pass, until ${shortDate(status.pass.endsAt)}.`
+                : status.trial
                 ? ` in your free trial. ${status.trial.cancelled ? `Pro ends on ${shortDate(status.trial.endsAt)}; you won’t be charged.` : `Your plan starts on ${shortDate(status.trial.endsAt)} unless you cancel.`}`
                 : ' this month. They refill on the 1st.'
           }`
@@ -217,6 +219,12 @@ function upsell(title) {
     actions.append(b);
   }
   body.append(actions);
+  if (config.checkout?.plans?.includes('week')) {
+    const w = el('a', 'Need it for one deadline? 7 days of Pro for $6.99. One payment, no renewal.', 'upsell-week');
+    w.href = '#plans/week';
+    w.addEventListener('click', () => closeDialog());
+    body.append(w);
+  }
   if (config.checkout) {
     // Not ready to add a card: something real to try first.
     const p = el('p', null, 'upsell-free');
