@@ -6,7 +6,7 @@ import { accessToken } from './store.js';
 import { refreshStatus } from './pro.js';
 import { signInDialog } from './profile.js';
 
-const NAMES = { monthly: 'Pro, monthly', season: 'Pro, season plan', diamond: 'Diamond' };
+const NAMES = { week: 'Pro, one week', monthly: 'Pro, monthly', season: 'Pro, season plan', diamond: 'Diamond' };
 const STATUS = { paid: 'Paid', refunded: 'Refunded', part_refunded: 'Part refunded', due: 'Due', unpaid: 'Not paid' };
 const REASONS = [
   ['', 'Choose a reason (optional)'],
@@ -83,6 +83,17 @@ function planCard(data) {
     if (data.credits) rows.push(credits(data.credits));
     return card(rows, 'billing-plan');
   }
+  if (p.pass) {
+    // One payment, no renewal: nothing to cancel or change.
+    const top = el('div', null, 'billing-plan-top');
+    top.append(el('h2', 'Internium Pro, one week'), el('span', 'Active', 'billing-pill on'));
+    rows.push(top, el('p', `One payment of ${money(p.amount, p.currency)}. Pro until ${p.periodEnd ? shortDate(p.periodEnd) : 'the end of the week'}, then you’re on Free. It doesn’t renew, so there’s nothing to cancel.`, 'billing-renew'));
+    if (data.credits) rows.push(credits(data.credits, true));
+    const go = el('a', 'See monthly plans', 'button ghost');
+    go.href = '#plans';
+    rows.push(actions([go]));
+    return card(rows, 'billing-plan');
+  }
   const name = NAMES[p.plan] || 'Pro';
   const short = p.plan === 'diamond' ? 'Diamond' : 'Pro';
   const top = el('div', null, 'billing-plan-top');
@@ -116,12 +127,12 @@ function planCard(data) {
   return card(rows, 'billing-plan');
 }
 
-function credits(c) {
+function credits(c, pass = false) {
   const box = el('div', null, 'billing-credits');
   const left = Math.max(0, Number(c.left) || 0);
   const capN = Math.max(1, Number(c.cap) || 1);
   const line = el('p');
-  line.append(el('strong', `${left.toLocaleString()} of ${capN.toLocaleString()}`), document.createTextNode(c.kind === 'pilot' ? ' pilot credits left.' : c.kind === 'trial' ? ' free trial credits left.' : ' AI credits left this month.'));
+  line.append(el('strong', `${left.toLocaleString()} of ${capN.toLocaleString()}`), document.createTextNode(c.kind === 'pilot' ? ' pilot credits left.' : c.kind === 'trial' ? ' free trial credits left.' : pass ? ' AI credits left in your week.' : ' AI credits left this month.'));
   const bar = el('div', null, 'billing-meter');
   const fill = el('span');
   fill.style.setProperty('--fill', `${Math.round((left / capN) * 100)}%`);
@@ -129,7 +140,7 @@ function credits(c) {
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', `${left} of ${capN} credits left`);
   box.append(line, bar);
-  if (c.kind !== 'pilot') box.append(el('p', 'Credits refill on the 1st of every month. Local Scout is counted separately and doesn’t use them.', 'billing-sub'));
+  if (c.kind !== 'pilot' && !pass) box.append(el('p', 'Credits refill on the 1st of every month. Local Scout is counted separately and doesn’t use them.', 'billing-sub'));
   return box;
 }
 

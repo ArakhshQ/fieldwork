@@ -516,6 +516,7 @@ export function createApp({
         school: who?.school || null,
         pilot: who?.pilot || null,
         trial: who?.trial || null,
+        pass: who?.pass || null,
         // The free trial is for a first plan only: anyone who has had one before isn't offered it.
         trialOffer: billingReady(stripe) &&(!who || (who.plan === 'free' && !who.hadPlan)),
       });

@@ -23,6 +23,7 @@ export function initBilling(checkout) {
   for (const b of document.querySelectorAll('#cycle-toggle button')) b.addEventListener('click', () => setCycle(b.dataset.cycle));
   $('pro-cta')?.addEventListener('click', () => startCheckout(cycle));
   $('trial-cta')?.addEventListener('click', () => startCheckout('monthly', { trial: true }));
+  $('week-cta')?.addEventListener('click', () => startCheckout('week'));
   // Someone who already pays for Pro moves up from the Billing page; everyone else checks out.
   $('diamond-cta')?.addEventListener('click', () => (status() === 'pro' && info?.canManage ? openBilling() : startCheckout('diamond')));
   $('manage-billing')?.addEventListener('click', openBilling);
@@ -68,16 +69,18 @@ export async function startCheckout(plan, { trial = false } = {}) {
       /* storage blocked: they'll press Get Pro again after signing in */
     }
     signInDialog({
-      title: trial ? 'Start your free trial' : 'Get Internium Pro',
+      title: trial ? 'Start your free trial' : plan === 'week' ? 'Get a week of Pro' : 'Get Internium Pro',
       why: trial
         ? 'First, an account, so Pro works on every device. Then you add a card on Stripe’s secure checkout. $0 today; $19.99 a month after 3 days unless you cancel.'
-        : 'First, an account, so Pro works on every device. Then you go straight to Stripe’s secure checkout.',
+        : plan === 'week'
+          ? 'First, an account, so Pro works on every device. Then one payment of $6.99 on Stripe’s secure checkout. It doesn’t renew.'
+          : 'First, an account, so Pro works on every device. Then you go straight to Stripe’s secure checkout.',
       // Most people buying for the first time have no account yet.
       mode: hadAccount() ? 'signin' : 'signup',
     });
     return;
   }
-  const btn = $(trial ? 'trial-cta' : plan === 'diamond' ? 'diamond-cta' : 'pro-cta');
+  const btn = $(trial ? 'trial-cta' : plan === 'diamond' ? 'diamond-cta' : plan === 'week' ? 'week-cta' : 'pro-cta');
   if (btn) {
     btn.disabled = true;
     btn.classList.add('is-busy');
@@ -85,7 +88,7 @@ export async function startCheckout(plan, { trial = false } = {}) {
   try {
     const res = await fetch('/api/billing/checkout', { method: 'POST', headers, body: JSON.stringify({ plan, ...(trial ? { trial: true } : {}) }) });
     const data = await res.json().catch(() => ({}));
-    noteTool(trial ? 'Opened checkout: free trial' : plan === 'diamond' ? 'Opened checkout: Diamond' : 'Opened checkout: Pro', outcome(res.status, data.code));
+    noteTool(trial ? 'Opened checkout: free trial' : plan === 'diamond' ? 'Opened checkout: Diamond' : plan === 'week' ? 'Opened checkout: week pass' : 'Opened checkout: Pro', outcome(res.status, data.code));
     if (res.ok && data.url) {
       location.assign(data.url);
       return;
@@ -121,7 +124,7 @@ function resumePending() {
   localStorage.removeItem(PENDING);
   location.hash = '#plans';
   if (pending.trial) startCheckout('monthly', { trial: true });
-  else startCheckout(['season', 'diamond'].includes(pending.plan) ? pending.plan : 'monthly');
+  else startCheckout(['season', 'diamond', 'week'].includes(pending.plan) ? pending.plan : 'monthly');
 }
 
 // The old pilot is Pro to use but not bought, so the Plans page still sells Pro to it. A free trial is a real plan.
@@ -165,6 +168,8 @@ export async function paint() {
     cta.classList.toggle('ghost', !trialBtn.hidden);
     if (!trialBtn.hidden) cta.textContent = 'Or get Pro now: $19.99 a month';
   }
+  const week = $('week-offer');
+  if (week) week.hidden = !config?.plans?.includes('week') || s === 'pro';
   const diamond = $('diamond-cta');
   if (diamond) {
     const open = !!config?.plans?.includes('diamond');
@@ -179,12 +184,14 @@ export async function paint() {
   if (s === 'pro' && info?.active) {
     const when = info.periodEnd ? shortDate(info.periodEnd) : '';
     const line = el('p');
-    line.append(
-      el('strong', info.plan === 'diamond' ? 'You have Diamond.' : `You have Pro, ${info.plan === 'season' ? 'season plan' : 'monthly plan'}.`),
-      document.createTextNode(
-        when ? (info.cancelAtPeriodEnd ? ` It ends on ${when} and won’t renew.` : ` It renews on ${when}.`) : '',
-      ),
-    );
+    if (info.plan === 'week') line.append(el('strong', 'You have a week of Pro.'), document.createTextNode(when ? ` It ends on ${when}, by itself.` : ''));
+    else
+      line.append(
+        el('strong', info.plan === 'diamond' ? 'You have Diamond.' : `You have Pro, ${info.plan === 'season' ? 'season plan' : 'monthly plan'}.`),
+        document.createTextNode(
+          when ? (info.cancelAtPeriodEnd ? ` It ends on ${when} and won’t renew.` : ` It renews on ${when}.`) : '',
+        ),
+      );
     banner([line], 'ok');
   } else if (location.hash !== '#plans/thanks') banner([]);
 }
@@ -198,8 +205,8 @@ export function showPlans(sub) {
     history.replaceState(null, '', '#plans');
     if (config) startCheckout('monthly', { trial: true });
     else window.addEventListener('fieldwork:config', () => startCheckout('monthly', { trial: true }), { once: true });
-  } else if (sub === 'monthly' || sub === 'season' || sub === 'diamond') {
-    if (sub !== 'diamond') setCycle(sub);
+  } else if (sub === 'monthly' || sub === 'season' || sub === 'diamond' || sub === 'week') {
+    if (sub === 'monthly' || sub === 'season') setCycle(sub);
     history.replaceState(null, '', '#plans');
     // Config may still be loading on a fresh page; wait for it once.
     if (config) startCheckout(sub);
@@ -214,6 +221,14 @@ async function waitForPro() {
     await refreshStatus();
     if (isPro() && proStatus().plan === 'pro' && !proStatus().pilot) {
       const t = proStatus().trial;
+      const pass = proStatus().pass;
+      if (pass) {
+        banner([el('p', `Your week of Pro has started: ${pass.credits} AI credits and ${pass.scouts} Local Scout searches until ${shortDate(pass.endsAt)}. It ends by itself.`)], 'ok');
+        celebrate();
+        history.replaceState(null, '', '#plans');
+        await paint();
+        return;
+      }
       banner([el('p', t ? `Your free trial has started. Every Pro tool is on, with ${t.cap} AI credits to try them.${t.endsAt ? ` Your card is charged $19.99 on ${shortDate(t.endsAt)} unless you cancel on the Billing page before then.` : ''}` : tier() === 'diamond' ? 'Diamond is on. Thank you! Your 2,500 credits are ready.' : 'Pro is on. Thank you! Your 1,000 credits are ready.')], 'ok');
       celebrate();
       history.replaceState(null, '', '#plans');

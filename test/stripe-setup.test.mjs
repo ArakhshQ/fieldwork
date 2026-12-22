@@ -58,7 +58,7 @@ function fakeStripe({ readily = true } = {}) {
         product: body.product,
         currency: body.currency,
         unit_amount: Number(body.unit_amount),
-        recurring: { interval: body['recurring[interval]'], interval_count: Number(body['recurring[interval_count]']) },
+        recurring: body['recurring[interval]'] ? { interval: body['recurring[interval]'], interval_count: Number(body['recurring[interval_count]']) } : null,
         lookup_key: body.lookup_key,
         tax_behavior: body.tax_behavior,
       };
@@ -108,11 +108,12 @@ test('setup makes the products, every price, a portal and a webhook from just th
   assert.ok(mine);
   const diamond = s.db.products.find((p) => p.metadata.fieldwork_plan === 'diamond');
   assert.ok(diamond, 'Diamond is its own product');
-  assert.equal(s.db.prices.length, 3);
+  assert.equal(s.db.prices.length, 4);
   for (const plan of PLANS) {
     const p = s.db.prices.find((x) => x.lookup_key === plan.lookup);
     assert.equal(p.unit_amount, plan.amount);
-    assert.equal(p.recurring.interval_count, plan.every);
+    if (plan.once) assert.equal(p.recurring, null, 'the week pass is one payment, never a subscription');
+    else assert.equal(p.recurring.interval_count, plan.every);
     assert.equal(p.product, plan.product === 'diamond' ? diamond.id : mine.id);
     assert.equal(cfg.prices[plan.plan], p.id);
   }
@@ -203,7 +204,7 @@ test('the server sets Stripe up on start, then opens checkout and accepts signed
   }
   const base = `http://127.0.0.1:${app.address().port}`;
   const config = await fetch(base + '/api/config').then((r) => r.json());
-  assert.deepEqual(config.pro.checkout, { mode: 'test', plans: ['monthly', 'season'] });
+  assert.deepEqual(config.pro.checkout, { mode: 'test', plans: ['monthly', 'season', 'week'] });
   const secret = s.db.hooks.find((h) => h.metadata.app === 'fieldwork').secret;
   const body = JSON.stringify({ id: 'evt_1', type: 'charge.refunded', data: { object: {} } });
   const ts = Math.floor(Date.now() / 1000);

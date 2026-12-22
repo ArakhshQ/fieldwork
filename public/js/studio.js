@@ -518,7 +518,7 @@ function buildResume() {
       try {
         const data = await runCheck({ ...input, target: [t?.title, pasted.value.trim()].filter(Boolean).join('. ').slice(0, 300) });
         if (!text.value.trim()) text.value = data.text;
-        right.replaceChildren(checkView(data.check, { offer: proStatus().trialOffer ? 'trial' : 'pro', base: '' }));
+        right.replaceChildren(checkView(data.check, { offer: proStatus().trialOffer ? 'trial' : 'pro', base: '', week: true }));
       } catch (e) {
         right.replaceChildren(errorBox(e.message));
       } finally {

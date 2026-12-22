@@ -91,7 +91,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * The result. `offer`: 'trial' (3 free days first), 'pro' (they've had a plan before) or '' (nothing to
  * sell here: checkout is off, or this is the phone app).
  */
-export function checkView(check, { offer = '', base = '/' } = {}) {
+export function checkView(check, { offer = '', base = '/', week = false } = {}) {
   const box = el('div', null, 'check-result');
   const head = el('section', null, 'check-head');
   const words = el('div');
@@ -123,7 +123,13 @@ export function checkView(check, { offer = '', base = '/' } = {}) {
     go.href = `${base}#plans/${offer === 'trial' ? 'trial' : 'monthly'}`;
     go.addEventListener('click', () => noteTool('Résumé check: open the rest'));
     const ends = new Date(Date.now() + TRIAL_DAYS * 86400000).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
-    panel.append(text, go, el('p', offer === 'trial' ? `$0 today. $19.99 a month from ${ends}, unless you cancel before then. Card needed.` : '$19.99 a month. Cancel anytime. Payments aren’t refunded.', 'fine'));
+    if (week) {
+      const w = el('a', 'Or 7 days for $6.99, no renewal', 'check-week');
+      w.href = `${base}#plans/week`;
+      w.addEventListener('click', () => noteTool('Résumé check: week pass'));
+      panel.append(text, go, w);
+    } else panel.append(text, go);
+    panel.append(el('p', offer === 'trial' ? `$0 today. $19.99 a month from ${ends}, unless you cancel before then. Card needed.` : '$19.99 a month. Cancel anytime. Payments aren’t refunded.', 'fine'));
     list.append(panel);
   }
   check.locked.forEach((f, i) => list.append(fixCard(f, check.fixes.length + i, true)));
