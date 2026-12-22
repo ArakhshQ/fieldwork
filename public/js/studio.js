@@ -2,6 +2,7 @@
 // builder, interview practice and recommendation letters. Every result is rendered as
 // text (never HTML), and each tool keeps its state while you move around.
 import { inApp } from './platform.js';
+import { checkProgress, checkView, forgetCheck, lastCheck, runCheck } from './resume-result.js';
 import { $, el, toast, richText, scoreRing, copyText, celebrate, daysUntil, shortDate, externalLink, safeLink, fillStateSelect } from './ui.js';
 import { getState, getResume, setResume, track, updateApplication, schoolTrack, schoolEmployer, logActivity } from './store.js';
 import { signInDialog } from './profile.js';
@@ -449,6 +450,7 @@ function buildResume() {
     if (f.size > 4 * 1024 * 1024) return toast('That file is over 4 MB.');
     // Keep the file itself for attaching to applications, even on Free.
     if (/\.(pdf|docx?)$/i.test(f.name)) await saveResumeFile(f).catch(() => {});
+    if (freeCheck()) return freeRun({ file: f });
     if (!(await ensurePro('Upload your résumé'))) return;
     drop.classList.add('is-busy');
     drop.querySelector('strong').textContent = `Reading ${f.name}…`;
@@ -496,8 +498,65 @@ function buildResume() {
 
   const right = el('div', null, 'tool-result');
   right.append(emptyResult('file', 'Your review shows up here', 'You’ll get a score, what already works, and fixes you can apply with one click.'));
+  const showReview = (review) => {
+    const nodes = [reviewHeader(review, 'resume')];
+    if (review.fixes.length)
+      nodes.push(section('Fixes', 'pen', fixesSection(review.fixes, text, () => (saveNote.textContent = 'Changed. Save when you’re happy.'))));
+    if (review.missing.length) nodes.push(section('Worth adding', 'plus', bulletList(review.missing, 'sun')));
+    if (review.tailoring.length) nodes.push(section('Tailoring for this listing', 'target', bulletList(review.tailoring, 'sky')));
+    right.replaceChildren(...nodes);
+    if (review.score >= 90) celebrate();
+  };
+  // Free: a real check with the first fixes open (lib/resume-check.mjs). The phone app sells nothing, so it keeps the plain note.
+  const freeCheck = () => aiAvailable() && !isPro() && !inApp();
+  const freeRun = async (input) => {
+    const t = findTarget(target.value);
+    const progress = checkProgress();
+    right.replaceChildren(progress.node);
+    right.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    await busy(go, 'Checking…', async () => {
+      try {
+        const data = await runCheck({ ...input, target: [t?.title, pasted.value.trim()].filter(Boolean).join('. ').slice(0, 300) });
+        if (!text.value.trim()) text.value = data.text;
+        right.replaceChildren(checkView(data.check, { offer: proStatus().trialOffer ? 'trial' : 'pro', base: '' }));
+      } catch (e) {
+        right.replaceChildren(errorBox(e.message));
+      } finally {
+        progress.stop();
+      }
+    });
+    file.value = '';
+  };
+  // A free check is waiting and Pro is on: open all of it, no credits. The plan can arrive after this
+  // page is drawn (just back from checkout), so listen for it. The check stays on this device, so it
+  // opens again after a refresh or a lost connection.
+  let opened = false;
+  const openWaiting = async () => {
+    const waiting = lastCheck();
+    if (opened || !waiting || !isPro() || inApp()) return;
+    opened = true;
+    right.replaceChildren(loadingCard('Opening your résumé fixes.'));
+    try {
+      const { review } = await proPost('/api/resume-check/open', { sealed: waiting.sealed });
+      text.value = waiting.text || text.value;
+      showReview(review);
+    } catch (e) {
+      if (e.code === 'check_old') {
+        forgetCheck();
+        return right.replaceChildren(errorBox(e.message));
+      }
+      opened = false;
+      const again = button('Try again', 'refresh', 'button small');
+      again.addEventListener('click', openWaiting);
+      right.replaceChildren(errorBox('Your résumé fixes didn’t open. They’re still saved here.'), again);
+    }
+  };
+  const onPlan = () => (wrap.isConnected ? openWaiting() : window.removeEventListener('fieldwork:plan', onPlan));
+  window.addEventListener('fieldwork:plan', onPlan);
+  openWaiting();
   go.addEventListener('click', async () => {
     if (text.value.trim().length < 80) return toast('Add your résumé first: paste it or upload a file.');
+    if (freeCheck()) return freeRun({ text: text.value });
     if (!(await ensurePro('Review my résumé'))) return;
     const t = findTarget(target.value);
     const targetText = [t ? `${t.title}\n${t.snippet || ''}\n${t.url}` : '', pasted.value.trim()].filter(Boolean).join('\n\n');
@@ -505,13 +564,8 @@ function buildResume() {
     await busy(go, 'Reviewing…', async () => {
       try {
         const { review } = await proPost('/api/pro/review', { kind: 'resume', text: text.value, target: targetText, profile: profilePayload() });
-        const nodes = [reviewHeader(review, 'resume')];
-        if (review.fixes.length)
-          nodes.push(section('Fixes', 'pen', fixesSection(review.fixes, text, () => (saveNote.textContent = 'Changed. Save when you’re happy.'))));
-        if (review.missing.length) nodes.push(section('Worth adding', 'plus', bulletList(review.missing, 'sun')));
-        if (review.tailoring.length) nodes.push(section('Tailoring for this listing', 'target', bulletList(review.tailoring, 'sky')));
-        right.replaceChildren(...nodes);
-        if (review.score >= 90) celebrate();
+        forgetCheck(); // this newer review replaces the free check
+        showReview(review);
       } catch (e) {
         right.replaceChildren(errorBox(e.message));
       }

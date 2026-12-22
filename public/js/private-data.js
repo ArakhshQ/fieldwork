@@ -11,6 +11,7 @@ export const PRIVATE = [
   'fieldwork-last-account',
   'fieldwork-sync', // which version of each item the account has
   'fieldwork-resume',
+  'fieldwork-resume-check', // the last free résumé check: its text and the sealed review
   'fieldwork-outreach',
   'fieldwork-employers',
   'fieldwork-activity',

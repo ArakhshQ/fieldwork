@@ -34,7 +34,8 @@ function delay(now = Date.now()) {
   return Math.min(WAIT, Math.max(4000, WAIT - (now - first)));
 }
 
-const blocked = () => inApp() || new URLSearchParams(location.search).has('app');
+// The résumé check makes its own offer, beside the result: no second one on top of it.
+const blocked = () => inApp() || document.body.hasAttribute('data-no-offer') || new URLSearchParams(location.search).has('app');
 
 /**
  * Show the card once the visitor has had time to look around, if `eligible()` still says yes then.
@@ -142,7 +143,7 @@ export function openTrialCard(href = '/#plans/trial', now = Date.now()) {
   const actions = el('div', null, 'trial-card-actions');
   actions.append(go, later);
 
-  const fine = el('p', 'One free trial per account. Card needed to start.', 'trial-card-fine');
+  const fine = el('p', 'One free trial per account, with 150 AI credits. Card needed to start.', 'trial-card-fine');
 
   const face = el('div', null, 'trial-card-face');
   face.append(close, badge, title, price, lead, list, steps, actions, fine);

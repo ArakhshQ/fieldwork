@@ -79,6 +79,8 @@ function renderAll() {
 
 async function start() {
   initFeedback();
+  // The phone app has no /resume-check page: its links open the tool inside the app.
+  if (inApp()) for (const a of document.querySelectorAll('a[href="/resume-check"]')) a.href = '#ai/resume';
   hydrateIcons();
   mountBrandMarks();
   mountOffer();

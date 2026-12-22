@@ -86,6 +86,7 @@
           </form>
           <div class="home-topics" id="home-topics" role="group" aria-label="Popular searches"></div>
           <p class="welcome-sub">Free. No account needed.</p>
+          <a class="hero-check" href="/resume-check" data-icon="file"><span>Check my résumé free</span><small>A score in 30 seconds</small></a>
           <div class="welcome-art" id="home-scan"></div>
           <section class="home-scout" id="home-scout" aria-label="Find internships near you"></section>
           <div class="welcome-links">
@@ -94,6 +95,14 @@
           </div>
           <div class="open-strip" id="home-strip" hidden></div>
         </div>
+
+        <section class="showcase" aria-labelledby="showcase-title">
+          <div class="show-intro">
+            <h2 id="showcase-title">Your words, made strong.</h2>
+            <p>Internium starts from what you’ve really done and says it the way employers and professors want to read it. These are examples.</p>
+          </div>
+          <div id="showcase" class="show-box"></div>
+        </section>
 
         <section class="home-connect" aria-labelledby="home-connect-title">
           <div class="home-connect-text">
@@ -118,7 +127,7 @@
           <a class="action-tile spot" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
           <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>Reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
           <a class="action-tile spot" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
-          <a class="action-tile spot" href="#ai/resume" data-icon="file"><strong>Review my résumé</strong><span>Line-by-line fixes</span><em class="pro-badge">Pro</em></a>
+          <a class="action-tile spot" href="/resume-check" data-icon="file"><strong>Check my résumé</strong><span>A score and your first fixes</span><em class="free-badge">Free</em></a>
           <a class="action-tile spot" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
           <a class="action-tile spot" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
         </div>
@@ -157,10 +166,10 @@
           <div class="faq-list">
             <details><summary>What is Internium?</summary><p>Internium helps students find internships, research programs and people to learn from, then helps them apply. Searching is free and needs no account.</p></details>
             <details><summary>How does it work?</summary><p>Say or type what you want and where. Internium searches employers’ own job boards, summer research programs and newly funded labs, and links every result to its source. You save what you like and track each application.</p></details>
-            <details><summary>What does the AI do?</summary><p>With Pro, AI reviews your résumé, drafts emails and application answers, and helps you practice interviews. You read and change everything first. It works with words only and doesn’t make images or videos.</p></details>
+            <details><summary>What does the AI do?</summary><p>The free résumé check scores your résumé and rewrites your first weak lines. With Pro, AI reviews every version, drafts emails and application answers, and helps you practice interviews. You read and change everything first. It works with words only and doesn’t make images or videos.</p></details>
             <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. Pro is $19.99 a month until March 15, 2027 (normally $24.99) and Diamond is $49.99. <a href="#plans">See plans</a>.</p></details>
             <details><summary>Why does Internium ask for Google access?</summary><p><strong>Sign in with Google</strong> uses your name, email address and profile picture to create your account. <strong>Send from Gmail</strong> is optional: it sends the emails you approve from your own address. Internium can’t read your inbox.</p></details>
-            <details><summary>Is my data private?</summary><p>Your profile and résumé stay in your account, or only in this browser if you aren’t signed in. AI reads them only when you use a Pro tool. See the <a href="/privacy">privacy policy</a>.</p></details>
+            <details><summary>Is my data private?</summary><p>Your profile and résumé stay in your account, or only in this browser if you aren’t signed in. AI reads them only when you use a Pro tool or the free résumé check. See the <a href="/privacy">privacy policy</a>.</p></details>
           </div>
           <p class="home-legal"><span>© Internium</span><a href="/about">About</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><a href="#home" data-feedback>Send feedback</a><a href="mailto:support@internium.app">support@internium.app</a></p>
         </section>
@@ -387,8 +396,8 @@
             <p class="price when-monthly"><s class="was">$24.99</s><strong>$19.99</strong><span>a month, 20% off until March 15</span></p>
             <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
             <div class="form-actions">
+              <button type="button" class="button when-monthly" id="trial-cta" hidden>Try free for 3 days</button>
               <button type="button" class="button" id="pro-cta">Get Pro</button>
-              <button type="button" class="button ghost when-monthly" id="trial-cta" hidden>Try free for 3 days</button>
               <button type="button" class="button ghost" id="manage-billing" hidden>Manage billing</button>
             </div>
             <p class="plan-lead">Everything in Free, and:</p>
