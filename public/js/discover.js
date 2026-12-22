@@ -316,6 +316,12 @@ async function runWeb(input) {
 }
 
 /** typeOnce: "internship" or "research" came with the link, so it lasts for this search only. */
+/** The results are what they asked for: if the page is still above them, go there. */
+function toResults() {
+  const top = document.querySelector('.results').getBoundingClientRect().top;
+  if (top > innerHeight * 0.5) document.querySelector('.results').scrollIntoView({ behavior: 'auto', block: 'start' });
+}
+
 async function runSearch({ typeOnce = false } = {}) {
   if (loading) return;
   for (const [k, v] of Object.entries(fromWords)) if (prefs[k] === v) prefs[k] = blank()[k];
@@ -383,6 +389,7 @@ async function runSearch({ typeOnce = false } = {}) {
   loading = false;
   $('submit').disabled = false;
   renderResults();
+  toResults();
   const found = listings.length + research.programs.length + research.labs.length + web.results.length;
   const kind = { internship: 'internships', research: 'research' }[input.type] || 'everything';
   noteTool(`Search: ${kind}, ${found} ${found === 1 ? 'result' : 'results'}`, found || web.state !== 'error' ? 'ok' : 'failed');
@@ -602,7 +609,12 @@ export function searchFor({ q = '', type = 'research', city, state, typeOnce = f
   if (state !== undefined) prefs.state = state || '';
   $('query').value = String(q).slice(0, 240);
   renderSentence();
-  setTimeout(() => runSearch({ typeOnce }), 60);
+  whenShown(() => runSearch({ typeOnce }));
+}
+
+/** Run once Discover is on screen: a page that is still sliding in can't scroll to its results. */
+function whenShown(fn, tries = 40) {
+  setTimeout(() => ($('view-discover').hidden && tries > 0 ? whenShown(fn, tries - 1) : fn()), 60);
 }
 
 /** Arriving from a list page or a shared link: /?q=computer+science+internships&type=internship#discover */

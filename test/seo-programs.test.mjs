@@ -74,7 +74,7 @@ test('a program page says what the record says, labels what it doesn’t know, a
   // The page leads with tiles and a free email, then what Internium does, then the long sections.
   const at = (s) => html.indexOf(s);
   assert.ok(at('class="seo-glance"') > 0 && at('class="seo-glance"') < at('data-draft='), 'facts as tiles first');
-  assert.ok(at('data-draft=') < at('class="seo-offers"') && at('class="seo-offers"') < at('<h2>What students work on') && at('<h2>What students work on') < at('<h2>How to apply') && at('<h2>How to apply') < at('class="seo-facts"'), 'then the offers, the long sections, and the fine print');
+  assert.ok(at('<h2>What students work on') < at('data-draft=') && at('data-draft=') < at('class="seo-offers"') && at('class="seo-offers"') < at('<h2>How to apply') && at('<h2>How to apply') < at('class="seo-facts"'), 'then what students do, the email, the offers, how to apply, and the fine print');
   assert.ok(html.includes('Write to Dr. Person in a minute'));
   assert.ok(html.includes('Dear Dr. Person,') && html.includes('[your college]'), 'the email is on the page before anyone types');
   assert.ok(html.includes('NSF REU</span>') && html.includes('Summer 2027</span>'), 'chips above the name');
@@ -107,7 +107,7 @@ test('a hand-checked row that names its award puts the site, deadline and stipen
   await writeFile(file, JSON.stringify({ checked: '2026-12-07', reu: [{ award: '2548462', deadline: '2027-03-15', name: 'Neuro REU', host: 'Example University', city: 'Austin', state: 'TX', field: 'Neuroscience', pages: ['neuroscience'], stipend: '$7,000 stipend', url: 'https://neuro.example.edu/reu' }, { award: '2548462', deadline: '2026-01-01', name: 'Old', host: 'x', state: 'TX', pages: [], url: 'https://old.example.edu' }], highSchool: [] }));
   t.after(() => rm(file, { force: true }));
   const html = await seoFor({ programs: [r], curated: file }).render(programPath(r), 'https://internium.app');
-  for (const part of ['href="https://neuro.example.edu/reu"', 'Program website', '<time datetime="2027-03-15">March 15, 2027</time>', '$7,000 stipend', 'December 7, 2026']) assert.ok(html.includes(part), part);
+  for (const part of ['href="https://neuro.example.edu/reu"', 'Open the official page', '<time datetime="2027-03-15">March 15, 2027</time>', '$7,000 stipend', 'December 7, 2026']) assert.ok(html.includes(part), part);
   assert.ok(!html.includes('Not in the award record') && !html.includes('old.example.edu'));
   const saved = JSON.parse(html.match(/data-save="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'"));
   assert.equal(saved.url, 'https://neuro.example.edu/reu');
@@ -203,12 +203,15 @@ test('the free email on a program page: the person’s name, the program, and bl
   assert.doesNotMatch(part, /fetch\(|sendBeacon|localStorage\.setItem/, 'the draft never leaves the page');
 });
 
-test('REU list pages say what Internium does before the list', async () => {
+test('REU list pages say what Internium does after the deadlines and before the list', async () => {
   const programs = Array.from({ length: 12 }, (_, i) => reu({ title: `Chemistry of Things ${i}`, topics: `Chemistry of Things ${i} REU SITES ${LONG} chemistry` }));
   const seo = seoFor({ programs });
   for (const path of ['/reu-programs', '/reu-programs/chemistry']) {
     const html = await seo.render(path, 'https://internium.app');
-    assert.ok(html.includes('class="seo-offer"') && html.indexOf('class="seo-offer"') < html.indexOf('class="seo-body"'), path);
+    assert.ok(html.includes('class="seo-offer"') && html.indexOf('class="seo-offer"') < html.indexOf(path === '/reu-programs' ? '<h2>By field' : '<ul class="seo-list"'), path);
+    const dates = html.indexOf('class="seo-table seo-dates"');
+    assert.ok(dates < 0 || dates < html.indexOf('class="seo-offer"'), `${path}: the deadlines come first`);
+    assert.equal(html.match(/class="seo-offer"/g).length, 1);
     assert.ok(html.includes('Email the director, free') && html.includes('href="/pricing"'), path);
   }
 });

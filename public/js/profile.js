@@ -9,6 +9,7 @@ import {
 } from './store.js';
 import { squarePhoto, paintAvatar } from './photo.js';
 import { canUseGoogleButton, renderGoogleButton } from './google-signin.js';
+import { inAppBrowser } from './in-app-browser.js';
 
 const initialOf = (profile, user) =>
   ((profile.name || (user?.email ? user.email.split('@')[0] : '') || '?').trim().charAt(0) || '?').toUpperCase();
@@ -65,7 +66,10 @@ export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 
   // Which feature sent them here, by its fixed heading ("Sign in to search by voice").
   noteTool(`${mode === 'signup' ? 'Opened sign-up' : 'Opened sign-in'}${title === 'Sign in to Internium' ? '' : `: ${title}`}`);
   const body = openDialog(title, [why || 'Keep your profile, saved items and applications on every device.']);
-  if (google) {
+  // Google refuses sign-in inside Instagram's and TikTok's own browsers, so there it's email.
+  const app = emailAccounts ? inAppBrowser() : '';
+  if (app) body.append(el('p', `Use your email here. Google doesn’t allow its sign-in inside ${app}. To use Google, open internium.app in Safari or Chrome.`, 'in-app-note'));
+  if (google && !app) {
     const slot = el('div', null, 'google-slot');
     const g = el('button', null, 'button google-button');
     g.type = 'button';
@@ -103,9 +107,9 @@ export function signInDialog({ title = 'Sign in to Internium', why = '', mode = 
   if (emailAccounts) {
     const panel = el('div', null, 'auth-panel');
     body.append(panel);
-    emailPanel(panel, mode, { google });
+    emailPanel(panel, mode, { google: google && !app });
   }
-  (body.querySelector('.google-button:not(:disabled)') || (google ? $('dialog-close') : body.querySelector('input')))?.focus();
+  (body.querySelector('.google-button:not(:disabled)') || (google && !app ? $('dialog-close') : body.querySelector('input')))?.focus();
 }
 
 /**
