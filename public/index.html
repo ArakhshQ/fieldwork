@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#16181d" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:site_name" content="Internium" />
     <meta property="og:url" content="https://internium.app/" />
     <meta property="og:title" content="Internium: land your first internship" />
@@ -65,54 +65,68 @@
     <main id="main">
       <!-- Home ------------------------------------------------------------ -->
       <section id="view-home" class="view page home" data-view="home">
-        <div class="welcome">
-          <h1 id="home-hello">Internium: <span class="hello-line">AI for your career.</span></h1>
-          <div class="trust" id="home-trust">
-            <p><strong id="trust-count">13,000+</strong> opportunities from top US employers and colleges, including</p>
-            <ul aria-label="Some of the employers Internium reads">
-              <li class="w-serif">Yale University</li>
-              <li class="w-wide">NVIDIA</li>
-              <li class="w-serif">Mass General Brigham</li>
-              <li class="w-wide">NASA JPL</li>
-              <li class="w-tight">Pfizer</li>
-              <li class="w-tight">Stripe</li>
-            </ul>
-          </div>
-          <p class="welcome-tag" id="home-tag">What are you looking for?</p>
+        <div class="lp-hero">
+          <h1 id="home-hello" class="lp-title">Internium: <span class="hello-line">AI for your career.</span></h1>
+          <p class="lp-lead" id="home-tag">Say the internship or research you want. Internium finds what’s open and helps you apply.</p>
           <form class="home-search" id="home-search" role="search" autocomplete="off">
             <label class="visually-hidden" for="home-q">What are you looking for?</label>
             <input id="home-q" type="search" maxlength="200" enterkeyhint="search" placeholder="marketing internships in Austin" />
             <button class="button" type="submit">Search</button>
           </form>
           <div class="home-topics" id="home-topics" role="group" aria-label="Popular searches"></div>
-          <p class="welcome-sub">Free. No account needed.</p>
-          <a class="hero-check" href="/resume-check" data-icon="file"><span>Check my résumé free</span><small>A score in 30 seconds</small></a>
-          <div class="welcome-art" id="home-scan"></div>
-          <section class="home-scout" id="home-scout" aria-label="Find internships near you"></section>
-          <div class="welcome-links">
-            <a class="link-button" href="#discover" data-go="research" data-icon="flask">Search labs and research</a>
-            <a class="ready-chip" href="#profile" id="home-ready"><strong id="home-ring-value">0%</strong> profile ready</a>
+          <div class="lp-actions">
+            <a class="lp-pill" href="/resume-check" data-icon="file">Check my résumé free</a>
+            <a class="lp-pill" href="#discover" data-go="research" data-icon="flask">Search labs and research</a>
           </div>
-          <div class="open-strip" id="home-strip" hidden></div>
+          <p class="lp-fine">Free. No account needed. <a class="ready-chip" href="#profile" id="home-ready" hidden><strong id="home-ring-value">0%</strong> profile ready</a></p>
         </div>
 
-        <section class="showcase" aria-labelledby="showcase-title">
+        <div class="trust lp-trust" id="home-trust">
+          <p><strong id="trust-count">13,000+</strong> opportunities from US employers and colleges, including</p>
+          <ul aria-label="Some of the employers Internium reads">
+            <li class="w-serif">Yale University</li>
+            <li class="w-wide">NVIDIA</li>
+            <li class="w-serif">Mass General Brigham</li>
+            <li class="w-wide">NASA JPL</li>
+            <li class="w-tight">Pfizer</li>
+            <li class="w-tight">Stripe</li>
+          </ul>
+        </div>
+
+        <section class="lp-band lp-open" aria-labelledby="open-title">
+          <h2 class="lp-h2" id="open-title">Open right now.</h2>
+          <p class="lp-sub">Real postings, each one linked to the employer’s own page.</p>
+          <div class="open-strip" id="home-strip" hidden></div>
+        </section>
+
+        <section class="lp-band lp-stage" aria-labelledby="stage-title">
+          <p class="lp-eyebrow">Local Scout</p>
+          <h2 class="lp-h2" id="stage-title">Press. Say it. See what’s open.</h2>
+          <p class="lp-sub">It reads the websites of hospitals, labs, companies and city offices near you, and keeps only the postings that are still open.</p>
+          <div class="lp-stage-art" id="home-scan"></div>
+          <section class="home-scout lp-scout" id="home-scout" aria-label="Find internships near you"></section>
+          <ol class="lp-steps" aria-label="How it works"><li>Press</li><li>Say it</li><li>See what’s open</li></ol>
+        </section>
+
+        <section class="lp-band showcase" aria-labelledby="showcase-title">
           <div class="show-intro">
-            <h2 id="showcase-title">Your words, made strong.</h2>
-            <p>Internium starts from what you’ve really done and says it the way employers and professors want to read it. These are examples.</p>
+            <p class="lp-eyebrow">Your words, made strong</p>
+            <h2 class="lp-h2" id="showcase-title">Same job. Said well.</h2>
+            <p class="lp-sub">Internium starts from what you’ve really done and says it the way employers and professors want to read it. These are examples.</p>
           </div>
           <div id="showcase" class="show-box"></div>
         </section>
 
-        <section class="home-connect" aria-labelledby="home-connect-title">
+        <section class="lp-band home-connect" aria-labelledby="home-connect-title">
           <div class="home-connect-text">
-            <h2 id="home-connect-title" data-icon="people"><span>Connect</span> <em class="pro-badge">Pro</em> <em class="free-note">2 free searches</em></h2>
-            <p>Meet the professors working on what you care about.</p>
+            <p class="lp-eyebrow">Connect <em class="pro-badge">Pro</em> <em class="free-note">2 free searches</em></p>
+            <h2 class="lp-h2" id="home-connect-title">Meet the people doing the work.</h2>
+            <p class="lp-sub">Find professors and researchers working on what you care about, and write to them well.</p>
           </div>
           <form id="home-connect-form" class="home-connect-form">
             <label class="visually-hidden" for="home-connect-ask">Who do you want to meet?</label>
             <input id="home-connect-ask" maxlength="600" autocomplete="off" placeholder="e.g. a marine biologist in Boston" />
-            <button class="button foil" type="submit">Find people</button>
+            <button class="button" type="submit">Find people</button>
           </form>
           <div class="connect-examples" id="home-connect-examples" hidden></div>
         </section>
@@ -121,16 +135,6 @@
         <section class="school-invite" id="school-invite" hidden></section>
         <section class="home-roadmap" id="home-roadmap"></section>
         <section class="campus-strip home-campus" id="home-campus" hidden></section>
-
-        <h2 class="section-title">What do you want to do?</h2>
-        <div class="actions-grid">
-          <a class="action-tile spot" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
-          <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>Reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile spot" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
-          <a class="action-tile spot" href="/resume-check" data-icon="file"><strong>Check my résumé</strong><span>A score and your first fixes</span><em class="free-badge">Free</em></a>
-          <a class="action-tile spot" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
-          <a class="action-tile spot" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
-        </div>
 
         <div class="home-grid" id="home-grid">
           <section class="panel">
@@ -148,8 +152,36 @@
           </section>
         </div>
 
-        <section class="home-explore" aria-labelledby="explore-title">
-          <h2 class="section-title" id="explore-title">Lists and guides</h2>
+        <section class="lp-band lp-tools" aria-labelledby="tools-title">
+          <h2 class="lp-h2" id="tools-title">Everything for the season, in one place.</h2>
+          <div class="actions-grid">
+            <a class="action-tile spot" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
+            <a class="action-tile spot" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
+            <a class="action-tile spot" href="/resume-check" data-icon="file"><strong>Check my résumé</strong><span>A score and your first fixes</span><em class="free-badge">Free</em></a>
+            <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>Reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
+            <a class="action-tile spot" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
+            <a class="action-tile spot" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
+          </div>
+        </section>
+
+        <section class="lp-band lp-pro" id="home-pro" aria-labelledby="pro-title" hidden>
+          <p class="lp-eyebrow">Internium Pro</p>
+          <h2 class="lp-h2" id="pro-title">Pro does the applying with you.</h2>
+          <p class="lp-sub">It reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
+          <dl class="lp-specs">
+            <div><dt>Price</dt><dd>$19.99 a month until March 15</dd></div>
+            <div><dt>Try it</dt><dd>Free for 3 days, card needed</dd></div>
+            <div><dt>One deadline</dt><dd>7 days for $6.99, no renewal</dd></div>
+            <div><dt>Cancel</dt><dd>Anytime, from your Billing page</dd></div>
+          </dl>
+          <div class="lp-actions">
+            <a class="button" href="#plans/trial">Try Pro free</a>
+            <a class="lp-pill" href="#plans/week">Get one week</a>
+          </div>
+        </section>
+
+        <section class="lp-band home-explore" aria-labelledby="explore-title">
+          <h2 class="lp-h2" id="explore-title">Lists and guides</h2>
           <ul class="seo-cards">
           <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles</span></a></li>
           <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research</span></a></li>
@@ -161,8 +193,8 @@
         </section>
 
         <!-- Google's app review needs this on the home page: what Internium is, why it asks for Google access, and the privacy link. -->
-        <section class="home-faq" aria-labelledby="faq-title">
-          <h2 class="faq-title" id="faq-title">Frequently asked questions</h2>
+        <section class="lp-band home-faq" aria-labelledby="faq-title">
+          <h2 class="lp-h2 faq-title" id="faq-title">Questions</h2>
           <div class="faq-list">
             <details><summary>What is Internium?</summary><p>Internium helps students find internships, research programs and people to learn from, then helps them apply. Searching is free and needs no account.</p></details>
             <details><summary>How does it work?</summary><p>Say or type what you want and where. Internium searches employers’ own job boards, summer research programs and newly funded labs, and links every result to its source. You save what you like and track each application.</p></details>

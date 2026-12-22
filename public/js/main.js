@@ -13,8 +13,7 @@ import { showCampus, paintCampusNav } from './campus.js';
 import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
 import { mountBrandMarks } from './brand.js';
-import { mountNavMarker, mountSpotlight, mountTilt } from './motion.js';
-import { mountGlass } from './glass.js';
+import { mountNavMarker, mountSpotlight } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 import { initBilling, showPlans } from './billing.js';
@@ -87,8 +86,6 @@ async function start() {
   countVisit();
   mountNavMarker();
   mountSpotlight();
-  mountTilt();
-  mountGlass();
   closeOnBackdrop($('dialog'));
   $('dialog-close').addEventListener('click', () => $('dialog').close());
   onSyncError(toast);
