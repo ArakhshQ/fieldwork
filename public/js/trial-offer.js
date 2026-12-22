@@ -6,6 +6,7 @@
 // Never in the phone app: store rules (no prices or buy buttons there).
 import { inApp } from './platform.js';
 import { el } from './ui.js';
+import { hideOffer } from './offer.js';
 
 const OFFER_KEY = 'fieldwork-trial-offer';
 const CLOCK_KEY = 'fieldwork-trial-clock'; // when this visit's first page opened (this tab)
@@ -41,22 +42,30 @@ const blocked = () => inApp() || new URLSearchParams(location.search).has('app')
  */
 export function scheduleTrialOffer(eligible, href = '/#plans/trial') {
   if (timer || blocked() || seen() || !eligible()) return;
-  timer = setTimeout(() => {
+  const fire = () => {
     timer = null;
-    // Another dialog is open, or they've since got Pro: try again at the next chance.
-    if (seen() || !eligible() || document.querySelector('dialog[open]')) return;
+    if (seen() || !eligible()) return; // they've since got Pro, or seen it in another tab
+    // Another window is open (sign-in, a search tip): wait until it's closed, then show the card.
+    if (document.querySelector('dialog[open]')) {
+      timer = setTimeout(fire, 4000);
+      return;
+    }
     try {
       localStorage.setItem(OFFER_KEY, '1');
     } catch {
       return;
     }
     openTrialCard(href);
-  }, delay());
+  };
+  timer = setTimeout(fire, delay());
 }
 
-/** The standalone pages: ask the server whether this visitor can have the trial, then schedule the card. */
+/**
+ * The standalone pages: ask the server whether this visitor can have the trial. If not, hide the trial
+ * line at the top; if so, schedule the card (once per browser).
+ */
 export async function mountTrialOffer() {
-  if (blocked() || seen()) return;
+  if (blocked()) return;
   const headers = {};
   try {
     const code = localStorage.getItem('fieldwork-pro-code');
@@ -68,7 +77,7 @@ export async function mountTrialOffer() {
       if (!/^sb-.+-auth-token$/.test(key)) continue;
       const s = JSON.parse(localStorage.getItem(key) || 'null');
       if (!s?.access_token) continue;
-      if (!(s.expires_at * 1000 > Date.now() + 60000)) return;
+      if (!(s.expires_at * 1000 > Date.now() + 60000)) return hideOffer();
       headers.Authorization = `Bearer ${s.access_token}`;
     }
   } catch {
@@ -80,7 +89,8 @@ export async function mountTrialOffer() {
       fetch('/api/pro/status', { headers }).then((r) => r.json()),
     ]);
     const open = !!config?.pro?.checkout && status?.trialOffer === true && !['pro', 'preview'].includes(status.plan) && !status.trial;
-    if (open) scheduleTrialOffer(() => true, '/#plans/trial');
+    if (!open) hideOffer();
+    else if (!seen()) scheduleTrialOffer(() => true, '/#plans/trial');
   } catch {
     /* offline or the server is busy: no card this time */
   }
