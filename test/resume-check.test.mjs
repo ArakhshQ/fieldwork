@@ -55,6 +55,7 @@ test('a visitor gets the score and first fixes; the other rewrites are not in th
   assert.ok(!Buffer.from(r.json.sealed, 'base64url').toString('utf8').includes('SECRET'), 'sealed, not just encoded');
   assert.equal(calls[0].model, MODELS.fast);
   assert.ok(calls[0].messages[0].content.includes('marketing internship'));
+  assert.ok(calls[0].system.includes('A rewritten line may say only what the document itself says'), 'the page promises we don’t change facts');
 });
 
 test('Pro opens the rest without another AI call; Free and strangers can’t, and a changed seal won’t open', async (t) => {
