@@ -572,7 +572,7 @@ export function toggleSave(r) {
 export function track(r) {
   if (state.applications.some((a) => a.id === r.id)) return 'exists';
   if (state.applications.length >= LIMIT) return 'full';
-  const app = { id: r.id, title: r.title, url: r.url || '', status: 'Saved', deadline: '', notes: '' };
+  const app = { id: r.id, title: r.title, url: r.url || '', status: 'Saved', deadline: /^\d{4}-\d{2}-\d{2}$/.test(r.deadline || '') ? r.deadline : '', notes: '' };
   rememberEmployer(r);
   state.applications = [app, ...state.applications];
   noteTool('Added to applications');

@@ -78,8 +78,14 @@
               <li class="w-tight">Stripe</li>
             </ul>
           </div>
-          <p class="welcome-tag" id="home-tag">Say what you’re looking for.</p>
-          <p class="welcome-sub">Internships, research and people to meet, near you.</p>
+          <p class="welcome-tag" id="home-tag">What are you looking for?</p>
+          <form class="home-search" id="home-search" role="search" autocomplete="off">
+            <label class="visually-hidden" for="home-q">What are you looking for?</label>
+            <input id="home-q" type="search" maxlength="200" enterkeyhint="search" placeholder="marketing internships in Austin" />
+            <button class="button" type="submit">Search</button>
+          </form>
+          <div class="home-topics" id="home-topics" role="group" aria-label="Popular searches"></div>
+          <p class="welcome-sub">Free. No account needed.</p>
           <div class="welcome-art" id="home-scan"></div>
           <section class="home-scout" id="home-scout" aria-label="Find internships near you"></section>
           <div class="welcome-links">

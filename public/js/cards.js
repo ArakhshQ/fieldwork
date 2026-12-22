@@ -4,6 +4,7 @@ import { el, externalLink, shortDate, toast } from './ui.js';
 import { isSaved, toggleSave, track } from './store.js';
 import { writeToProfessor } from './pro.js';
 import { workspaceHref } from './workspace.js';
+import { noteTool } from './visit.js';
 
 const SIGNALS = {
   live_posting: ['open', 'Live job posting'],
@@ -171,12 +172,22 @@ export function opportunityCard(r, opts = {}) {
     card.append(write);
   }
 
+  // The way out to the posting or the program's own page, as a button: a linked title is easy to miss.
+  const official = /(^|\.)(nsf|nih)\.gov$/.test(new URL(r.url || '/', location.href).hostname);
+  let open = null;
+  if (r.url && !official && r.group !== 'labs') {
+    open = externalLink(r.group === 'programs' ? 'Official page' : 'View and apply', r.url, 'button small card-open');
+    open.addEventListener('click', () => noteTool(r.group === 'programs' ? 'Opened a program’s official page' : 'Opened a posting'));
+  }
+
   const foot = el('div', null, 'card-foot');
   foot.append(
     el(
       'span',
       r.savedAt
-        ? `Saved ${shortDate(r.savedAt)}`
+        ? `Saved ${shortDate(r.savedAt)}${r.deadline ? `, apply by ${shortDate(r.deadline + 'T12:00:00')}` : ''}`
+        : r.deadline
+          ? `Apply by ${shortDate(r.deadline + 'T12:00:00')}`
         : r.awardDate
           ? `Awarded ${shortDate(r.awardDate)}`
           : r.fundedThrough
@@ -188,6 +199,7 @@ export function opportunityCard(r, opts = {}) {
     ),
     trackButton(r),
   );
+  if (open) foot.append(open);
   card.append(foot);
   return card;
 }

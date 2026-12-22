@@ -71,11 +71,11 @@ test('students who already joined keep their pilot credits until the end date, t
   assert.equal(after.plan, 'free');
 });
 
-test('Local Scout on Home is one big microphone, with typing one tap away on Discover', () => {
+test('Local Scout on Home is one big microphone; without voice it opens the typed one on Discover', () => {
   const home = read('public/js/home.js');
   assert.ok(home.includes("'scout-mic'") && home.includes('scout-wave'), 'the microphone and its sound wave');
   assert.ok(!home.includes('home-scout-form'), 'no typed form on Home');
-  assert.ok(home.includes("'Prefer to type?'") && home.includes('openScoutFor('), 'typing opens Local Scout on Discover');
+  assert.ok(home.includes('openScoutFor('), 'typing opens Local Scout on Discover');
   assert.ok(/s === 'off'\) return typeIt\(\)/.test(home), 'where voice can’t work, the button opens typing');
   assert.ok(read('public/js/voice.js').includes("'voice-wave'"), 'the listening view has the wave too');
   const css = read('public/style.css');

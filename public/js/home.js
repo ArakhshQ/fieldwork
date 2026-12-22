@@ -10,8 +10,8 @@ import { renderHomeRoadmap } from './roadmap.js';
 import { mountScanner } from './scan.js';
 import { countTo } from './motion.js';
 import { openVoice, voiceAvailable, voiceFreeUsed } from './voice.js';
-import { signInDialog } from './profile.js';
 import { lookupPerson, personPhoto } from './person-photo.js';
+import { buildHomeSearch, canDictate, dictate } from './home-search.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -223,19 +223,23 @@ function buildHomeScout() {
   const cta = el('p', null, 'scout-voice-cta');
   const say = el('p', null, 'scout-voice-say');
   say.setAttribute('aria-live', 'off');
-  const alt = el('button', 'Prefer to type?', 'scout-voice-alt');
-  alt.type = 'button';
 
-  // Typing still works: it opens Local Scout on Discover with the student's field and city filled in.
+  // Typing Local Scout (the box above is the instant search): it opens Local Scout on Discover with the student's field and city filled in.
   const typeIt = () => openScoutFor({ field: [p.major, p.interests].filter(Boolean).join(', ').slice(0, 200), city: p.city || '', state: p.state || '' }, { run: false });
-  alt.addEventListener('click', typeIt);
 
-  const state = () => (!voiceAvailable() ? 'off' : !getState().user ? 'guest' : !isPro() && voiceFreeUsed() ? 'used' : 'ready');
+  let listening = false;
+  const state = () => (!getState().user ? (canDictate() ? 'guest' : 'type') : !voiceAvailable() ? 'off' : !isPro() && voiceFreeUsed() ? 'used' : 'ready');
   mic.addEventListener('click', () => {
     const s = state();
     if (s === 'off') return typeIt();
+    // No account: the words go into the search box and the free search runs. Nothing to sign in to first.
+    if (s === 'type') return $('home-q').focus();
     if (s === 'guest')
-      return signInDialog({ title: 'Sign in to search by voice', why: 'Try voice search free with an Internium account: say where and what, and Local Scout does the rest. Pro has unlimited voice search.' });
+      return dictate((on) => {
+        listening = on;
+        mic.classList.toggle('listening', on);
+        paint();
+      });
     if (s === 'used') {
       toast('You’ve used your free voice search. Type your search here, or go Pro for unlimited voice search.');
       return typeIt();
@@ -243,7 +247,7 @@ function buildHomeScout() {
     openVoice({ mode: 'scout', onResult: (w, { run }) => openScoutFor(w, { run }) });
   });
 
-  box.append(head, stage, cta, say, alt);
+  box.append(head, stage, cta, say);
 
   let lines = examples(p);
   let n = 0;
@@ -259,9 +263,8 @@ function buildHomeScout() {
     box.dataset.voice = s;
     badge.hidden = isPro();
     badge.textContent = freeScoutBadge();
-    cta.textContent = { ready: 'Tap the microphone', guest: 'Tap the microphone', used: 'Tap to type your search', off: 'Tap to search' }[s];
-    mic.setAttribute('aria-label', s === 'off' || s === 'used' ? 'Open Local Scout to type your search' : 'Search Local Scout by voice');
-    alt.hidden = s === 'off' || s === 'used';
+    cta.textContent = listening ? 'Listening…' : { ready: 'Or say it: Local Scout looks near you', guest: 'Or tap and say it', type: 'Type it in the box above', used: 'Tap for Local Scout, near you', off: 'Tap for Local Scout, near you' }[s];
+    mic.setAttribute('aria-label', { ready: 'Search Local Scout by voice', guest: 'Say what you’re looking for', type: 'Go to the search box' }[s] || 'Open Local Scout to type your search');
     lines = examples(getState().profile);
   };
   for (const e of ['fieldwork:voice-config', 'fieldwork:plan', 'fieldwork:account']) window.addEventListener(e, paint);
@@ -313,6 +316,7 @@ function checkMapLayout() {
 }
 
 export function renderHome() {
+  buildHomeSearch();
   buildHomeScout();
   buildHomeConnect();
   mountScanner($('home-scan'));
@@ -326,7 +330,7 @@ export function renderHome() {
   const { profile, saved, applications } = getState();
   // The heading always carries the name and what Internium is (new visitors, search engines and
   // Google's app review read it). The line under it greets a student who gave a name.
-  $('home-tag').textContent = profile.name ? `${greeting(profile.name)}. Say what you’re looking for.` : 'Say what you’re looking for.';
+  $('home-tag').textContent = profile.name ? `${greeting(profile.name)}. What are you looking for?` : 'What are you looking for?';
   paintOpenStrip($('home-strip'));
   paintConnectExamples($('home-connect-examples'));
   paintTrustCount($('trust-count'));
@@ -341,7 +345,7 @@ export function renderHome() {
   // Profile readiness
   const pct = readiness();
   $('home-ring-value').textContent = `${pct}%`;
-  $('home-ready').hidden = pct >= 100;
+  $('home-ready').hidden = pct >= 100 || (!pct && !getState().user); // "0% ready" says nothing to a new visitor
 
   // Coming up
   const list = $('home-deadlines');

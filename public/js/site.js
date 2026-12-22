@@ -6,6 +6,7 @@ import { mountCreditCalc } from './credit-calc.js';
 import { mountOffer } from './offer.js';
 import { mountTrialOffer } from './trial-offer.js';
 import { countVisit, noteTool } from './visit.js';
+import { downloadCalendar } from './ui.js';
 
 mountBrandMarks();
 mountOffer();
@@ -51,7 +52,7 @@ const showSaved = (button) => {
   const a = document.createElement('a');
   a.className = button.className;
   a.href = '/#saved';
-  a.textContent = 'Saved. Open my list';
+  a.textContent = button.classList.contains('seo-save') ? 'Saved' : 'Saved. Open my list';
   button.replaceWith(a);
 };
 for (const button of document.querySelectorAll('button[data-save]')) {
@@ -81,6 +82,19 @@ for (const button of document.querySelectorAll('button[data-save]')) {
     }
   });
 }
+
+// A program's deadline as a calendar file, with a reminder the day before.
+for (const button of document.querySelectorAll('button[data-calendar]'))
+  button.addEventListener('click', () => {
+    try {
+      downloadCalendar([JSON.parse(button.dataset.calendar)], 'deadline.ics');
+      noteTool('Deadline to calendar');
+      button.textContent = 'Added. Open the file';
+    } catch {
+      button.hidden = true;
+    }
+  });
+for (const a of document.querySelectorAll('a[data-official]')) a.addEventListener('click', () => noteTool('Opened a program’s official page'));
 
 // A program page's free email (lib/seo.mjs draftBox): the visitor types four things and the
 // email to the person who runs the program writes itself. All in this page: nothing typed is sent
