@@ -104,3 +104,9 @@ test('a trial or plan link from another page waits for sign-in to be ready inste
   assert.match(store, /finally \{\s*settled = true;\s*settle\(\);/, 'settles even when accounts are off or the sign-in service is down');
   assert.ok(main.indexOf("new Event('fieldwork:config')") < main.indexOf('await initAccounts('), 'the order that made the wait necessary');
 });
+
+test('a page opened from the phone app drops the offer line before its links are unwrapped', () => {
+  const site = readFileSync(new URL('../public/js/site.js', import.meta.url), 'utf8');
+  const drop = site.indexOf("querySelectorAll('.offer-bar, .offer-dock')) n.remove()");
+  assert.ok(drop > 0 && drop < site.indexOf('a.replaceWith(...a.childNodes)'));
+});

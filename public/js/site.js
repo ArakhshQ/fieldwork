@@ -41,6 +41,8 @@ if (toggle) {
 // because the app stores don't allow apps to point to purchases outside them.
 if (new URLSearchParams(location.search).has('app')) {
   document.documentElement.classList.add('from-app');
+  // Offers go altogether: unwrapping their link below would leave their words, with a price, on the page.
+  for (const n of document.querySelectorAll('.offer-bar, .offer-dock')) n.remove();
   for (const a of document.querySelectorAll('a[href^="/pricing"], a[href^="/subscriptions"], a[href^="/#plans"]')) a.replaceWith(...a.childNodes);
   for (const a of document.querySelectorAll('a[href="/"]')) a.removeAttribute('href');
 }
