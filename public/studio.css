@@ -1307,3 +1307,42 @@
 #view-profile .pf-title { grid-column: 1 / -1; display: flex; align-items: baseline; gap: var(--s-3); margin: 0 0 var(--s-2); color: var(--fg-1); font-size: var(--fs-h3); font-weight: 560; letter-spacing: -0.01em; }
 @media (max-width: 640px) { #view-profile .pf-group { padding-top: var(--s-5); } }
 #view-profile .pf-save { position: static; justify-self: stretch; border-radius: var(--r-lg); background: transparent; box-shadow: none; padding: var(--s-2) 0; }
+#view-ai .builder-tabs > button { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--fg-2); font: 520 var(--fs-sm)/1 var(--font); cursor: pointer; }
+#view-ai .builder-tabs > button[aria-pressed='true'] { background: var(--sf-4); color: var(--fg-1); box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.08), 0 0 0 1px var(--ln-2); }
+#view-ai .builder-other, #view-ai .builder-list { display: grid; gap: var(--s-4); }
+#view-ai .builder-other[hidden], #view-ai .builder-list[hidden] { display: none; }
+#view-ai .tool-body.stack-col > .tool-form { max-width: none; }
+@media (max-width: 640px) {
+  #view-ai .studio-plan[data-state='free'] { padding: 0; box-shadow: none; gap: 0; }
+  #view-ai .studio-plan[data-state='free'] .st-plan-actions { gap: 0 var(--s-5); }
+}
+
+/* =====================================================================================
+   10. The Pro dialog when a Pro tool is pressed (pro.js upsell): night, the seal, the dated receipt
+   ===================================================================================== */
+dialog.upsell-dialog { max-width: 480px; border-top: 1px solid rgba(232, 194, 122, 0.5); }
+dialog.upsell-dialog #dialog-body { display: grid; gap: var(--s-4); }
+dialog.upsell-dialog .upsell-seal { --seal: 56px; }
+dialog.upsell-dialog h2 { margin: 0; font-size: var(--fs-h2); letter-spacing: var(--tr-h2); }
+dialog.upsell-dialog .upsell-lead { margin: 0; color: var(--fg-2); }
+dialog.upsell-dialog .upsell-list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+dialog.upsell-dialog .upsell-list li { position: relative; padding-left: 24px; color: var(--fg-1); font-size: var(--fs-sm); line-height: 1.5; background: none; }
+dialog.upsell-dialog .upsell-list li::before { content: ''; position: absolute; left: 0; top: 0.35em; width: 14px; height: 14px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1px rgba(232, 194, 122, 0.55); }
+dialog.upsell-dialog .upsell-list li::after { content: ''; position: absolute; left: 4px; top: calc(0.35em + 4px); width: 6px; height: 3px; border: 0; border-left: 1.25px solid var(--gold); border-bottom: 1.25px solid var(--gold); transform: rotate(-45deg); }
+dialog.upsell-dialog .upsell-terms { margin: 0; color: var(--fg-2); font-size: var(--fs-sm); }
+dialog.upsell-dialog .ds-receipt { padding: var(--s-2) 0; }
+dialog.upsell-dialog .ds-receipt > div:first-child dd { color: var(--st-live); }
+dialog.upsell-dialog .form-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+dialog.upsell-dialog .form-actions .button { width: 100%; }
+dialog.upsell-dialog .form-actions .link-button { justify-self: center; color: var(--fg-2); }
+dialog.upsell-dialog .upsell-week {
+  display: block; padding: var(--s-4); border-radius: var(--r-md); color: var(--pen); background-color: var(--paper); background-image: var(--grain-ink);
+  font-size: var(--fs-sm); font-weight: 520; line-height: 1.45; text-decoration: none;
+}
+dialog.upsell-dialog .upsell-week:hover { background-color: #fff; }
+dialog.upsell-dialog .upsell-free { margin: 0; color: var(--fg-3); font-size: var(--fs-sm); text-align: center; }
+:root body dialog.upsell-dialog .form-actions .button:not(.ghost):not(.light):not(.secondary) { background: var(--act); color: var(--on-act); box-shadow: none; filter: none; }
+:root body dialog.upsell-dialog .form-actions .button:not(.ghost):not(.light):not(.secondary):hover { background: var(--act-hover); }
+#view-ai .fix .before small { display: inline-block; width: 100%; }
+#view-ai .fix .before { display: block; }
+#view-ai .fix .before small { display: inline-block; width: 100%; margin-bottom: 2px; text-decoration: none; }
