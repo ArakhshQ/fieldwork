@@ -143,3 +143,29 @@ test('results carry a Platinum, Gold or Silver match grade', async () => {
   assert.equal(byId({ q: 'memory hippocampus' }).l1, 'gold');
   assert.equal(searchResearch(CATALOG, {}).labs.results[0].match, undefined);
 });
+
+test('NSF pages: awards that shift between pages are neither lost nor doubled', async () => {
+  const { nsfPages, missingPrograms } = await import('../scripts/collect-research.mjs');
+  const ids = Array.from({ length: 250 }, (_, i) => String(1000000 + i));
+  const offsets = [];
+  let calls = 0;
+  const get = async (url) => {
+    const offset = Number(new URL(url).searchParams.get('offset'));
+    offsets.push(offset);
+    // In the first round the second page starts a few awards late: 95 to 99 come twice, 200 to 204 never.
+    const at = calls++ === 1 ? offset - 5 : offset;
+    return { response: { award: ids.slice(at, at + 100).map((id) => ({ id })), metadata: { totalCount: 250 } } };
+  };
+  const rows = await nsfPages({ keyword: 'REU' }, { label: 'test', get, pause: 0 });
+  assert.equal(offsets[0], 0, 'the first award counts too');
+  assert.deepEqual(rows.map((r) => r.id).sort(), ids);
+
+  const old = (id, source = 'nsf-reu') => ({ id: `${source}:${id}`, source });
+  const ask = async (url) => {
+    const id = new URL(url).searchParams.get('id');
+    if (id === '3333333') throw new Error('down');
+    return { response: { award: [{ id, title: 'REU Site: Physics', expDate: id === '1111111' ? '04/30/2029' : '04/30/2026' }] } };
+  };
+  const back = await missingPrograms([old('4444444')], ['1111111', '1111111', '2222222', '3333333', '4444444'].map((x) => old(x)).concat(old('9', 'nih-r25')), '2026-12-23', ask);
+  assert.deepEqual(back.map((p) => p.id), ['nsf-reu:1111111'], 'a running grant comes back once, an ended one does not');
+});

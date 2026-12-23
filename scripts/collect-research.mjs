@@ -123,18 +123,29 @@ export function grantEmail(raw) {
 }
 export const nsfAwardUrl = (id) => `https://www.nsf.gov/awardsearch/showAward?AWD_ID=${encodeURIComponent(id)}`;
 
-async function nsfPages(params, { maxPages = 400, label }) {
-  const out = [];
-  for (let page = 0; page < maxPages; page++) {
-    const qs = new URLSearchParams({ ...params, printFields: NSF_FIELDS, rpp: '25', offset: String(page * 25 + 1) });
-    const data = await getJson(`${NSF}?${qs}`);
-    const awards = data?.response?.award || [];
-    out.push(...awards);
-    if (awards.length < 25) break;
-    await sleep(250);
+/**
+ * Every award of a query, once. NSF's order shifts while we page through it, so one pass repeats some
+ * awards and misses others (20 to 30 REU sites a day, whose pages then vanished until the next run).
+ * We page in hundreds, from offset 0, and go round again until every award NSF counts has been seen.
+ */
+export async function nsfPages(params, { maxPages = 100, passes = 4, label, get = getJson, pause = 250 }) {
+  const RPP = 100;
+  const seen = new Map();
+  let total = 0;
+  for (let pass = 0; pass < passes; pass++) {
+    for (let page = 0; page < maxPages; page++) {
+      const qs = new URLSearchParams({ ...params, printFields: NSF_FIELDS, rpp: String(RPP), offset: String(page * RPP) });
+      const data = await get(`${NSF}?${qs}`);
+      const awards = data?.response?.award || [];
+      total = Number(data?.response?.metadata?.totalCount) || total;
+      for (const a of awards) seen.set(String(a.id), a);
+      if (awards.length < RPP) break;
+      await sleep(pause);
+    }
+    if (seen.size >= total) break;
   }
-  console.log(`NSF ${label}: ${out.length} awards`);
-  return out;
+  console.log(`NSF ${label}: ${seen.size} of ${total} awards`);
+  return [...seen.values()];
 }
 
 export function nsfProgram(a) {
@@ -281,6 +292,19 @@ export function nihLab(p) {
   };
 }
 
+/** REU sites we listed yesterday and today's pages lack: each is looked up by its number, and stays only while its grant runs. */
+export async function missingPrograms(rows, previous, today, get = getJson) {
+  const ids = new Set(rows.map((r) => r.id));
+  const gone = [...new Set((previous || []).filter((r) => r.source === 'nsf-reu' && !ids.has(r.id)).map((r) => r.id.split(':').pop()))].slice(0, 60);
+  const back = [];
+  for (const id of gone) {
+    const data = await get(`${NSF}?${new URLSearchParams({ id, printFields: NSF_FIELDS })}`).catch(() => null);
+    const p = nsfProgram(data?.response?.award?.[0] || {});
+    if (p && p.end >= today) back.push(p);
+  }
+  return back;
+}
+
 // ---- Run -----------------------------------------------------------------------
 async function main() {
   const today = new Date();
@@ -289,9 +313,10 @@ async function main() {
   const report = { sources: {} };
   const tasks = {
     nsfPrograms: () =>
-      nsfPages({ keyword: 'REU', expDateStart: usDate(today) }, { label: 'REU sites', maxPages: 200 }).then((rows) =>
-        rows.map(nsfProgram).filter(Boolean),
-      ),
+      nsfPages({ keyword: 'REU', expDateStart: usDate(today) }, { label: 'REU sites' }).then(async (rows) => {
+        const list = rows.map(nsfProgram).filter(Boolean);
+        return [...list, ...(await missingPrograms(list, previous?.programs, isoDay(today)))];
+      }),
     nihPrograms: () =>
       nihPages(
         { activity_codes: ['R25'], fiscal_years: [fy - 1, fy], include_active_projects: true, exclude_subprojects: true },
@@ -303,7 +328,7 @@ async function main() {
         return [...best.values()];
       }),
     nsfLabs: () =>
-      nsfPages({ dateStart: usDate(since), dateEnd: usDate(today) }, { label: 'new awards', maxPages: 400 }).then((rows) =>
+      nsfPages({ dateStart: usDate(since), dateEnd: usDate(today) }, { label: 'new awards', passes: 2 }).then((rows) =>
         rows.map(nsfLab).filter(Boolean),
       ),
     nihLabs: async () => {
