@@ -132,7 +132,7 @@ function roadmapView(r) {
   redo.addEventListener('click', () => $('roadmap-root').replaceChildren(setupForm(r)));
   tools.append(cal, redo);
   head.append(title, progress, tools);
-  wrap.append(head);
+  wrap.append(head, horizon(r, states));
 
   const now = today();
   for (const ph of r.phases) {
@@ -149,8 +149,115 @@ function roadmapView(r) {
   return wrap;
 }
 
+// ---- The horizon: twelve months along one line, steps as lights, today brightest ---------
+const addMonths = (iso, n) => {
+  const d = new Date(`${iso.slice(0, 7)}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Saved deadlines (saved items and applications) inside the window, one pin per item. */
+function savedDeadlines(from, to) {
+  const { saved, applications } = getState();
+  const seen = new Set();
+  const out = [];
+  for (const x of [...applications, ...saved]) {
+    const d = /^\d{4}-\d{2}-\d{2}/.test(x.deadline || '') ? x.deadline.slice(0, 10) : '';
+    if (!d || d < from || d > to || seen.has(x.id)) continue;
+    seen.add(x.id);
+    out.push({ id: x.id, title: x.title, date: d });
+  }
+  return out.slice(0, 24);
+}
+
+function horizon(r, states) {
+  const now = today();
+  const from = `${(r.created < now ? r.created : now).slice(0, 7)}-01`;
+  const to = addMonths(from, 12);
+  const span = new Date(to) - new Date(from);
+  const at = (iso) => Math.max(0, Math.min(100, ((new Date(`${iso.slice(0, 10)}T12:00:00Z`) - new Date(`${from}T00:00:00Z`)) / span) * 100));
+  const box = el('section', null, 'rm-horizon');
+  box.setAttribute('aria-label', 'Your next 12 months');
+  const scroller = el('div', null, 'rm-scroll');
+  const track = el('div', null, 'rm-track');
+  // Months along the line.
+  for (let i = 0; i <= 12; i++) {
+    const m = addMonths(from, i);
+    const tick = el('span', null, `rm-month${i === 12 ? ' last' : ''}`);
+    tick.style.setProperty('--x', `${at(m)}%`);
+    if (i < 12) tick.append(el('span', `${MONTHS[Number(m.slice(5, 7)) - 1]}${m.slice(5, 7) === '01' ? ` ${m.slice(0, 4)}` : ''}`, 'rm-month-name'));
+    track.append(tick);
+  }
+  // The phases as quiet bands above the line.
+  for (const ph of r.phases) {
+    const a = at(ph.start);
+    const b = at(ph.end);
+    if (b <= a) continue;
+    const band = el('span', null, `rm-band${now >= ph.start && now <= ph.end ? ' current' : ''}`);
+    band.style.setProperty('--x', `${a}%`);
+    band.style.setProperty('--w', `${b - a}%`);
+    band.append(el('span', ph.label, 'rm-band-name'));
+    track.append(band);
+  }
+  track.append(el('span', null, 'rm-line'));
+  const past = el('span', null, 'rm-past');
+  past.style.setProperty('--w', `${at(now)}%`);
+  track.append(past);
+  // Each step is a light; done steps are small and steady, the next ones warm, late ones ember.
+  for (const { step, st } of states) {
+    const days = daysUntil(step.due);
+    const kind = st.complete ? 'done' : days < 0 ? 'late' : days <= 14 ? 'soon' : 'next';
+    const light = el('button', null, `rm-light ${kind}`);
+    light.type = 'button';
+    light.style.setProperty('--x', `${at(step.due)}%`);
+    const label = `${step.title}, ${st.complete ? 'done' : `by ${shortDate(step.due)}`}`;
+    light.setAttribute('aria-label', label);
+    light.append(el('span', null, 'rm-dot'), el('span', `${step.title} · ${shortDate(step.due)}`, 'rm-tip'));
+    light.addEventListener('click', () => {
+      const row = document.getElementById(`rm-step-${step.id}`);
+      if (!row) return;
+      row.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      row.focus({ preventScroll: true });
+      row.classList.remove('flash');
+      void row.offsetWidth;
+      row.classList.add('flash');
+    });
+    track.append(light);
+  }
+  // Saved deadlines, pinned below the line in sodium amber.
+  for (const d of savedDeadlines(from, to)) {
+    const pin = el('span', null, 'rm-pin');
+    pin.style.setProperty('--x', `${at(d.date)}%`);
+    pin.setAttribute('role', 'img');
+    pin.setAttribute('aria-label', `Saved deadline: ${d.title}, ${shortDate(d.date)}`);
+    pin.append(el('span', `${d.title.slice(0, 48)} · ${shortDate(d.date)}`, 'rm-tip'));
+    track.append(pin);
+  }
+  const todayMark = el('span', null, 'rm-today');
+  todayMark.style.setProperty('--x', `${at(now)}%`);
+  todayMark.append(el('span', `Today, ${shortDate(now)}`, 'rm-today-name'));
+  track.append(todayMark);
+  scroller.append(track);
+  const legend = el('p', null, 'rm-legend');
+  legend.append(
+    el('span', 'Steps', 'rm-key next'),
+    el('span', 'Due within 2 weeks', 'rm-key soon'),
+    el('span', 'Done', 'rm-key done'),
+    el('span', 'Saved deadlines', 'rm-key pin'),
+  );
+  box.append(scroller, legend);
+  // On a phone the line scrolls sideways: start with today in view.
+  requestAnimationFrame(() => {
+    if (scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = Math.max(0, (at(now) / 100) * scroller.scrollWidth - scroller.clientWidth * 0.25);
+  });
+  return box;
+}
+
 function stepRow(r, step, st) {
   const li = el('li', null, `rm-step${st.complete ? ' done' : ''}`);
+  li.id = `rm-step-${step.id}`;
+  li.tabIndex = -1;
   const check = el('input');
   check.type = 'checkbox';
   check.checked = st.complete;

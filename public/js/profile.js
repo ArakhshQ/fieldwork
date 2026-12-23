@@ -44,6 +44,48 @@ export function renderProfile() {
   $('account-action').textContent = user ? 'Sign out' : 'Sign in';
   $('account-password').hidden = !user || !getState().emailAccounts;
   $('danger-zone').hidden = !user;
+  paintRing();
+}
+
+// ---- The completeness ring: twelve segments, one per thing that makes the tools fit you -------
+const RING = [
+  ['name', 'your name'], ['school', 'your school'], ['major', 'your field'], ['level', 'your year'], ['available', 'when you’re free'], ['city', 'your city'],
+  ['state', 'your state'], ['radius', 'how far you’d travel'], ['work', 'how you like to work'], ['interests', 'your interests'], ['resume', 'your résumé'], ['photo', 'a photo'],
+];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function ringValues() {
+  const form = $('profile-form');
+  const value = (k) => (k === 'resume' ? $('resume')?.value : k === 'photo' ? getState().profile.photo : form?.elements[k]?.value) || '';
+  return RING.map(([k, label]) => ({ k, label, on: String(value(k)).trim().length > 0 }));
+}
+function paintRing() {
+  const host = $('profile-ring');
+  if (!host) return;
+  const items = ringValues();
+  const done = items.filter((x) => x.on).length;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('aria-hidden', 'true');
+  const r = 52;
+  const gap = 4; // degrees between segments
+  items.forEach((x, i) => {
+    const a0 = ((i * 30 + gap / 2 - 90) * Math.PI) / 180;
+    const a1 = (((i + 1) * 30 - gap / 2 - 90) * Math.PI) / 180;
+    const p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('d', `M ${60 + r * Math.cos(a0)} ${60 + r * Math.sin(a0)} A ${r} ${r} 0 0 1 ${60 + r * Math.cos(a1)} ${60 + r * Math.sin(a1)}`);
+    p.setAttribute('class', `pf-seg${x.on ? ' on' : ''}`);
+    svg.append(p);
+  });
+  const centre = el('div', null, 'pf-ring-value');
+  centre.append(el('strong', String(done)), el('span', 'of 12'));
+  const missing = items.filter((x) => !x.on).map((x) => x.label);
+  const ask = missing.length > 2 ? `Add ${missing[0]}, ${missing[1]} and ${missing.length - 2} more.` : missing.length === 2 ? `Add ${missing[0]} and ${missing[1]}.` : `Add ${missing[0]}.`;
+  const note = el('p', done === 12 ? 'Complete. Every tool can fit its answers to you.' : `${ask} Searches, Local Scout and drafts use them.`, 'pf-ring-note');
+  const dial = el('div', null, 'pf-ring-dial');
+  dial.append(svg, centre);
+  host.replaceChildren(dial, note);
+  host.setAttribute('role', 'img');
+  host.setAttribute('aria-label', `Profile ${done} of 12 complete`);
 }
 
 /** Signed out: a Sign in button next to the profile button. Signed in: just the profile button. */
@@ -546,6 +588,9 @@ async function signOutDialog() {
 
 export function initProfile() {
   $('profile-resume-file').append(resumeFileCard());
+  // The ring follows the form as they type, before anything is saved.
+  $('profile-form').addEventListener('input', paintRing);
+  $('profile-form').addEventListener('change', paintRing);
   fillStateSelect($('profile-form').querySelector('[data-states]'), 'Choose a state');
   const formValues = () => ({ ...Object.fromEntries(new FormData($('profile-form'))), photo: getState().profile.photo });
   $('profile-form').addEventListener('submit', (e) => {

@@ -11,6 +11,7 @@ import { mailEditor } from './mail-editor.js';
 import { openDraftCoach } from './draft-coach.js';
 import { creditCost, creditsLeft, ensurePro, proPost, profilePayload, isPro, freeConnect } from './pro.js';
 import { personPhoto } from './person-photo.js';
+import { heroArt } from './studio-glyphs.js';
 
 const KEY = 'fieldwork-connections';
 const LAST = 'fieldwork-connect-last';
@@ -407,7 +408,20 @@ function tracker() {
     const list = connections();
     const due = list.filter(isDue).length;
     box.hidden = !list.length;
-    summary.replaceChildren(icon('people'), el('strong', 'Your connections'), el('span', String(list.length), 'count'), ...(due ? [el('span', `${due} to follow up`, 'connect-status due')] : []));
+    // The pipeline at a glance: saved, written to, waiting on a follow-up, replied.
+    const pipe = el('ol', null, 'cx-pipe');
+    const stages = [
+      ['Saved', list.filter((c) => c.status === 'saved').length],
+      ['Written to', list.filter((c) => c.status === 'emailed' && !isDue(c)).length],
+      ['Follow up', due],
+      ['Replied', list.filter((c) => c.status === 'replied').length],
+    ];
+    for (const [name, n] of stages) {
+      const li = el('li', null, n ? 'on' : '');
+      li.append(el('span', String(n), 'cx-n'), el('span', name, 'cx-name'));
+      pipe.append(li);
+    }
+    summary.replaceChildren(icon('people'), el('strong', 'Your connections'), el('span', String(list.length), 'count'), ...(due ? [el('span', `${due} to follow up`, 'connect-status due')] : []), pipe);
     box.replaceChildren(summary);
     if (!list.length) return;
     const ul = el('ul', null, 'connect-list');
@@ -486,7 +500,11 @@ export function buildConnect({ chipSlot } = {}) {
   const wrap = el('div', null, 'tool-body connect with-side');
   const hero = el('form', null, 'connect-hero');
   const title = el('div', null, 'connect-hero-title');
-  title.append(icon('people'), el('h1', 'Connect'), el('span', 'Pro', 'pro-badge'), el('span', '2 free searches', 'free-note'));
+  const back = el('a', 'AI Studio', 'back-link');
+  back.href = '#ai';
+  back.prepend(icon('arrow', 'icon flip'));
+  title.append(el('p', 'Connect', 'eyebrow-line'), el('h1', 'Meet the people doing the work.'));
+  const lead = el('p', 'Find professors and researchers working on what you care about, see why each one fits you, and write to them well.', 'connect-hero-lead');
   const chips = el('div', null, 'connect-ideas');
   const ask = Object.assign(el('input'), { id: 'connect-ask', maxLength: 600, autocomplete: 'off', placeholder: 'e.g. A cancer biology professor at Emory who takes undergraduates' });
   for (const x of EXAMPLES) {
@@ -500,7 +518,7 @@ export function buildConnect({ chipSlot } = {}) {
   }
   const label = el('label', 'Who do you want to meet?', 'connect-hero-label');
   label.htmlFor = 'connect-ask';
-  const go = btn('Find people', 'sparkle', 'button foil');
+  const go = btn('Find people', 'arrow', 'button');
   go.type = 'submit';
   const row = el('div', null, 'connect-search');
   // The box, with the mic sitting inside its right end so the two read as one control at every width.
@@ -536,8 +554,12 @@ export function buildConnect({ chipSlot } = {}) {
   }
   row.append(go);
   const foot = el('div', null, 'connect-hero-foot');
-  foot.append(...(chipSlot ? [chipSlot] : []));
-  hero.append(title, label, row, chips, foot);
+  const freeLine = el('p', '2 free searches a month with a free account.', 'fine connect-free-line');
+  const paintFree = () => (freeLine.hidden = isPro());
+  window.addEventListener('fieldwork:plan', paintFree);
+  paintFree();
+  foot.append(freeLine, ...(chipSlot ? [chipSlot] : []));
+  hero.append(heroArt('constellation'), back, title, lead, label, row, chips, foot);
 
   const right = el('div', null, 'tool-result');
   const last = load(LAST, null);

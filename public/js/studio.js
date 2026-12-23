@@ -12,7 +12,10 @@ import { icon } from './icons.js';
 import { voiceButton, voiceAvailable, openTalk, unlockAudio } from './voice.js';
 import { buildConnect, connectHandoff } from './connect.js';
 import { opportunityCard } from './cards.js';
-import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost, refreshStatus } from './pro.js';
+import { ensurePro, proPost, proStream, profilePayload, workspacePayload, proStatus, isPro, aiAvailable, previewCodeDialog, creditsLeft, creditCost, refreshStatus, planLabel, freeConnect } from './pro.js';
+import { glyph, hydrateGlyphs, playOnView, heroArt } from './studio-glyphs.js';
+import { openOfferSheet } from './offer-sheet.js';
+import { moment } from './moments.js';
 
 const TOOLS = {
   local: { title: 'Local Scout', blurb: 'Searches employers’ own sites in your city, opens every posting to check it’s still open, and ranks what fits you. Plus local places worth emailing directly.', icon: 'target', tone: 'sky', action: 'scout', build: buildScout, ownHead: true, onShow: scoutHandoff },
@@ -28,33 +31,115 @@ const built = new Map();
 
 // ---- Shell -----------------------------------------------------------------------
 
+// Tools a free student can open and use: Local Scout and Connect have free searches, Résumé review runs the free check.
+const FREE_TOOLS = new Set(['local', 'connect', 'resume', 'outreach']);
+const GLYPHS = { local: 'radar', coach: 'coach', connect: 'connect', resume: 'resume', essay: 'essay', application: 'application', interview: 'interview', letter: 'letter' };
+const locked = (tool) => aiAvailable() && !isPro() && !FREE_TOOLS.has(tool);
+
+function gauge(left, cap, label) {
+  const g = el('div', null, 'ds-gauge gold st-gauge');
+  const track = el('div', null, 'ds-gauge-track');
+  const fill = el('span');
+  fill.style.setProperty('--p', String(Math.max(0, Math.min(100, Math.round((left / Math.max(1, cap)) * 100)))));
+  track.append(fill);
+  track.setAttribute('role', 'img');
+  track.setAttribute('aria-label', label);
+  g.append(track, el('span', label, 'ds-gauge-label'));
+  return g;
+}
+
 function paintPlanBar() {
   const bar = $('studio-plan');
   bar.replaceChildren();
+  bar.dataset.state = !aiAvailable() ? 'off' : isPro() ? 'pro' : 'free';
   if (!aiAvailable()) {
-    bar.append(el('span', 'AI tools are switching on soon.', 'plan-chip'));
+    bar.append(el('p', 'AI tools are switching on soon. Search, saving and tracking work now.', 'st-plan-line'));
     return;
   }
   if (isPro()) {
     const s = proStatus();
-    bar.append(el('span', s.plan === 'preview' ? 'Pro preview is on' : 'Pro is on', 'plan-chip on'));
+    const seal = el('span', null, 'ds-seal st-plan-seal');
+    seal.setAttribute('aria-hidden', 'true');
+    const text = el('div', null, 'st-plan-text');
+    text.append(el('strong', s.plan === 'preview' ? 'Pro preview is on' : `${planLabel()} is on`));
+    const left = creditsLeft();
+    const cap = Number(s.remaining?.cap) || 0;
+    if (left !== null && cap) {
+      const when = s.pilot ? ' in the pilot' : s.trial ? ' in your free trial' : s.pass ? ' this week' : ' this month';
+      const big = el('p', null, 'st-credits');
+      big.append(el('span', left.toLocaleString(), 'st-credits-n ds-num'), el('span', `of ${cap.toLocaleString()} AI credits left${when}`, 'st-credits-of'));
+      text.append(big, gauge(left, cap, `${left.toLocaleString()} of ${cap.toLocaleString()} credits left${when}`));
+    }
+    bar.append(seal, text);
     return;
   }
-  bar.append(el('span', 'You’re on Free', 'plan-chip'));
+  const line = el('p', null, 'st-plan-line');
+  line.append(el('strong', 'You’re on Free.'), document.createTextNode(' Résumé checks, Local Scout and Connect have free uses. The other tools are Pro.'));
+  bar.append(line);
   if (inApp()) return; // the app sells nothing; Pro bought on the website works after signing in
-  const get = el('a', 'See Pro', 'button small');
+  const row = el('div', null, 'st-plan-actions');
+  const get = el('a', 'See what Pro includes', 'link-button');
   get.href = '#plans';
-  const code = el('button', 'I have a preview code', 'link-button');
+  const code = el('button', 'I have a preview code', 'link-button quiet-link');
   code.type = 'button';
   code.addEventListener('click', previewCodeDialog);
-  bar.append(get, code);
+  row.append(get, code);
+  bar.append(row);
+}
+
+/** Each instrument says what it costs you: free uses, a seal for Pro, or the credits one use takes. */
+function paintTiles() {
+  const home = $('studio-home');
+  hydrateGlyphs(home);
+  for (const tile of home.querySelectorAll('.st-tile')) {
+    const tool = tile.dataset.tool;
+    const meta = tile.querySelector('.st-tile-meta');
+    const lock = locked(tool);
+    tile.toggleAttribute('data-locked', lock);
+    meta.replaceChildren();
+    if (!aiAvailable()) continue;
+    if (lock) {
+      const seal = el('span', null, 'ds-seal s-24');
+      seal.setAttribute('aria-hidden', 'true');
+      meta.append(seal, el('span', 'Pro', 'st-meta-word'));
+    } else if (!isPro()) {
+      const text = tool === 'local' ? freeScoutBadge() : tool === 'connect' ? connectBadge() : tool === 'resume' ? 'Free check' : '';
+      if (text) meta.append(el('em', text, 'free-badge'));
+    } else {
+      const cost = creditCost(TOOLS[tool]?.action);
+      if (cost) meta.append(el('span', `${cost} credits a use`, 'st-meta-cost ds-num'));
+    }
+  }
+}
+const connectBadge = () => {
+  const f = freeConnect();
+  return f ? `${f.left} of ${f.of} free searches left` : '2 free searches a month';
+};
+
+// A locked instrument still opens: first the honest offer, then (if they'd rather look first) the tool itself.
+let homeWired = false;
+function wireHome() {
+  if (homeWired) return;
+  homeWired = true;
+  const home = $('studio-home');
+  home.addEventListener('click', (e) => {
+    const tile = e.target.closest('.st-tile[data-locked]');
+    if (!tile || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const tool = tile.dataset.tool;
+    moment('tool', { from: tool });
+    openOfferSheet({ from: 'tool', prefer: 'trial' }).then((choice) => {
+      if (choice === 'dismissed') location.hash = tile.getAttribute('href');
+    });
+  });
+  playOnView(home);
 }
 
 function remainingChip(action) {
   const left = creditsLeft();
   if (left === null) return null;
   const cost = creditCost(action);
-  return el('span', `${left.toLocaleString()} credits left${cost ? ` · each use takes ${cost}` : ''}`, 'left-chip');
+  return el('span', `${left.toLocaleString()} credits left${cost ? ` · one use takes ${cost}` : ''}`, 'left-chip ds-num');
 }
 
 let currentTool = null;
@@ -62,6 +147,10 @@ let currentTool = null;
 window.addEventListener('fieldwork:plan', () => {
   const b = currentTool && built.get(currentTool);
   if (b) b.chipSlot.replaceChildren(...[remainingChip(b.action)].filter(Boolean));
+  if (!currentTool && $('studio-home') && !$('studio-home').hidden) {
+    paintPlanBar();
+    paintTiles();
+  }
 });
 
 export function showStudio(sub) {
@@ -73,22 +162,24 @@ export function showStudio(sub) {
   if (!meta) {
     home.hidden = false;
     tool.hidden = true;
+    paintTiles();
+    wireHome();
     return;
   }
   home.hidden = true;
   tool.hidden = false;
   if (!built.has(sub)) {
     const wrap = el('div', null, `tool tool-${sub}`);
-    const head = el('div', null, `tool-head ${meta.tone}`);
+    const head = el('header', null, 'tool-head st-tool-head');
     const back = el('a', 'AI Studio', 'back-link');
     back.href = '#ai';
     back.prepend(icon('arrow', 'icon flip'));
     const title = el('div', null, 'tool-title');
     const h = el('h1', meta.title);
-    title.append(icon(meta.icon, 'icon tool-icon'), h);
+    title.append(glyph(GLYPHS[sub] || 'resume', 'st-glyph-head'), h);
     const chipSlot = el('div', null, 'chip-slot');
-    head.append(back, title, el('p', meta.blurb), chipSlot);
-    // Connect and Local Scout have their own blue header with the search inside it.
+    head.append(back, title, el('p', meta.blurb, 'tool-blurb'), chipSlot);
+    // Connect and Local Scout have their own header with the search inside it.
     if (meta.ownHead) wrap.append(meta.build({ chipSlot }));
     else wrap.append(head, meta.build());
     built.set(sub, { wrap, chipSlot, action: meta.action });
@@ -496,7 +587,7 @@ function buildResume() {
   saveRow.append(saveBtn, saveNote);
   left.append(drop, file, field('Résumé text', text), saveRow, field('Tailor it for (optional)', target), pasted, go);
 
-  const right = el('div', null, 'tool-result');
+  const right = el('div', null, 'tool-result ds-paper ds-lamp');
   right.append(emptyResult('file', 'Your review shows up here', 'You’ll get a score, what already works, and fixes you can apply with one click.'));
   const showReview = (review) => {
     const nodes = [reviewHeader(review, 'resume')];
@@ -519,6 +610,7 @@ function buildResume() {
         const data = await runCheck({ ...input, target: [t?.title, pasted.value.trim()].filter(Boolean).join('. ').slice(0, 300) });
         if (!text.value.trim()) text.value = data.text;
         right.replaceChildren(checkView(data.check, { offer: proStatus().trialOffer ? 'trial' : 'pro', base: '', week: true }));
+        moment('result', { from: 'studio' });
       } catch (e) {
         right.replaceChildren(errorBox(e.message));
       } finally {
@@ -615,7 +707,7 @@ function buildEssay() {
   takeHandoff();
   window.addEventListener('hashchange', () => location.hash === '#ai/essay' && takeHandoff());
 
-  const right = el('div', null, 'tool-result');
+  const right = el('div', null, 'tool-result ds-paper ds-lamp');
   right.append(emptyResult('pen', 'Your feedback shows up here', 'A score, what’s working, precise edits, and a revised version that keeps your voice.'));
   go.addEventListener('click', async () => {
     if (essay.value.trim().length < 80) return toast('Paste your draft first.');
@@ -709,7 +801,7 @@ const hostOf = (u) => {
 function buildApplication() {
   const wrap = el('div', null, 'tool-body stack-col');
   const form = el('div', null, 'tool-form card-surface app-form');
-  const out = el('div', null, 'tool-result');
+  const out = el('div', null, 'tool-result ds-paper ds-lamp');
   out.append(emptyResult('checklist', 'Your application plan shows up here', 'Pick something from your list and Internium finds the listing, checks it against your profile, and drafts every answer.'));
 
   const run = async ({ url = '', title = '', text = '', id = '' }, trigger) => {
@@ -1160,7 +1252,7 @@ function buildLetter() {
   const row = el('div', null, 'inline-fields');
   row.append(field('What it’s for', forWhat), field('Letter due', due));
   left.append(field('Who are you asking?', who), field('How do they know you?', relation), field('What they know about your work', knows), row, dl, go);
-  const right = el('div', null, 'tool-result');
+  const right = el('div', null, 'tool-result ds-paper ds-lamp');
   right.append(emptyResult('mail', 'Your request kit shows up here', 'A short, respectful email and a brag sheet you can attach, plus when to send reminders.'));
   go.addEventListener('click', async () => {
     if (!who.value.trim()) return toast('Add who you’re asking.');
@@ -1531,7 +1623,11 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
     wrap.classList.add('scout-page');
     form.className = 'connect-hero scout-hero';
     const title = el('div', null, 'connect-hero-title');
-    title.append(icon('target'), el('h1', 'Local Scout'), badge);
+    const back = el('a', 'AI Studio', 'back-link');
+    back.href = '#ai';
+    back.prepend(icon('arrow', 'icon flip'));
+    const eyebrow = el('p', 'Local Scout', 'eyebrow-line');
+    title.append(eyebrow, el('h1', 'Find what’s open near you.'), badge);
     const ideas = el('div', null, 'connect-ideas');
     for (const x of scoutIdeas(p)) {
       const c = el('button', x, 'connect-idea');
@@ -1559,8 +1655,10 @@ export function createScout({ layout = 'tool', chipSlot = null } = {}) {
     const foot = el('div', null, 'connect-hero-foot');
     foot.append(note, ...(chipSlot ? [chipSlot] : []));
     form.append(
+      heroArt('radar'),
+      back,
       title,
-      el('p', 'Searches hospitals, labs, local companies, nonprofits and city offices near you, on their own websites. Every posting is opened to check it’s still open, then ranked by how well it fits you.', 'connect-hero-lead'),
+      el('p', 'Job boards miss local places. Local Scout reads the websites of hospitals, labs, local companies, nonprofits and city offices near you, and keeps only the postings that are still open.', 'connect-hero-lead'),
       ideas,
       label,
       search,
@@ -1802,7 +1900,7 @@ function scoutCard(p, i) {
   const id = `scout:${(p.applyUrl || p.url).slice(0, 200)}`;
   const item = { id, title: `${p.title} — ${p.employer}`.slice(0, 200), url: p.applyUrl || p.url };
   const patch = { status: 'Preparing', ...(p.deadline ? { deadline: p.deadline } : {}), notes: [p.pay, p.location].filter(Boolean).join(' · ').slice(0, 300) };
-  const build = button('Apply with Internium', 'sparkle', 'button foil');
+  const build = button('Apply with Internium', 'sparkle', 'button pro-action');
   build.addEventListener('click', () => startApplying(item, patch));
   const add = button('Add to Applications', 'plus', 'button ghost');
   add.addEventListener('click', () => {
@@ -1813,8 +1911,8 @@ function scoutCard(p, i) {
     add.querySelector('span:last-child').textContent = 'Added';
     toast(r === 'exists' ? 'Already in Applications.' : 'Added to Applications.', { label: 'Start applying', href: workspaceHref(id) });
   });
-  apply.className = 'button ghost';
-  actions.append(build, apply, add);
+  add.className = 'button quiet';
+  actions.append(apply, build, add);
   card.append(actions);
   return card;
 }

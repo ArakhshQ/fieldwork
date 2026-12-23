@@ -372,23 +372,23 @@
 
       <!-- AI Studio ---------------------------------------------------------- -->
       <section id="view-ai" class="view page studio" data-view="ai" hidden>
-        <div id="studio-home">
-          <div class="page-head">
-            <p class="eyebrow-line">AI Studio <span class="pro-badge">Pro</span></p>
+        <div id="studio-home" class="st-home">
+          <header class="page-head st-head">
+            <p class="eyebrow-line">AI Studio</p>
             <h1>Your application team, on call.</h1>
             <p>Every tool knows your profile and résumé. Nothing is sent without you.</p>
-            <div id="studio-plan" class="studio-plan"></div>
-          </div>
-          <div class="tools-grid">
-            <a class="tool-tile ink scout-tile" href="#ai/local" data-icon="target"><strong>Local Scout</strong><span>Searches employers’ own sites in your city, checks every posting is open, and ranks what fits you.</span><em class="free-badge">Free with an account</em></a>
-            <a class="tool-tile lilac" href="#ai/coach" data-icon="chat"><strong>Coach</strong><span>Ask anything. Get a plan for your semester, your list or your next move.</span></a>
-            <a class="tool-tile mint" href="#ai/connect" data-icon="people"><strong>Connect</strong><span>Tell us who you want to meet. Get real professors and researchers, how to reach them, and your first message.</span></a>
-            <a class="tool-tile sun" href="#ai/resume" data-icon="file"><strong>Résumé review</strong><span>Upload your résumé. Get a score, line-by-line fixes and tailoring for a listing.</span></a>
-            <a class="tool-tile violet" href="#ai/essay" data-icon="pen"><strong>Essay review</strong><span>Personal statements and short answers, with edits that keep your voice.</span></a>
-            <a class="tool-tile mint" href="#ai/application" data-icon="checklist"><strong>Application builder</strong><span>Paste a listing. Get eligibility, the deadline, a checklist and drafted answers.</span></a>
-            <a class="tool-tile coral" href="#ai/interview" data-icon="mic"><strong>Interview practice</strong><span>Five real questions for your role, with feedback on every answer.</span></a>
-            <a class="tool-tile sky" href="#ai/letter" data-icon="mail"><strong>Recommendation letters</strong><span>A respectful request email and a brag sheet that makes the letter easy.</span></a>
-            <a class="tool-tile violet" href="#discover" data-go="research" data-icon="flask"><strong>Email a professor</strong><span>Find a newly funded lab, get a briefing and a personal email.</span></a>
+            <div id="studio-plan" class="studio-plan" aria-live="polite"></div>
+          </header>
+          <div class="tools-grid st-grid">
+            <a class="st-tile st-feature" href="#ai/local" data-tool="local"><span data-glyph="radar"></span><span class="st-tile-text"><strong>Local Scout</strong><span>Reads the websites of hospitals, labs, local companies and city offices near you, and keeps only the postings that are still open.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile st-feature" href="#ai/connect" data-tool="connect"><span data-glyph="connect"></span><span class="st-tile-text"><strong>Connect</strong><span>Find professors and researchers working on what you care about, see why each one fits, and write to them well.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/resume" data-tool="resume"><span data-glyph="resume"></span><span class="st-tile-text"><strong>Résumé review</strong><span>A score, line-by-line fixes and tailoring for one listing.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/application" data-tool="application"><span data-glyph="application"></span><span class="st-tile-text"><strong>Application builder</strong><span>Paste a listing. Get eligibility, the deadline, a checklist and drafted answers.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/essay" data-tool="essay"><span data-glyph="essay"></span><span class="st-tile-text"><strong>Essay review</strong><span>Edits for personal statements and short answers that keep your voice.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/interview" data-tool="interview"><span data-glyph="interview"></span><span class="st-tile-text"><strong>Interview practice</strong><span>Five questions an interviewer for your role would ask, with feedback on every answer.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/coach" data-tool="coach"><span data-glyph="coach"></span><span class="st-tile-text"><strong>Coach</strong><span>Ask anything, or talk it through. Get a plan for your semester, your list or your next move.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/letter" data-tool="letter"><span data-glyph="letter"></span><span class="st-tile-text"><strong>Recommendation letters</strong><span>A respectful request email and a brag sheet that makes the letter easy to write.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile st-banner" href="#discover" data-go="research" data-tool="outreach"><span data-glyph="outreach"></span><span class="st-tile-text"><strong>Email a professor</strong><span>Find a newly funded lab in Discover, then get a briefing on its work and a personal email to its lead.</span></span><span class="st-tile-meta"></span></a>
           </div>
         </div>
         <div id="studio-tool" hidden></div>
@@ -408,33 +408,27 @@
         <div class="page-head plans-head">
           <p class="eyebrow-line">Plans</p>
           <h1>Search free. Go Pro when you’re applying.</h1>
-          <p>Cancel anytime.</p>
+          <p>Searching, saving and tracking stay free. Pro does the applying work with you, and you check everything before it’s sent.</p>
         </div>
         <div id="billing-banner" class="billing-banner" role="status" hidden></div>
         <div class="cycle-toggle" id="cycle-toggle" role="group" aria-label="Billing period">
           <button type="button" data-cycle="monthly" aria-pressed="true">Pay monthly</button>
           <button type="button" data-cycle="season" aria-pressed="false">Pay by season <span class="save">Lowest price</span></button>
         </div>
-        <div class="plans price-plans three">
-          <article class="plan plan-free spot">
-            <h3>Free</h3>
-            <p class="price"><strong>$0</strong><span>for good</span></p>
-            <a class="button ghost" href="#discover">Start searching</a>
-            <p class="plan-lead">Use Internium free with:</p>
-            <ul>
-              <li>Search internships, research programs and labs</li>
-              <li>4 Local Scout searches a month</li>
-              <li>2 Connect searches a month</li>
-              <li>Save, compare and track applications</li>
-              <li>Your 12-month roadmap</li>
-            </ul>
-          </article>
-          <article class="plan plan-pro">
-            <h3>Pro <span class="tag" id="pro-tag">Available</span></h3>
+        <div class="plans price-plans three pl-stage">
+          <article class="plan plan-pro pl-pro" aria-labelledby="pl-pro-name">
+            <div class="pl-pro-top">
+              <span class="ds-seal s-72 pl-seal" aria-hidden="true"></span>
+              <div class="pl-pro-id">
+                <h3 id="pl-pro-name">Internium Pro <span class="tag" id="pro-tag">Available</span></h3>
+                <p class="pl-pitch">It reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
+              </div>
+            </div>
             <p class="price when-monthly"><s class="was">$24.99</s><strong>$19.99</strong><span>a month, 20% off until March 15</span></p>
             <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
-            <div class="form-actions">
-              <button type="button" class="button when-monthly" id="trial-cta" hidden>Try free for 3 days</button>
+            <div class="form-actions pl-actions">
+              <button type="button" class="button large when-monthly" id="trial-cta" hidden>Start 3-day free trial</button>
+              <div class="pl-receipt when-monthly" id="trial-receipt" hidden></div>
               <button type="button" class="button" id="pro-cta">Get Pro</button>
               <button type="button" class="button ghost" id="manage-billing" hidden>Manage billing</button>
             </div>
@@ -450,12 +444,33 @@
             <p class="fine" id="pro-note">Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.</p>
             <button type="button" class="link-button" id="preview-code">I have a Pro preview code</button>
           </article>
-          <article class="plan plan-diamond">
-            <h3><span class="gem" aria-hidden="true"></span>Diamond <span class="tag" id="diamond-tag">Opening soon</span></h3>
-            <p class="price"><strong>$49.99</strong><span>a month</span></p>
-            <div class="form-actions">
-              <button type="button" class="button" id="diamond-cta" disabled>Diamond opens soon</button>
+          <aside class="week-offer pl-ticket" id="week-offer" aria-labelledby="pl-week-title" hidden>
+            <div class="pl-ticket-main">
+              <p class="pl-ticket-kicker"><span class="ds-stamp">Week pass</span></p>
+              <h3 id="pl-week-title"><strong>One deadline? 7 days of Pro for $6.99.</strong></h3>
+              <span>300 AI credits, 3 Local Scout searches. One payment, no renewal.</span>
             </div>
+            <div class="pl-ticket-stub">
+              <p class="pl-ticket-price"><span class="ds-num">$6.99</span><small>once</small></p>
+              <button type="button" class="button" id="week-cta">Get one week</button>
+            </div>
+          </aside>
+          <article class="plan plan-free spot pl-free" aria-labelledby="pl-free-name">
+            <h3 id="pl-free-name">Free</h3>
+            <p class="price"><strong>$0</strong><span>for good</span></p>
+            <ul>
+              <li>Search internships, research programs and labs</li>
+              <li>The free résumé check</li>
+              <li>4 Local Scout searches a month</li>
+              <li>2 Connect searches a month</li>
+              <li>Save, compare and track applications</li>
+              <li>Your 12-month roadmap</li>
+            </ul>
+            <a class="button ghost" href="#discover">Start searching</a>
+          </article>
+          <article class="plan plan-diamond pl-diamond" aria-labelledby="pl-diamond-name">
+            <h3 id="pl-diamond-name"><span class="gem" aria-hidden="true"></span>Diamond <span class="tag" id="diamond-tag">Opening soon</span></h3>
+            <p class="price"><strong>$49.99</strong><span>a month</span></p>
             <p class="plan-lead">Everything in Pro, and:</p>
             <ul>
               <li>Unlimited Local Scout searches</li>
@@ -463,38 +478,46 @@
               <li>Priority support by email</li>
               <li>The Diamond look across Internium</li>
             </ul>
+            <div class="form-actions">
+              <button type="button" class="button ghost" id="diamond-cta" disabled>Diamond opens soon</button>
+            </div>
             <p class="fine fair">Unlimited means no monthly limit. Fair use: up to 10 searches a day.</p>
             <p class="fine">Secure checkout by Stripe. Cancel anytime. Payments aren’t refunded.</p>
           </article>
         </div>
-        <aside class="week-offer" id="week-offer" hidden>
-          <div><strong>Need it for one deadline?</strong><span>7 days of Pro for $6.99: 300 AI credits and 3 Local Scout searches. One payment, no renewal.</span></div>
-          <button type="button" class="button ghost" id="week-cta">Get one week</button>
-        </aside>
-        <section class="pricing-section" aria-labelledby="credits-title-app">
+        <section class="pricing-section pl-credits" aria-labelledby="credits-title-app">
           <div class="section-copy">
+            <p class="eyebrow-line">Credits</p>
             <h2 id="credits-title-app">What 1,000 credits get you</h2>
             <p>Each tool spends credits. Local Scout is included and doesn’t use them. Slide to plan your month.</p>
           </div>
           <div id="credit-calc" class="credit-calc"></div>
         </section>
-        <section class="pricing-section faq" aria-labelledby="faq-title-app">
-          <h2 id="faq-title-app">Questions</h2>
+        <section class="pricing-section faq pl-faq" aria-labelledby="faq-title-app">
+          <div class="section-copy">
+            <p class="eyebrow-line">Questions</p>
+            <h2 id="faq-title-app">Before you decide</h2>
+            <p>Everything about billing is on <a href="/subscriptions">billing and cancelling</a>.</p>
+          </div>
+          <div class="ds-accordion">
           <details><summary>Can I cancel anytime?</summary><p>Yes. Press Manage billing on this page. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
+          <details><summary>What happens when the free trial ends?</summary><p>On day 3 your card is charged $19.99 for your first month, and you get 1,000 AI credits a month. Cancel on the Billing page before then and you pay nothing.</p></details>
           <details><summary>Can I get a refund?</summary><p>No. Payments aren’t refunded, but when you cancel, Pro stays on until the end of the period you paid for. See <a href="/subscriptions">billing and cancelling</a>.</p></details>
           <details><summary>Is my payment safe?</summary><p>Payments go through Stripe’s own checkout page. Internium never sees or stores your card number.</p></details>
           <details><summary>What if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month.</p></details>
           <details><summary>What’s the difference between Pro and Diamond?</summary><p>The tools are the same. Pro has 60 Local Scout searches and 1,000 credits a month. Diamond has unlimited Local Scout searches (fair use: up to 10 a day), 2,500 credits, priority support and its own look.</p></details>
           <details><summary>Does my school pay for it?</summary><p>If your school has an Internium plan, you get Pro free with your school email. Career offices can see <a href="/schools">school plans</a>.</p></details>
+          </div>
         </section>
       </section>
 
       <!-- Profile --------------------------------------------------------- -->
       <section id="view-profile" class="view page" data-view="profile" hidden>
-        <div class="page-head">
+        <div class="page-head pf-head">
           <p class="eyebrow-line">Profile</p>
           <h1>About you</h1>
           <p id="profile-where">Saved on this device. Sign in to keep it in sync everywhere.</p>
+          <div class="pf-ring" id="profile-ring"></div>
         </div>
         <section class="account-card" id="account-card" aria-labelledby="account-title" hidden>
           <span class="avatar" id="account-avatar" aria-hidden="true">?</span>
@@ -505,73 +528,93 @@
           <button type="button" class="button ghost" id="account-password" hidden>Change password</button>
           <button type="button" class="button ghost" id="account-action">Sign in</button>
         </section>
-        <form id="profile-form" class="profile-form">
-          <div class="full photo-field">
-            <span class="avatar" id="photo-preview" aria-hidden="true">?</span>
-            <div class="photo-text">
-              <span class="field-title">Profile photo <span class="optional">optional</span></span>
-              <span class="fine">Shows on your profile button at the top of every page.</span>
-              <div class="photo-buttons">
-                <button type="button" class="button ghost small" id="photo-pick">Add photo</button>
-                <button type="button" class="button ghost small" id="photo-remove" hidden>Remove</button>
+        <form id="profile-form" class="profile-form pf-form">
+          <fieldset class="pf-group">
+            <legend class="ds-sr">You</legend>
+            <p class="pf-title" aria-hidden="true"><span class="pf-num ds-num">01</span>You</p>
+            <div class="full photo-field">
+              <span class="avatar" id="photo-preview" aria-hidden="true">?</span>
+              <div class="photo-text">
+                <span class="field-title">Profile photo <span class="optional">optional</span></span>
+                <span class="fine">Shows on your profile button at the top of every page.</span>
+                <div class="photo-buttons">
+                  <button type="button" class="button ghost small" id="photo-pick">Add photo</button>
+                  <button type="button" class="button quiet small" id="photo-remove" hidden>Remove</button>
+                </div>
+                <input type="file" id="photo-input" accept="image/*" hidden />
               </div>
-              <input type="file" id="photo-input" accept="image/*" hidden />
             </div>
-          </div>
-          <label>Preferred name<input name="name" maxlength="60" /></label>
-          <label>School<input name="school" maxlength="100" placeholder="e.g. Dartmouth College" /></label>
-          <label>Major or field<input name="major" maxlength="100" placeholder="e.g. Biomedical engineering" /></label>
-          <label>Study level
-            <select name="level">
-              <option value="">Choose one</option>
-              <option>First-year</option>
-              <option>Sophomore</option>
-              <option>Junior</option>
-              <option>Senior</option>
-              <option value="Undergraduate">Undergraduate (other)</option>
-              <option>Master’s</option>
-              <option>PhD</option>
-              <option>Recent graduate</option>
-            </select>
-          </label>
-          <label>Available from<input name="available" type="date" /></label>
-          <label>City<input name="city" maxlength="80" placeholder="e.g. Boston" /></label>
-          <label>State<select name="state" data-states></select></label>
-          <label>How far you’d travel
-            <select name="radius">
-              <option value="">Any distance</option>
-              <option value="10">10 miles</option>
-              <option value="25">25 miles</option>
-              <option value="50">50 miles</option>
-              <option value="100">100 miles</option>
-            </select>
-          </label>
-          <label>Work preference
-            <select name="work">
-              <option value="">No preference</option>
-              <option>Remote</option>
-              <option>Hybrid</option>
-              <option>On-site</option>
-            </select>
-          </label>
-          <label class="full">Interests and skills
-            <textarea name="interests" maxlength="400" placeholder="e.g. Optics, cell imaging, Python"></textarea>
-          </label>
-          <div class="full resume-file-slot" id="profile-resume-file"><span class="field-title">Your résumé file</span></div>
-          <label class="full">Résumé text (what the AI reads)
-            <textarea id="resume" maxlength="6000" rows="8" placeholder="Paste your résumé here. Pro uses it to write emails that sound like you."></textarea>
-            <span class="fine">Saved in your account when you’re signed in, otherwise only in this browser. AI reads the text only when you use a Pro tool. The file goes out only when you attach it to an email.</span>
-          </label>
-          <div class="full form-actions">
+            <label>Preferred name<input name="name" maxlength="60" autocomplete="given-name" /></label>
+            <label>School<input name="school" maxlength="100" placeholder="e.g. Dartmouth College" autocomplete="organization" /></label>
+            <label>Major or field<input name="major" maxlength="100" placeholder="e.g. Biomedical engineering" /></label>
+            <label>Study level
+              <select name="level">
+                <option value="">Choose one</option>
+                <option>First-year</option>
+                <option>Sophomore</option>
+                <option>Junior</option>
+                <option>Senior</option>
+                <option value="Undergraduate">Undergraduate (other)</option>
+                <option>Master’s</option>
+                <option>PhD</option>
+                <option>Recent graduate</option>
+              </select>
+            </label>
+            <label>Available from<input name="available" type="date" /></label>
+          </fieldset>
+          <fieldset class="pf-group">
+            <legend class="ds-sr">Where and how</legend>
+            <p class="pf-title" aria-hidden="true"><span class="pf-num ds-num">02</span>Where and how</p>
+            <label>City<input name="city" maxlength="80" placeholder="e.g. Boston" autocomplete="address-level2" /></label>
+            <label>State<select name="state" data-states></select></label>
+            <label>How far you’d travel
+              <select name="radius">
+                <option value="">Any distance</option>
+                <option value="10">10 miles</option>
+                <option value="25">25 miles</option>
+                <option value="50">50 miles</option>
+                <option value="100">100 miles</option>
+              </select>
+            </label>
+            <label>Work preference
+              <select name="work">
+                <option value="">No preference</option>
+                <option>Remote</option>
+                <option>Hybrid</option>
+                <option>On-site</option>
+              </select>
+            </label>
+            <label class="full">Interests and skills
+              <textarea name="interests" maxlength="400" placeholder="e.g. Optics, cell imaging, Python"></textarea>
+            </label>
+          </fieldset>
+          <fieldset class="pf-group pf-resume">
+            <legend class="ds-sr">Your résumé</legend>
+            <p class="pf-title" aria-hidden="true"><span class="pf-num ds-num">03</span>Your résumé</p>
+            <div class="full resume-file-slot" id="profile-resume-file"><span class="field-title">Your résumé file</span></div>
+            <label class="full pf-sheet">Résumé text (what the AI reads)
+              <textarea id="resume" maxlength="6000" rows="12" placeholder="Paste your résumé here. Pro uses it to write emails that sound like you."></textarea>
+              <span class="fine">Saved in your account when you’re signed in, otherwise only in this browser. AI reads the text only when you use a Pro tool. The file goes out only when you attach it to an email.</span>
+            </label>
+          </fieldset>
+          <div class="full form-actions pf-save">
             <button class="button">Save profile</button>
-            <button type="button" class="button ghost danger" id="clear-data">Delete my workspace</button>
+            <p id="profile-status" class="status" role="status"></p>
           </div>
         </form>
-        <p id="profile-status" class="status" role="status"></p>
-        <section class="danger-zone" id="danger-zone" aria-labelledby="danger-title" hidden>
-          <h2 id="danger-title">Delete your account</h2>
-          <p>This removes your Internium account and everything in it: profile, photo, résumé, saved items, applications, drafts, chats and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
-          <button type="button" class="button ghost danger" id="delete-account">Delete account</button>
+        <section class="pf-danger" aria-labelledby="pf-danger-title">
+          <h2 id="pf-danger-title">Delete your data</h2>
+          <div class="pf-danger-row">
+            <p>Remove your profile, résumé, saved items, applications and drafts. Export anything you want to keep first.</p>
+            <button type="button" class="button danger" id="clear-data">Delete my workspace</button>
+          </div>
+          <div class="danger-zone pf-danger-row" id="danger-zone" aria-labelledby="danger-title" hidden>
+            <div>
+              <h3 id="danger-title">Delete your account</h3>
+              <p>This removes your Internium account and everything in it: profile, photo, résumé, saved items, applications, drafts, chats and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
+            </div>
+            <button type="button" class="button danger" id="delete-account">Delete account</button>
+          </div>
         </section>
         <p class="legal-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Subscriptions</a><a href="#profile" data-feedback>Send feedback</a><a href="mailto:support@internium.app">Contact support</a></p>
       </section>
