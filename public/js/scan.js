@@ -1,6 +1,7 @@
-// Home's live illustration of Local Scout: a sweep goes around your city, each place it
-// passes is checked, and open postings light up. Point at a dot to see what kind of place
-// it is. It's an illustration of how the search works, not real results.
+// Home's Local Scout radar: a sweep goes around a grid of streets, each place it passes is checked,
+// and the ones with an open posting light up amber. Point at a dot to see what kind of place it is.
+// An illustration of how the search works, not real results (the caption says so). The microphone
+// sits in its middle (home.js). One still frame for people who turn motion off.
 import { el, reducedMotion } from './ui.js';
 
 const KINDS = [
@@ -31,7 +32,7 @@ export function mountScanner(slot) {
   const wrap = el('figure', null, 'scan');
   const canvas = el('canvas', null, 'scan-canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Illustration: Local Scout sweeps your city, checks each employer’s own page, and keeps the postings that are still open.');
+  canvas.setAttribute('aria-label', 'Illustration: Local Scout sweeps the area around you, checks each place’s own website, and keeps the postings that are still open.');
   const tip = el('div', null, 'scan-tip');
   tip.hidden = true;
   const legend = el('figcaption', null, 'scan-legend');
@@ -41,7 +42,7 @@ export function mountScanner(slot) {
   l1.append(checked, document.createTextNode(' places checked'));
   const l2 = el('span', null, 'open');
   l2.append(open, document.createTextNode(' still open'));
-  const hint = el('span', 'Point at a dot', 'scan-hint');
+  const hint = el('span', 'Illustration', 'scan-hint');
   legend.append(l1, l2, hint);
   let city = '';
   let mouse = null;
@@ -53,12 +54,19 @@ export function mountScanner(slot) {
   slot.append(wrap);
 
   const rand = rng(20261130);
-  const points = Array.from({ length: 30 }, (_, i) => {
+  const points = Array.from({ length: 34 }, (_, i) => {
     const a = rand() * Math.PI * 2;
-    const r = 0.18 + Math.sqrt(rand()) * 0.76;
-    return { a, r, kind: KINDS[i % KINDS.length], opens: rand() < 0.62, state: 0, t: 0 };
+    const r = 0.3 + Math.sqrt(rand()) * 0.66;
+    return { a, r, kind: KINDS[i % KINDS.length], opens: rand() < 0.42, state: 0, t: 0 };
   });
-  // state: 0 not yet checked, 1 just checked (pulse), 2 settled
+  // Streets: a tilted grid of short dashes, denser near the middle.
+  const streets = [];
+  for (let gx = -12; gx <= 12; gx++)
+    for (let gy = -12; gy <= 12; gy++) {
+      const jx = (rand() - 0.5) * 0.25;
+      const jy = (rand() - 0.5) * 0.25;
+      streets.push([(gx + jx) / 12, (gy + jy) / 12, rand()]);
+    }
   let w = 0;
   let h = 0;
   let dpr = 1;
@@ -74,14 +82,15 @@ export function mountScanner(slot) {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     w = box.width;
     h = box.height;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
   };
-  const center = () => ({ cx: w / 2, cy: h / 2, R: Math.min(w, h) / 2 - 6 });
+  const center = () => ({ cx: w / 2, cy: h / 2, R: Math.min(w, h) / 2 - 4 });
   const pos = (p) => {
     const { cx, cy, R } = center();
     return { x: cx + Math.cos(p.a) * p.r * R, y: cy + Math.sin(p.a) * p.r * R };
   };
+  const norm = (a) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 
   function draw(now) {
     const ctx = canvas.getContext('2d');
@@ -89,27 +98,34 @@ export function mountScanner(slot) {
     ctx.clearRect(0, 0, w, h);
     const { cx, cy, R } = center();
     if (R <= 10) return; // hidden or not laid out yet
-    // rings and cross
+    // The street grid, brighter just behind the sweep.
+    const rot = 0.38;
+    for (const [sx, sy, k] of streets) {
+      const x0 = sx * R;
+      const y0 = sy * R;
+      const d = Math.hypot(x0, y0);
+      if (d > R - 3) continue;
+      const x = cx + x0 * Math.cos(rot) - y0 * Math.sin(rot);
+      const y = cy + x0 * Math.sin(rot) + y0 * Math.cos(rot);
+      const behind = norm(angle - Math.atan2(y - cy, x - cx));
+      const lit = behind < 1.2 ? 1 - behind / 1.2 : 0;
+      ctx.fillStyle = `rgba(243, 239, 231, ${0.07 + 0.05 * k + lit * 0.18})`;
+      ctx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
+    }
+    // Rings.
     ctx.lineWidth = 1;
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 3; i++) {
       ctx.beginPath();
-      ctx.arc(cx, cy, (R * i) / 4, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255, 246, 214, ${i === 4 ? 0.16 : 0.07})`;
+      ctx.arc(cx, cy, (R * i) / 3, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(243, 239, 231, ${i === 3 ? 0.16 : 0.07})`;
       ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.moveTo(cx - R, cy);
-    ctx.lineTo(cx + R, cy);
-    ctx.moveTo(cx, cy - R);
-    ctx.lineTo(cx, cy + R);
-    ctx.strokeStyle = 'rgba(255, 246, 214, 0.05)';
-    ctx.stroke();
-    // the sweep
+    // The sweep: a soft warm wedge trailing the hand.
     if (ctx.createConicGradient) {
-      const g = ctx.createConicGradient(angle - 1.1, cx, cy);
-      g.addColorStop(0, 'rgba(255, 244, 200, 0)');
-      g.addColorStop(0.17, 'rgba(255, 244, 200, 0.28)');
-      g.addColorStop(0.175, 'rgba(255, 244, 200, 0)');
+      const g = ctx.createConicGradient(angle - 1.3, cx, cy);
+      g.addColorStop(0, 'rgba(255, 214, 150, 0)');
+      g.addColorStop(0.2, 'rgba(255, 214, 150, 0.16)');
+      g.addColorStop(0.207, 'rgba(255, 214, 150, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -118,80 +134,73 @@ export function mountScanner(slot) {
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(angle) * R, cy + Math.sin(angle) * R);
-    ctx.strokeStyle = 'rgba(255, 246, 214, 0.55)';
+    ctx.strokeStyle = 'rgba(255, 236, 205, 0.5)';
     ctx.stroke();
-    // places
+    // Places.
     for (const p of points) {
       const { x, y } = pos(p);
       const age = Math.max(0, (now - p.t) / 1000);
-      const near = hover === p || (mouse && Math.hypot(mouse.x - x, mouse.y - y) < 46);
+      const near = hover === p || (mouse && Math.hypot(mouse.x - x, mouse.y - y) < 40);
       if (p.state === 0) {
         ctx.beginPath();
-        ctx.arc(x, y, near ? 3.5 : 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(52, 38, 6, 0.35)';
+        ctx.arc(x, y, near ? 3.2 : 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(243, 239, 231, 0.28)';
         ctx.fill();
         continue;
       }
       if (p.opens) {
-        if (p.state === 1 && age < 1.2) {
+        if (p.state === 1 && age < 1.4) {
           ctx.beginPath();
-          ctx.arc(x, y, 4 + age * 16, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 246, 214, ${0.6 * (1 - age / 1.2)})`;
+          ctx.arc(x, y, 4 + age * 18, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 180, 92, ${0.55 * (1 - age / 1.4)})`;
           ctx.stroke();
         }
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, 16);
+        glow.addColorStop(0, 'rgba(255, 180, 92, 0.45)');
+        glow.addColorStop(1, 'rgba(255, 180, 92, 0)');
+        ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(x, y, near ? 6 : 4.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#fff6d6';
-        ctx.shadowColor = 'rgba(255, 240, 184, 0.9)';
-        ctx.shadowBlur = 12;
+        ctx.arc(x, y, 16, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(x, y, near ? 5 : 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffd29a';
+        ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.arc(x, y, near ? 3.5 : 2.4, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(52, 38, 6, 0.35)';
+        ctx.arc(x, y, near ? 3.4 : 2.4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(243, 239, 231, 0.32)';
         ctx.stroke();
       }
     }
-    // the pointer's lens
     if (mouse) {
-      const lens = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 60);
-      lens.addColorStop(0, 'rgba(255, 246, 214, 0.16)');
-      lens.addColorStop(1, 'rgba(255, 246, 214, 0)');
+      const lens = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 56);
+      lens.addColorStop(0, 'rgba(255, 236, 205, 0.1)');
+      lens.addColorStop(1, 'rgba(255, 236, 205, 0)');
       ctx.fillStyle = lens;
       ctx.beginPath();
-      ctx.arc(mouse.x, mouse.y, 60, 0, Math.PI * 2);
+      ctx.arc(mouse.x, mouse.y, 56, 0, Math.PI * 2);
       ctx.fill();
     }
-    // your city's name under the center
+    // Your city's name under the microphone.
     if (city) {
-      ctx.font = '600 12px Geist, system-ui, sans-serif';
+      ctx.font = '560 12px Geist, system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.fillText(city, cx, cy + 26);
+      ctx.fillStyle = 'rgba(243, 239, 231, 0.78)';
+      ctx.fillText(city, cx, cy + 66);
     }
-    // you are here
-    ctx.beginPath();
-    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx, cy, 9 + Math.sin(now / 500) * 1.5, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.stroke();
   }
 
-  const norm = (a) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   function tick(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     const prev = angle;
-    angle += dt * 0.9;
+    angle += dt * 0.75;
     if (Math.floor((angle + Math.PI / 2) / (Math.PI * 2)) > Math.floor((prev + Math.PI / 2) / (Math.PI * 2))) {
       sweeps++;
       // After a few turns, start over so the picture keeps moving.
-      if (sweeps % 4 === 0) for (const p of points) p.state = 0;
+      if (sweeps % 3 === 0) for (const p of points) p.state = 0;
     }
     const span = angle - prev;
     for (const p of points) {
@@ -199,7 +208,7 @@ export function mountScanner(slot) {
       if (passed && p.state === 0) {
         p.state = 1;
         p.t = now;
-      } else if (p.state === 1 && now - p.t > 1200) p.state = 2;
+      } else if (p.state === 1 && now - p.t > 1400) p.state = 2;
     }
     const done = points.filter((p) => p.state);
     checked.textContent = String(done.length);
@@ -208,7 +217,7 @@ export function mountScanner(slot) {
     frame = requestAnimationFrame(tick);
   }
   const start = () => {
-    if (running || reducedMotion()) return;
+    if (running || reducedMotion() || document.hidden) return;
     running = true;
     last = 0;
     frame = requestAnimationFrame(tick);
@@ -234,12 +243,12 @@ export function mountScanner(slot) {
     }
     hover = best;
     mouse = { x: mx, y: my };
-    hint.hidden = true;
     if (best) {
       const { x, y } = pos(best);
       tip.textContent = `${best.kind} · ${best.state === 0 ? 'not checked yet' : best.opens ? 'posting open' : 'nothing open'}`;
       tip.hidden = false;
-      tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      tip.style.setProperty('--tx', `${Math.round(x)}px`);
+      tip.style.setProperty('--ty', `${Math.round(y)}px`);
     } else tip.hidden = true;
     if (!running) draw(performance.now());
   });
@@ -251,6 +260,7 @@ export function mountScanner(slot) {
 
   size();
   if (reducedMotion()) {
+    angle = Math.PI * 0.85;
     points.forEach((p, i) => (p.state = i % 3 ? 2 : 0));
     const done = points.filter((p) => p.state);
     checked.textContent = String(done.length);
@@ -261,5 +271,11 @@ export function mountScanner(slot) {
     size();
     draw(performance.now());
   }).observe(canvas);
-  new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop())).observe(canvas);
+  let seen = false;
+  new IntersectionObserver(([entry]) => {
+    seen = entry.isIntersecting;
+    if (seen) start();
+    else stop();
+  }).observe(canvas);
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : seen && start()));
 }

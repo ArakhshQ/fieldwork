@@ -71,141 +71,215 @@
     <main id="main">
       <!-- Home ------------------------------------------------------------ -->
       <section id="view-home" class="view page home" data-view="home">
-        <div class="lp-hero">
-          <h1 id="home-hello" class="lp-title">Internium: <span class="hello-line">AI for your career.</span></h1>
-          <p class="lp-lead" id="home-tag">Say the internship or research you want. Internium finds what’s open and helps you apply.</p>
-          <form class="home-search" id="home-search" role="search" autocomplete="off">
-            <label class="visually-hidden" for="home-q">What are you looking for?</label>
-            <input id="home-q" type="search" maxlength="200" enterkeyhint="search" placeholder="marketing internships in Austin" />
-            <button class="button" type="submit">Search</button>
-          </form>
-          <div class="home-topics" id="home-topics" role="group" aria-label="Popular searches"></div>
-          <div class="lp-actions">
-            <a class="lp-pill" href="/resume-check" data-icon="file">Check my résumé free</a>
-            <a class="lp-pill" href="#discover" data-go="research" data-icon="flask">Search labs and research</a>
+        <div class="lp-top">
+          <div class="lp-hero" id="home-hero">
+            <div class="lp-sky" aria-hidden="true">
+              <div class="lp-glow"></div>
+              <div class="atlas" id="home-atlas" aria-hidden="true"></div>
+              <div class="lp-scrim"></div>
+            </div>
+            <p class="lp-flash" id="home-flash" aria-hidden="true" hidden></p>
+            <div class="lp-hero-body">
+              <h1 id="home-hello" class="lp-title">Internium: <span class="lp-title-line">Every light is a real opening.</span></h1>
+              <p class="lp-lead">Internships and paid summer research across the US. Each one links to where you apply.</p>
+              <form class="ds-search lp-search" id="home-search" role="search" autocomplete="off" action="/#discover" method="get">
+                <svg class="lp-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.25" /><path d="m15.2 15.2 4.8 4.8" /></svg>
+                <label class="visually-hidden" for="home-q">Search internships and summer research</label>
+                <input id="home-q" name="q" type="search" maxlength="200" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="biology research in Boston" aria-describedby="home-free" />
+                <span class="lp-ph" id="home-ph" aria-hidden="true"></span>
+                <input type="hidden" name="type" value="all" />
+                <kbd class="ds-kbd lp-kbd" aria-hidden="true">/</kbd>
+                <button class="ds-search-go" type="submit" aria-label="Search"><svg class="lp-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5" /></svg></button>
+              </form>
+              <nav class="lp-chips ds-rail" id="home-topics" aria-label="Browse by topic">
+                <a class="chip" href="/?q=software%20internships&amp;type=all#discover" data-topic="software">Software</a>
+                <a class="chip" href="/?q=data%20science%20internships&amp;type=all#discover" data-topic="data">Data &amp; AI</a>
+                <a class="chip" href="/?q=engineering%20internships&amp;type=all#discover" data-topic="engineering">Engineering</a>
+                <a class="chip" href="/?q=biology%20research&amp;type=all#discover" data-topic="biology">Biology</a>
+                <a class="chip" href="/?q=pre-med%20summer%20programs&amp;type=all#discover" data-topic="premed">Pre-med</a>
+                <a class="chip" href="/?q=business%20internships&amp;type=all#discover" data-topic="business">Business</a>
+                <a class="chip" href="/?q=marketing%20internships&amp;type=all#discover" data-topic="marketing">Marketing</a>
+                <a class="chip" href="/?q=remote%20internships&amp;type=all#discover" data-topic="remote">Remote</a>
+              </nav>
+              <p class="lp-live" id="home-live"><span class="ds-live" aria-hidden="true"></span> <span id="home-live-text">Internships and paid summer programs, each linked to its source</span></p>
+              <p class="lp-free" id="home-free">Free. No account needed. <a class="lp-ready" href="#profile" id="home-ready" hidden><strong id="home-ring-value">0%</strong> profile ready</a></p>
+            </div>
+            <dl class="lp-readout" id="home-readout" hidden>
+              <div><dd class="ds-num" data-total="internships">0</dd><dt>internships</dt></div>
+              <div><dd class="ds-num" data-total="programs">0</dd><dt>summer programs</dt></div>
+              <div><dd class="ds-num" data-total="labs">0</dd><dt>new labs</dt></div>
+            </dl>
           </div>
-          <p class="lp-fine">Free. No account needed. <a class="ready-chip" href="#profile" id="home-ready" hidden><strong id="home-ring-value">0%</strong> profile ready</a></p>
+
+          <section class="lp-board" id="home-board" aria-labelledby="board-title">
+            <header class="lp-board-head">
+              <h2 class="lp-board-title" id="board-title">Open now</h2>
+              <p class="lp-board-count" id="home-board-count" aria-live="polite"><span class="ds-num" id="home-board-n"></span> <span id="home-board-of"></span></p>
+              <a class="lp-board-all" id="home-board-all" href="#discover">See all</a>
+            </header>
+            <p class="lp-tokens" id="home-tokens" hidden></p>
+            <div class="lp-board-frame" id="home-board-frame">
+              <ol class="ds-board board-rows" id="home-board-rows"><!--atlas:board--></ol>
+            </div>
+            <p class="lp-board-note">Every row links to the employer’s own posting.</p>
+            <p class="lp-board-src" id="home-board-src">Read from employers’ own job boards and official program pages.</p>
+            <details class="lp-cities" id="home-cities" hidden>
+              <summary>Browse by city</summary>
+              <div class="lp-cities-list" id="home-cities-list"></div>
+            </details>
+          </section>
         </div>
 
-        <div class="trust lp-trust" id="home-trust">
-          <p><strong id="trust-count">13,000+</strong> opportunities from US employers and colleges, including</p>
-          <ul aria-label="Some of the employers Internium reads">
-            <li class="w-serif">Yale University</li>
-            <li class="w-wide">NVIDIA</li>
-            <li class="w-serif">Mass General Brigham</li>
-            <li class="w-wide">NASA JPL</li>
-            <li class="w-tight">Pfizer</li>
-            <li class="w-tight">Stripe</li>
-          </ul>
-        </div>
-
-        <section class="lp-band lp-open" aria-labelledby="open-title">
-          <h2 class="lp-h2" id="open-title">Open right now.</h2>
-          <p class="lp-sub">Real postings, each one linked to the employer’s own page.</p>
-          <div class="open-strip" id="home-strip" hidden></div>
-        </section>
-
-        <section class="lp-band lp-stage" aria-labelledby="stage-title">
-          <p class="lp-eyebrow">Local Scout</p>
-          <h2 class="lp-h2" id="stage-title">Press. Say it. See what’s open.</h2>
-          <p class="lp-sub">It reads the websites of hospitals, labs, companies and city offices near you, and keeps only the postings that are still open.</p>
-          <div class="lp-stage-art" id="home-scan"></div>
-          <section class="home-scout lp-scout" id="home-scout" aria-label="Find internships near you"></section>
-          <ol class="lp-steps" aria-label="How it works"><li>Press</li><li>Say it</li><li>See what’s open</li></ol>
-        </section>
-
-        <section class="lp-band showcase" aria-labelledby="showcase-title">
-          <div class="show-intro">
-            <p class="lp-eyebrow">Your words, made strong</p>
-            <h2 class="lp-h2" id="showcase-title">Same job. Said well.</h2>
-            <p class="lp-sub">Internium starts from what you’ve really done and says it the way employers and professors want to read it. These are examples.</p>
+        <section class="lp-season" id="home-season" aria-labelledby="season-title" hidden>
+          <header class="lp-season-head">
+            <p class="ds-eyebrow" id="home-greet">Welcome back</p>
+            <h2 class="lp-h2" id="season-title">Your season</h2>
+          </header>
+          <section class="home-nudges" id="home-nudges" hidden></section>
+          <section class="school-invite" id="school-invite" hidden></section>
+          <section class="home-roadmap" id="home-roadmap"></section>
+          <section class="campus-strip home-campus" id="home-campus" hidden></section>
+          <div class="home-grid" id="home-grid">
+            <section class="panel">
+              <div class="panel-head"><h2 data-icon="calendar">Coming up</h2><a href="#applications" class="link-button">All applications</a></div>
+              <ul id="home-deadlines" class="deadline-list"></ul>
+              <button type="button" class="button small ghost calendar-button" id="home-calendar" data-icon="calendar" hidden><span>Add these dates to my calendar</span></button>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2 data-icon="target">Your next steps</h2></div>
+              <ul id="home-steps" class="steps-list"></ul>
+            </section>
+            <section class="panel stats-panel">
+              <div class="panel-head"><h2 data-icon="bolt">Your progress</h2></div>
+              <div class="stats" id="home-stats"></div>
+            </section>
           </div>
-          <div id="showcase" class="show-box"></div>
         </section>
 
-        <section class="lp-band home-connect" aria-labelledby="home-connect-title">
-          <div class="home-connect-text">
-            <p class="lp-eyebrow">Connect <em class="pro-badge">Pro</em> <em class="free-note">2 free searches</em></p>
+        <section class="lp-section lp-soon lp-rv" id="home-soon" aria-labelledby="soon-title">
+          <header class="lp-head">
+            <p class="ds-eyebrow">Paid summer research</p>
+            <h2 class="lp-h2" id="soon-title">Closing soon.</h2>
+          </header>
+          <ol class="lp-soon-list" id="home-soon-list" aria-busy="true">
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+          </ol>
+          <footer class="lp-soon-foot">
+            <p>Deadlines read from each program’s own page. Confirm there before you plan.</p>
+            <a class="link-button" href="/reu-programs">See all REU programs</a>
+          </footer>
+        </section>
+
+        <section class="lp-section lp-resume lp-rv" aria-labelledby="resume-title">
+          <div class="lp-resume-copy">
+            <p class="ds-eyebrow">Free résumé check</p>
+            <h2 class="lp-h2" id="resume-title">How good is your résumé, really?</h2>
+            <p class="lp-sub">A score and your first fixes in about 30 seconds. Free, no account.</p>
+            <div class="lp-actions">
+              <a class="button large" href="/resume-check">Check my résumé free</a>
+              <p class="lp-aside">PDF or Word. Your résumé isn’t stored.</p>
+            </div>
+          </div>
+          <div id="showcase" class="lp-desk"></div>
+        </section>
+
+        <section class="lp-section lp-pro" id="home-pro" aria-labelledby="pro-title" data-web-only hidden>
+          <div class="lp-run-scroll" id="home-run-scroll">
+            <div class="lp-run-sticky">
+              <div class="lp-run-copy">
+                <p class="ds-eyebrow lp-pro-eyebrow"><span class="ds-seal s-24" aria-hidden="true"></span>Internium Pro</p>
+                <h2 class="lp-h2" id="pro-title">Pro does the applying with you.</h2>
+                <p class="lp-sub">It reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
+                <ol class="lp-steps" id="home-run-steps" aria-label="What Pro does, step by step">
+                  <li>Read the listing</li>
+                  <li>Checked you qualify</li>
+                  <li>Filled the form</li>
+                  <li>Tailored 3 résumé lines</li>
+                  <li>Drafted the email</li>
+                  <li class="is-gold">Your turn: review and send.</li>
+                </ol>
+              </div>
+              <div class="lp-run" id="home-run" aria-label="Example of Pro working on one listing"></div>
+            </div>
+          </div>
+          <div class="lp-offer">
+            <div class="lp-trial ds-gold-edge">
+              <span class="ds-seal s-72" aria-hidden="true"></span>
+              <div class="lp-trial-main">
+                <h3 class="lp-trial-title">Try every Pro tool free for 3 days.</h3>
+                <p class="lp-trial-price"><span class="ds-num">$19.99</span> a month until March 15, 2027 <s>$24.99</s></p>
+                <a class="button large" href="#plans/trial">Start 3-day free trial</a>
+                <p class="lp-terms">$0 today. Card needed. 150 AI credits. Then $19.99 a month unless you cancel.</p>
+              </div>
+              <div class="lp-receipt" id="home-receipt"></div>
+            </div>
+            <div class="ds-ticket lp-ticket">
+              <div class="lp-ticket-main">
+                <p class="ds-eyebrow">Week pass</p>
+                <h3 class="lp-ticket-title">One deadline? 7 days of Pro for $6.99.</h3>
+                <p>300 AI credits, 3 Local Scout searches. One payment, no renewal.</p>
+              </div>
+              <div class="lp-ticket-stub">
+                <strong class="lp-ticket-price ds-num">$6.99</strong>
+                <a class="button ghost" href="#plans/week">Get one week</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-section lp-scout-band lp-rv" aria-labelledby="scout-title">
+          <div class="lp-scout-copy">
+            <p class="ds-eyebrow">Local Scout</p>
+            <h2 class="lp-h2" id="scout-title">Dark where you live?</h2>
+            <p class="lp-sub">Job boards miss local places. Local Scout reads the websites of hospitals, labs, local companies, nonprofits and city offices near you, and keeps only the postings that are still open.</p>
+          </div>
+          <div class="lp-radar" id="home-scan"></div>
+          <section class="home-scout lp-scout" id="home-scout" aria-label="Local Scout"></section>
+        </section>
+
+        <section class="lp-section lp-connect lp-rv" aria-labelledby="home-connect-title">
+          <canvas class="lp-constellation" id="home-constellation" aria-hidden="true"></canvas>
+          <div class="lp-connect-copy">
+            <p class="ds-eyebrow">Connect</p>
             <h2 class="lp-h2" id="home-connect-title">Meet the people doing the work.</h2>
             <p class="lp-sub">Find professors and researchers working on what you care about, and write to them well.</p>
+            <form id="home-connect-form" class="ds-search lp-connect-form">
+              <label class="visually-hidden" for="home-connect-ask">Who do you want to meet?</label>
+              <input id="home-connect-ask" maxlength="600" autocomplete="off" placeholder="a marine biologist in Boston" />
+              <button class="button" type="submit">Find people</button>
+            </form>
+            <p class="lp-aside">2 free searches a month with a free account.</p>
           </div>
-          <form id="home-connect-form" class="home-connect-form">
-            <label class="visually-hidden" for="home-connect-ask">Who do you want to meet?</label>
-            <input id="home-connect-ask" maxlength="600" autocomplete="off" placeholder="e.g. a marine biologist in Boston" />
-            <button class="button" type="submit">Find people</button>
-          </form>
           <div class="connect-examples" id="home-connect-examples" hidden></div>
         </section>
 
-        <section class="home-nudges" id="home-nudges" hidden></section>
-        <section class="school-invite" id="school-invite" hidden></section>
-        <section class="home-roadmap" id="home-roadmap"></section>
-        <section class="campus-strip home-campus" id="home-campus" hidden></section>
-
-        <div class="home-grid" id="home-grid">
-          <section class="panel">
-            <div class="panel-head"><h2 data-icon="calendar">Coming up</h2><a href="#applications" class="link-button">All applications</a></div>
-            <ul id="home-deadlines" class="deadline-list"></ul>
-            <button type="button" class="button small ghost calendar-button" id="home-calendar" data-icon="calendar" hidden><span>Add these dates to my calendar</span></button>
-          </section>
-          <section class="panel">
-            <div class="panel-head"><h2 data-icon="target">Your next steps</h2></div>
-            <ul id="home-steps" class="steps-list"></ul>
-          </section>
-          <section class="panel stats-panel">
-            <div class="panel-head"><h2 data-icon="bolt">Your progress</h2></div>
-            <div class="stats" id="home-stats"></div>
-          </section>
-        </div>
-
-        <section class="lp-band lp-tools" aria-labelledby="tools-title">
-          <h2 class="lp-h2" id="tools-title">Everything for the season, in one place.</h2>
-          <div class="actions-grid">
-            <a class="action-tile spot" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
-            <a class="action-tile spot" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
-            <a class="action-tile spot" href="/resume-check" data-icon="file"><strong>Check my résumé</strong><span>A score and your first fixes</span><em class="free-badge">Free</em></a>
-            <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>Reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
-            <a class="action-tile spot" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
-            <a class="action-tile spot" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
-          </div>
-        </section>
-
-        <section class="lp-band lp-pro" id="home-pro" aria-labelledby="pro-title" hidden>
-          <p class="lp-eyebrow">Internium Pro</p>
-          <h2 class="lp-h2" id="pro-title">Pro does the applying with you.</h2>
-          <p class="lp-sub">It reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
-          <dl class="lp-specs">
-            <div><dt>Price</dt><dd>$19.99 a month until March 15</dd></div>
-            <div><dt>Try it</dt><dd>Free for 3 days, card needed</dd></div>
-            <div><dt>One deadline</dt><dd>7 days for $6.99, no renewal</dd></div>
-            <div><dt>Cancel</dt><dd>Anytime, from your Billing page</dd></div>
-          </dl>
-          <div class="lp-actions">
-            <a class="button" href="#plans/trial">Try Pro free</a>
-            <a class="lp-pill" href="#plans/week">Get one week</a>
-          </div>
-        </section>
-
-        <section class="lp-band home-explore" aria-labelledby="explore-title">
-          <h2 class="lp-h2" id="explore-title">Lists and guides</h2>
-          <ul class="seo-cards">
-          <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles</span></a></li>
-          <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research</span></a></li>
-          <li><a href="/internships-for-high-school-students"><strong>High school students</strong><span>Free and paid programs</span></a></li>
-          <li><a href="/internships-near-me"><strong>Internships near me</strong><span>The ones nobody posts</span></a></li>
-          <li><a href="/guides/email-a-professor-about-research"><strong>Email a professor</strong><span>What to write</span></a></li>
-          <li><a href="/guides"><strong>All guides</strong><span>Pre-med, no experience and more</span></a></li>
+        <section class="lp-section lp-lists lp-rv" aria-labelledby="explore-title">
+          <h2 class="lp-h3" id="explore-title">Lists and guides</h2>
+          <ul class="lp-links">
+            <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles, by field</span></a></li>
+            <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research</span></a></li>
+            <li><a href="/summer-research-programs/pre-med"><strong>Pre-med summer programs</strong><span>Paid, with deadlines</span></a></li>
+            <li><a href="/internships-for-high-school-students"><strong>High school students</strong><span>Free and paid programs</span></a></li>
+            <li><a href="/internships-near-me"><strong>Internships near me</strong><span>The ones nobody posts</span></a></li>
+            <li><a href="/guides/email-a-professor-about-research"><strong>Email a professor</strong><span>What to write</span></a></li>
+            <li><a href="#roadmap"><strong>Your 12-month roadmap</strong><span>Free, timed to real deadlines</span></a></li>
+            <li><a href="/guides"><strong>All guides</strong><span>Pre-med, no experience and more</span></a></li>
           </ul>
         </section>
 
         <!-- Google's app review needs this on the home page: what Internium is, why it asks for Google access, and the privacy link. -->
-        <section class="lp-band home-faq" aria-labelledby="faq-title">
-          <h2 class="lp-h2 faq-title" id="faq-title">Questions</h2>
+        <section class="lp-section home-faq lp-rv" aria-labelledby="faq-title">
+          <h2 class="lp-h3 faq-title" id="faq-title">Questions</h2>
           <div class="faq-list">
             <details><summary>What is Internium?</summary><p>Internium helps students find internships, research programs and people to learn from, then helps them apply. Searching is free and needs no account.</p></details>
             <details><summary>How does it work?</summary><p>Say or type what you want and where. Internium searches employers’ own job boards, summer research programs and newly funded labs, and links every result to its source. You save what you like and track each application.</p></details>
             <details><summary>What does the AI do?</summary><p>The free résumé check scores your résumé and rewrites your first weak lines. With Pro, AI reviews every version, drafts emails and application answers, and helps you practice interviews. You read and change everything first. It works with words only and doesn’t make images or videos.</p></details>
-            <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. Pro is $19.99 a month until March 15, 2027 (normally $24.99) and Diamond is $49.99. <a href="#plans">See plans</a>.</p></details>
+            <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. <span data-web-only>Pro is $19.99 a month until March 15, 2027 (normally $24.99) and Diamond is $49.99. <a href="#plans">See plans</a>.</span></p></details>
             <details><summary>Why does Internium ask for Google access?</summary><p><strong>Sign in with Google</strong> uses your name, email address and profile picture to create your account. <strong>Send from Gmail</strong> is optional: it sends the emails you approve from your own address. Internium can’t read your inbox.</p></details>
             <details><summary>Is my data private?</summary><p>Your profile and résumé stay in your account, or only in this browser if you aren’t signed in. AI reads them only when you use a Pro tool or the free résumé check. See the <a href="/privacy">privacy policy</a>.</p></details>
           </div>
