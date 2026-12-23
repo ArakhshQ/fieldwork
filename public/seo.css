@@ -92,6 +92,7 @@ body.seo .seo-hero h1 {
   max-width: 20ch; margin: 0; font-size: clamp(2.25rem, 1.45rem + 3.3vw, 4.25rem); font-weight: var(--fw-display);
   letter-spacing: var(--tr-display); line-height: 1.02; text-wrap: balance;
 }
+body.seo .seo-hero h1.seo-h1-long { max-width: 24ch; font-size: clamp(2rem, 1.4rem + 2.2vw, 3.25rem) !important; line-height: 1.05; }
 body.seo .seo-lead { max-width: 58ch; margin: var(--s-4) 0 0; color: var(--fg-2); font-size: var(--fs-lead); line-height: 1.5; letter-spacing: -0.01em; }
 body.seo .seo-updated { margin: var(--s-3) 0 0; }
 
@@ -99,7 +100,7 @@ body.seo .seo-search { max-width: 620px; margin: var(--s-6) 0 0; }
 body.seo .seo-search .ds-search > .seo-ico { color: var(--fg-3); }
 /* ds.css styles every input with a 0,5,1 selector; inside the search pill the field must stay bare. */
 :root body.seo form.seo-search input[type='search'][name][id] { -webkit-appearance: none; appearance: none; min-height: 44px; padding: 0 var(--s-2); border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--fg-1); font-size: 1.0625rem; }
-body.seo .seo-search input[type='search']::-webkit-search-cancel-button, body.seo .seo-search input[type='search']::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+body.seo .seo-search input[type='search']::-webkit-search-cancel-button, body.seo .seo-search input[type='search']::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 body.seo .seo-search .ds-search-go .seo-ico { width: 20px; height: 20px; }
 
 body.seo .seo-stats { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); margin: var(--s-6) 0 0; }
@@ -203,6 +204,11 @@ body.seo .seo-row-title {
   -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere;
 }
 body.seo .seo-row-meta { overflow: hidden; color: var(--fg-3); font-size: var(--fs-meta); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+body.seo .seo-row-note { color: var(--fg-2); font-size: var(--fs-meta); line-height: 1.45; }
+body.seo .seo-hs .seo-row { align-items: start; padding-top: 16px; padding-bottom: 16px; }
+body.seo .seo-hs .seo-row-light { margin-top: 6px; }
+body.seo .seo-hs .seo-row-end { padding-top: 2px; }
+body.seo .seo-dates .seo-pay { color: var(--fg-1); font-weight: 520; }
 body.seo .seo-row-end { color: var(--fg-3); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
 body.seo .seo-row-end.is-date { color: var(--fg-2); }
 body.seo .seo-row .ds-mono { width: 40px; height: 40px; border-radius: 11px; }
