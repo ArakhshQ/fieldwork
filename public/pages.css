@@ -401,13 +401,13 @@ body[data-check='done'] .rc-after { display: flex; flex-wrap: wrap; justify-cont
 
 @media (min-width: 641px) { .rc-drop { height: 420px; } .rc-drop-hint { display: block; } }
 @media (min-width: 1025px) {
-  .rc-hero { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-areas: 'ask drop' 'more drop' 'more err'; column-gap: clamp(48px, 7vw, 120px); row-gap: var(--s-6); align-items: start; padding-top: clamp(56px, 7vw, 104px); }
+  .rc-hero { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-areas: 'ask drop' 'err drop' 'more drop'; column-gap: clamp(48px, 7vw, 120px); row-gap: var(--s-6); align-items: start; padding-top: clamp(56px, 7vw, 104px); }
   .rc-ask { grid-area: ask; gap: var(--s-5); }
   .rc-ask h1 { font-size: clamp(3.5rem, 2rem + 3vw, 5rem); max-width: 12ch; }
   .rc-desk { display: contents; }
   .rc-drop { grid-area: drop; height: auto; aspect-ratio: 8.5 / 11; max-height: 640px; }
   .rc-sheet { transform: rotate(-1.5deg); }
-  .rc-error { grid-area: err; }
+  .rc-error { grid-area: err; max-width: 520px; }
   .rc-more { grid-area: more; max-width: 520px; }
   .rc-how { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(48px, 7vw, 120px); }
 }
@@ -709,3 +709,14 @@ body.pg-contract { min-height: 100vh; background-color: var(--paper-2); backgrou
 }
 .pg-404 .pg-sky::after { display: none; }
 .pg .nf-links a { align-content: start; }
+
+/* Opened from the phone app (…?app=1, site.js): just the page, nothing that leads to a purchase. */
+.from-app .pg .site-header nav, .from-app .pg .site-header .account, .from-app .pg .pg-foot { display: none; }
+
+/* Focus on fields. ds.css's base field rule (0,5,1) outranks its own :focus rule (0,3,1), so the focus state
+   never shows; until the integrator fixes it there, these pages restore it (reported in the notes). */
+:is(.pg, .pg-contract) input:not([type='checkbox']):not([type='file']):not([type='radio']):not([type='range']):not([type='color']):focus,
+:is(.pg, .pg-contract) :is(select, textarea):focus { border-color: var(--fg-1); box-shadow: 0 0 0 4px var(--halo); outline: none; }
+/* 44px touch targets */
+.pg .pg-foot-brand .brand { min-height: 44px; }
+.pg-pricing .pr-calc .cc-row input[type='range'], .pg-schools .sch-students input[type='range'] { height: 44px; }

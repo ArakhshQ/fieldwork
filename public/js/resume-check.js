@@ -63,7 +63,7 @@ async function check(input) {
     result.replaceChildren();
     error.textContent = e.message;
     error.hidden = false;
-    drop.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
+    error.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
   } finally {
     progress.stop();
     busy = false;
