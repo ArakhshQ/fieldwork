@@ -12,6 +12,7 @@ import { mountCreditCalc } from './credit-calc.js';
 import { showBilling } from './billing-page.js';
 import { noteTool, outcome } from './visit.js';
 import { lastCheck } from './resume-result.js';
+import { renderReceipt } from './offer-sheet.js';
 
 const PENDING = 'fieldwork-pending-checkout';
 let config = null;
@@ -32,6 +33,24 @@ export function initBilling(checkout) {
   window.addEventListener('fieldwork:plan', paint);
   setCycle('monthly');
   resumePending();
+  sealFollowsPointer();
+}
+
+/** Desktop: the Pro seal's brushed sheen turns toward the pointer. Presentation only; off with reduced motion and on touch. */
+function sealFollowsPointer() {
+  const card = document.querySelector('#view-plans .pl-pro');
+  const seal = card?.querySelector('.pl-seal');
+  if (!seal || !matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let frame = 0;
+  card.addEventListener('pointermove', (e) => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const r = seal.getBoundingClientRect();
+      const deg = (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
+      seal.style.setProperty('--seal-angle', `${Math.round(deg + 90)}deg`);
+    });
+  });
 }
 
 function setCycle(c) {
@@ -168,6 +187,13 @@ export async function paint() {
     cta.classList.toggle('ghost', !trialBtn.hidden);
     if (!trialBtn.hidden) cta.textContent = 'Or get Pro now: $19.99 a month';
   }
+  // The dated receipt beside the trial button, computed on this device: today $0.00, day 3 $19.99.
+  const receipt = $('trial-receipt');
+  if (receipt) {
+    receipt.hidden = !trialBtn || trialBtn.hidden;
+    if (!receipt.hidden) receipt.replaceChildren(renderReceipt());
+  }
+  $('view-plans')?.setAttribute('data-who', s);
   const week = $('week-offer');
   if (week) week.hidden = !config?.plans?.includes('week') || s === 'pro';
   const diamond = $('diamond-cta');
