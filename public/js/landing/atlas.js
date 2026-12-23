@@ -238,7 +238,7 @@ if(live>.5){
  if(fresh>.5){float per=4.+4.*s;float ph=fract(tm/per+s*3.7);br*=1.+1.5*exp(-pow((ph-.5)*16.,2.));}
 }
 vec2 sp=(q.xy/q.w*.5+.5)*res;float d=distance(sp,lamp.xy)/lamp.z;
-br*=1.+mx*1.2*exp(-d*d*2.6);
+br*=1.+mx*1.5*exp(-d*d*2.6);
 float z=m.y*sc/q.w*mix(1.,1.55,clamp((b.y-1.)*3.4,0.,1.)*t);
 gl_PointSize=br<.003?0.:clamp(z,2.,128.);
 va=br*min(1.,z*z/4.);vr=ring;
@@ -266,11 +266,12 @@ precision mediump float;varying float va;uniform vec3 gc;
 void main(){vec2 q=gl_PointCoord*2.-1.;float d2=dot(q,q);if(d2>1.)discard;
 float v=(exp(-d2*5.)-.0067)*va;vec3 c=gc*v;gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}`;
 const VS_LAND = `
-attribute vec2 p;uniform mat4 vp;uniform float sc,sz;
-void main(){vec4 q=vp*vec4(p,0.,1.);gl_Position=q;gl_PointSize=clamp(sz*sc/q.w,1.,6.);}`;
+attribute vec2 p;uniform mat4 vp;uniform float sc,sz,mx;uniform vec3 lamp;uniform vec2 res;varying float vl;
+void main(){vec4 q=vp*vec4(p,0.,1.);gl_Position=q;gl_PointSize=clamp(sz*sc/q.w,1.,6.);
+float d=distance((q.xy/q.w*.5+.5)*res,lamp.xy)/lamp.z;vl=1.+mx*2.6*exp(-d*d*2.2);}`;
 const FS_LAND = `
-precision mediump float;uniform float la;
-void main(){vec2 q=gl_PointCoord*2.-1.;float a=(1.-smoothstep(.35,1.,dot(q,q)))*la;gl_FragColor=vec4(vec3(.953,.937,.906)*a,a);}`;
+precision mediump float;uniform float la;varying float vl;
+void main(){vec2 q=gl_PointCoord*2.-1.;float a=(1.-smoothstep(.35,1.,dot(q,q)))*la*vl;gl_FragColor=vec4(vec3(.953,.937,.906)*a,a);}`;
 
 function glRenderer(canvas, A) {
   const opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: false };
@@ -364,6 +365,9 @@ function glRenderer(canvas, A) {
       gl.uniform1f(sl.u.sc, sc);
       gl.uniform1f(sl.u.sz, A.step * 0.36);
       gl.uniform1f(sl.u.la, s.land);
+      gl.uniform1f(sl.u.mx, s.lamp[2]);
+      gl.uniform3fv(sl.u.lamp, [s.lamp[0], Hd - s.lamp[1], s.lampR]);
+      gl.uniform2fv(sl.u.res, [Wd, Hd]);
       attrs(sl, [['p', B.land, 2]]);
       gl.drawArrays(gl.POINTS, 0, A.land.length / 2);
       done(sl);
@@ -817,13 +821,16 @@ export function mountAtlas(host, opts = {}) {
   function nearest(px, py, radius) {
     if (!lastView) return null;
     const lit = litCities();
-    let best = null, bd = radius * radius;
+    // Within the touch radius, a big city beats a small town next to it (New York over Princeton).
+    let best = null, bs = Infinity;
     for (const c of A.cities) {
       if (!lit[c.i] || !c.ok) continue;
       const s = toScreen(lastView, c.x, c.y);
       if (!s) continue;
-      const d = (s[0] - px) ** 2 + (s[1] - py) ** 2;
-      if (d < bd) (bd = d), (best = c);
+      const d = Math.hypot(s[0] - px, s[1] - py);
+      if (d > radius) continue;
+      const score = d / (1 + 0.4 * Math.log2(1 + c.n));
+      if (score < bs) (bs = score), (best = c);
     }
     return best;
   }
@@ -1054,6 +1061,12 @@ export function mountAtlas(host, opts = {}) {
         flight = null;
       } else flight = { from: camAt(now()), to, t0: now(), dur: 1400 };
       redraw();
+    },
+    /** Where a place is on screen now, in CSS pixels inside the host: { x, y } or null. */
+    screenOf(place) {
+      const pl = !dead && lastView ? placeOf(place) : null;
+      const s = pl && toScreen(lastView, pl.x, pl.y);
+      return s ? { x: Math.round(s[0]), y: Math.round(s[1]) } : null;
     },
     pulse(place) {
       if (dead || !A) return;
