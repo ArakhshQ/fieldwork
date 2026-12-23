@@ -677,6 +677,28 @@
    "url": "https://icahn.mssm.edu/education/non-degree/surp4us"
   },
   {
+   "deadline": "2027-01-15",
+   "name": "INSPIRE: Infectious Diseases Summer Program",
+   "host": "Emory University",
+   "place": "Atlanta, GA",
+   "state": "GA",
+   "kind": "research",
+   "who": "Students at any college who will be juniors or seniors in 2027–2028. Ten weeks, May 24 to July 30, 2027.",
+   "pay": "Stipend and housing on campus",
+   "url": "https://tree4health.emory.edu/programs/inspire.html"
+  },
+  {
+   "deadline": "2027-01-18",
+   "name": "Summer Undergraduate Program in Renal Research (SUPERR)",
+   "host": "Emory University School of Medicine",
+   "place": "Atlanta, GA",
+   "state": "GA",
+   "kind": "research",
+   "who": "Students in the biomedical sciences who go back to college in the fall. US citizens and permanent residents only.",
+   "pay": "$6,000 for 10 weeks",
+   "url": "https://med.emory.edu/departments/medicine/divisions/renal-medicine/research/superr-program/index.html"
+  },
+  {
    "deadline": "2027-01-26",
    "name": "NIH Summer Internship Program (SIP)",
    "host": "National Institutes of Health",
