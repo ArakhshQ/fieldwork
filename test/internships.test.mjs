@@ -217,3 +217,32 @@ test('a staff job that runs internships is not an internship', () => {
   for (const t of ['Career Instructor/Internship Coordinator', 'Internship Program Manager', 'Manager of Intern Programs', 'Co-op Advisor']) assert.equal(isInternship(t), false, t);
   for (const t of ['Product Manager Intern', 'Marketing Intern', 'Mechanical Engineering Co-op', 'Intern, Supply Chain']) assert.equal(isInternship(t), true, t);
 });
+
+test('majors that are rarely in a job title still find their field', async () => {
+  const { searchCatalog } = await import('../lib/internships.mjs');
+  const job = (title, company = 'Acme') => ({ id: title, title, company, url: 'https://acme.com/1', places: [], remote: false, team: '', season: '', postedAt: '2026-12-01T00:00:00Z' });
+  const jobs = [
+    job('Member of Technical Staff Intern, Post-Training'),
+    job('Athletic Development Intern', 'City FC'),
+    job('Government Affairs Intern'),
+    job('Summer Intern, Political'),
+    job('Robotics Intern, Interactive Robot Policy Learning'),
+    job('Data Science Intern'),
+    job('Science Intern', 'Legend Biotech'),
+    job('Marketing Intern', 'Legend Biotech'),
+    job('UX Researcher Intern'),
+    job('Datapath Architecture Intern'),
+    job('Landscape Architecture Intern'),
+    job('Local News Intern'),
+    job('Flight Control Law Intern'),
+    job('Legal Operations Intern'),
+  ];
+  const find = (q) => searchCatalog({ jobs }, { q }).results.map((r) => r.title);
+  assert.deepEqual(find('athletic training'), ['Athletic Development Intern'], 'never AI model training');
+  assert.deepEqual(find('political science'), ['Summer Intern, Political', 'Government Affairs Intern'], 'their own word first, never robots or data science');
+  assert.deepEqual(find('biology'), ['Science Intern'], 'lab roles at a biotech, not its marketing');
+  assert.deepEqual(find('psychology'), ['UX Researcher Intern']);
+  assert.deepEqual(find('architecture'), ['Landscape Architecture Intern'], 'buildings, not chips');
+  assert.deepEqual(find('journalism'), ['Local News Intern']);
+  assert.deepEqual(find('pre-law'), ['Legal Operations Intern'], 'not flight control');
+});
