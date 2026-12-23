@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Free Résumé Checker for Internships | Internium</title>
     <link rel="canonical" href="https://internium.app/resume-check" />
     <meta name="description" content="Check your résumé free: a score, what already works, and your weakest lines rewritten, in about 30 seconds. Made for internships and research. No account needed." />
@@ -22,77 +22,113 @@
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/ds.css" />
     <link rel="stylesheet" href="/pages.css" />
+    <link rel="stylesheet" href="/resume-result.css" />
     <link rel="stylesheet" href="/craft.css" />
     <script type="module" src="/js/site.js"></script>
+    <script type="module" src="/js/pages.js"></script>
     <script type="module" src="/js/resume-check.js"></script>
   </head>
-  <body class="site-page check-body" data-no-offer>
+  <body class="site-page check-body pg pg-check" data-no-offer>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
+    <header class="site-header pg-head">
       <a class="brand" href="/" aria-label="Internium home"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
-      <nav aria-label="Site"><a href="/summer-internships">Internships</a><a href="/reu-programs">Research</a><a href="/resume-check" aria-current="page">Résumé check</a></nav>
-      <div class="account"><a class="button small ghost" href="/">Open<span class="seo-wide"> Internium</span></a></div>
+      <nav aria-label="Site"><a class="pg-nav-x" href="/summer-internships">Internships</a><a href="/reu-programs">Research</a><a href="/resume-check" aria-current="page">Résumé<span class="pg-wide">&nbsp;check</span></a></nav>
+      <div class="account"><a class="button small ghost" href="/">Open<span class="pg-wide">&nbsp;Internium</span></a></div>
     </header>
 
-    <main id="main" class="page check">
-      <section class="check-hero">
-        <div class="check-ask">
+    <main id="main" class="pg-main rc">
+      <div class="pg-sky" aria-hidden="true"></div>
+
+      <section class="pg-wrap rc-hero" aria-labelledby="rc-title">
+        <div class="rc-ask">
+          <p class="ds-eyebrow pg-eyebrow"><span class="pg-dot" aria-hidden="true"></span>Free résumé check</p>
           <h1>How good is your résumé, really?</h1>
-          <p class="check-lead">Get a score and your first fixes in about 30 seconds. Free, no account.</p>
-          <button type="button" class="check-drop" id="check-drop">
-            <span class="check-sheet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-            <strong>Choose your résumé</strong>
-            <span>PDF or Word, up to 4 MB. You can also drop it here.</span>
-          </button>
-          <input type="file" id="check-file" class="visually-hidden" tabindex="-1" aria-label="Your résumé file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" />
-          <label class="check-field" for="check-target"><span>What are you applying for? (optional)</span>
-            <input id="check-target" maxlength="200" autocomplete="off" placeholder="marketing internship" /></label>
-          <p class="form-error" id="check-error" role="alert" hidden></p>
-          <details class="check-paste">
-            <summary>Paste the text instead</summary>
-            <form id="check-paste">
-              <label class="visually-hidden" for="check-text">Résumé text</label>
-              <textarea id="check-text" rows="9" maxlength="12000" placeholder="Paste your whole résumé here"></textarea>
-              <button class="button" type="submit" id="check-start">Check my résumé</button>
-            </form>
-          </details>
-          <p class="fine">Your résumé isn’t stored on our server or used to train AI. It’s read once by Anthropic’s Claude, and your result stays in this browser. <a href="/privacy#resume-check">Privacy</a></p>
+          <p class="pg-lead rc-lead">Get a score and your first fixes in about 30 seconds. Free, no account.</p>
+          <ul class="rc-facts" aria-label="How it works">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>About 30 seconds</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /><path d="M3 3l18 18" /></svg>No account</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7l4 4v12a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z" /><path d="M13.5 3.5v4h4" /></svg>Not stored</li>
+          </ul>
         </div>
 
-        <figure class="check-sample" aria-label="An example result">
+        <div class="rc-desk">
+          <button type="button" class="rc-drop" id="check-drop" aria-describedby="rc-drop-note">
+            <span class="rc-sheet" aria-hidden="true">
+              <span class="rc-rule"></span><span class="rc-rule"></span><span class="rc-rule"></span><span class="rc-rule"></span>
+              <span class="rc-rule"></span><span class="rc-rule"></span><span class="rc-rule"></span><span class="rc-rule"></span>
+            </span>
+            <span class="rc-drop-center">
+              <span class="rc-drop-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15.5V4.5m-4.5 4.5L12 4.5 16.5 9M5 15.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5" /></svg></span>
+              <strong class="rc-drop-cta">Choose your résumé</strong>
+              <span class="rc-drop-note" id="rc-drop-note">PDF or Word · not stored</span>
+              <span class="rc-drop-hint" aria-hidden="true">or drop it on this page</span>
+              <span class="rc-drop-over" aria-hidden="true">Drop it here</span>
+            </span>
+          </button>
+          <input type="file" id="check-file" class="visually-hidden" tabindex="-1" aria-label="Your résumé file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" />
+          <p class="form-error rc-error" id="check-error" role="alert" hidden></p>
+
+          <div class="rc-more">
+            <label class="ds-field rc-target" for="check-target"><span>What are you applying for? <span class="rc-opt">Optional</span></span>
+              <input id="check-target" maxlength="200" autocomplete="off" placeholder="marketing internship" /></label>
+            <details class="rc-paste">
+              <summary>Paste the text instead</summary>
+              <form id="check-paste">
+                <label class="visually-hidden" for="check-text">Résumé text</label>
+                <textarea id="check-text" rows="9" maxlength="12000" placeholder="Paste your whole résumé here"></textarea>
+                <button class="button" type="submit" id="check-start">Check my résumé</button>
+              </form>
+            </details>
+            <p class="rc-privacy">Your résumé isn’t stored on our server or used to train AI. It’s read once by Anthropic’s Claude, and your result stays in this browser. <a href="/privacy#resume-check">Privacy</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="check-output" class="pg-wrap rc-output" tabindex="-1" aria-live="polite" aria-label="Your résumé check" hidden></section>
+      <p class="pg-wrap rc-after"><button type="button" class="button ghost" id="check-again">Check another version</button><a class="button quiet" href="/">Find internships</a></p>
+
+      <section class="pg-wrap rc-how pg-section" aria-labelledby="how-title">
+        <div class="rc-how-copy">
+          <p class="ds-eyebrow">What you get</p>
+          <h2 id="how-title" class="pg-h2">A straight answer, then the fixes.</h2>
+          <ol class="rc-steps">
+            <li><strong>A score</strong><span>Read for internships and research, where most students have little work experience.</span></li>
+            <li><strong>Your weakest lines, rewritten</strong><span>The first ones are free. Pro opens the rest and fits your résumé to each listing.</span></li>
+            <li><strong>What’s missing</strong><span>The thing a recruiter would look for and not find.</span></li>
+          </ol>
+        </div>
+        <figure class="rc-sample ds-paper ds-lamp" aria-label="An example result">
           <figcaption>Example</figcaption>
-          <div class="check-sample-score"><strong>68</strong><span>out of 100</span></div>
-          <p class="check-sample-line"><small>Before</small>Responsible for the robotics club’s social media, like our weekly build video.</p>
-          <p class="check-sample-line good"><small>After</small>Planned, filmed and posted a weekly build video for the robotics club, watched by about <mark>[number]</mark> people a week.</p>
-          <p class="check-sample-why">Says what you did and who saw it. You fill in the real number: we never make one up.</p>
+          <div class="rc-sample-score">
+            <span class="rc-sample-dial" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44" pathLength="100" /><circle class="f" cx="50" cy="50" r="44" pathLength="100" /></svg></span>
+            <strong>68</strong><span>out of 100</span>
+          </div>
+          <p class="rc-sample-line rc-sample-before"><small>Before</small>Responsible for the robotics club’s social media, like our weekly build video.</p>
+          <p class="rc-sample-line rc-sample-after"><small>After</small><mark>Planned, filmed and posted a weekly build video</mark> for the robotics club, watched by about <mark class="rc-blank">[number]</mark> people a week.</p>
+          <p class="rc-sample-why">Says what you did and who saw it. You fill in the real number: we never make one up.</p>
         </figure>
       </section>
 
-      <section id="check-output" class="check-output" aria-live="polite" hidden></section>
-      <p class="check-after"><button type="button" class="button ghost" id="check-again">Check another version</button><a class="button ghost" href="/">Find internships</a></p>
-
-      <section class="check-how" aria-labelledby="how-title">
-        <h2 id="how-title">What you get</h2>
-        <ol>
-          <li><strong>A score</strong><span>Read for internships and research, where most students have little work experience.</span></li>
-          <li><strong>Your weakest lines, rewritten</strong><span>The first ones are free. Pro opens the rest and fits your résumé to each listing.</span></li>
-          <li><strong>What’s missing</strong><span>The thing a recruiter would look for and not find.</span></li>
-        </ol>
-      </section>
-
-      <section class="pricing-section faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Questions</h2>
-        <details><summary>Is it really free?</summary><p>Yes. The score, what works, your first fixes and what’s missing are free, up to 3 checks a day. The other rewrites open with Pro: free for 3 days, then $19.99 a month unless you cancel.</p></details>
-        <details><summary>Does it change facts about me?</summary><p>No. It rewrites how a line is said. Where a number would help, it leaves a [bracket] for you to fill in.</p></details>
-        <details><summary>Is the score what an employer sees?</summary><p>No. It’s Internium’s own reading, to show you what to fix first. No one can promise what a recruiter will think.</p></details>
-        <details><summary>What if I have no experience?</summary><p>Most students don’t. Class projects, clubs, volunteering and part-time jobs all count when the line says what you did. <a href="/guides">Read our guides</a>.</p></details>
+      <section class="pg-wrap rc-faq pr-faq pg-section" aria-labelledby="faq-title">
+        <div class="pr-faq-head">
+          <p class="ds-eyebrow">Questions</p>
+          <h2 id="faq-title" class="pg-h2">About the check</h2>
+        </div>
+        <div class="faq-list">
+          <details><summary>Is it really free?</summary><p>Yes. The score, what works, your first fixes and what’s missing are free, up to 3 checks a day. The other rewrites open with Pro: free for 3 days, then $19.99 a month unless you cancel.</p></details>
+          <details><summary>Does it change facts about me?</summary><p>No. It rewrites how a line is said. Where a number would help, it leaves a [bracket] for you to fill in.</p></details>
+          <details><summary>Is the score what an employer sees?</summary><p>No. It’s Internium’s own reading, to show you what to fix first. No one can promise what a recruiter will think.</p></details>
+          <details><summary>What if I have no experience?</summary><p>Most students don’t. Class projects, clubs, volunteering and part-time jobs all count when the line says what you did. <a href="/guides">Read our guides</a>.</p></details>
+        </div>
       </section>
     </main>
 
     <div id="toast" class="toast" role="status" hidden></div>
-    <footer class="site-footer">
-      <span>Internium</span>
-      <a href="/summer-internships">Internships</a><a href="/reu-programs">REU programs</a><a href="/guides">Guides</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@internium.app">Contact</a>
+    <footer class="site-footer pg-foot">
+      <div class="pg-foot-brand"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a><p>Every light is a real opening.</p></div>
+      <nav class="pg-foot-links" aria-label="More">
+        <a href="/summer-internships">Internships</a><a href="/reu-programs">REU programs</a><a href="/guides">Guides</a><a href="/">Open Internium</a><a href="/pricing">Pricing</a><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@internium.app">Contact</a>
+      </nav>
     </footer>
   </body>
 </html>

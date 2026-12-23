@@ -1,15 +1,22 @@
 // /resume-check: drop a résumé, get a score and the first fixes. No account.
+// The page has three states on <body data-check>: '' (the blank sheet), 'busy' (the reading room) and
+// 'done' (the review). The hero steps aside while the reading room and the review take the stage.
 import { $, toast } from './ui.js';
 import { checkProgress, checkView, runCheck, MAX_FILE } from './resume-result.js';
+import { linesFromFile, linesFromText } from './resume-read.js';
+import { moment } from './moments.js';
 
 const drop = $('check-drop');
 const file = $('check-file');
 const text = $('check-text');
 const target = $('check-target');
-const start = $('check-start');
 const result = $('check-output');
+const error = $('check-error');
 const FILES = /\.(pdf|docx|txt)$/i;
 let busy = false;
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toTop = () => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
 
 /** Whether this visitor can still start the free trial (the server knows; '' when nothing is on sale). */
 async function offerFor() {
@@ -22,26 +29,41 @@ async function offerFor() {
   }
 }
 
+function setState(state) {
+  document.body.dataset.check = state;
+}
+
 async function check(input) {
   if (busy) return;
   busy = true;
-  document.body.dataset.check = 'busy';
-  const progress = checkProgress();
+  error.hidden = true;
+  // The student's own lines for the reading room, read here and never sent separately.
+  const lines = input.file ? await linesFromFile(input.file) : linesFromText(input.text);
+  const progress = checkProgress({ lines, name: input.file?.name || '' });
   result.replaceChildren(progress.node);
   result.hidden = false;
-  result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setState('busy');
+  toTop();
+  result.focus({ preventScroll: true });
   try {
-    const [data, offer] = await Promise.all([runCheck({ ...input, target: target.value.trim() }), offerFor()]);
+    const [data, offer] = await Promise.all([
+      runCheck({ ...input, target: target.value.trim(), onStage: (s) => progress.step(s === 'sent' ? 1 : 0) }),
+      offerFor(),
+    ]);
+    progress.done();
+    if (!reduced()) await new Promise((r) => setTimeout(r, 450));
     result.replaceChildren(checkView(data.check, { ...offer, base: '/' }));
-    document.body.dataset.check = 'done';
-    result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setState('done');
+    toTop();
+    result.focus({ preventScroll: true });
+    moment('result', { from: 'resume' });
   } catch (e) {
-    document.body.dataset.check = '';
+    setState('');
     result.hidden = true;
     result.replaceChildren();
-    $('check-error').textContent = e.message;
-    $('check-error').hidden = false;
-    start.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    error.textContent = e.message;
+    error.hidden = false;
+    error.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
   } finally {
     progress.stop();
     busy = false;
@@ -51,7 +73,7 @@ async function check(input) {
 
 function useFile(f) {
   if (!f) return;
-  $('check-error').hidden = true;
+  error.hidden = true;
   if (!FILES.test(f.name)) return toast('Use a PDF, Word (.docx) or text file.');
   if (f.size > MAX_FILE) return toast('That file is over 4 MB.');
   check({ file: f });
@@ -70,9 +92,26 @@ drop.addEventListener('drop', (e) => {
   drop.classList.remove('over');
   useFile(e.dataTransfer.files[0]);
 });
+// Dropping anywhere on the blank page works too (desktop).
+addEventListener('dragover', (e) => {
+  if (!busy && e.dataTransfer?.types?.includes('Files')) {
+    e.preventDefault();
+    drop.classList.add('over');
+  }
+});
+addEventListener('drop', (e) => {
+  if (busy || !e.dataTransfer?.files?.length || drop.contains(e.target)) return;
+  e.preventDefault();
+  drop.classList.remove('over');
+  useFile(e.dataTransfer.files[0]);
+});
+addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) drop.classList.remove('over');
+});
+
 $('check-paste').addEventListener('submit', (e) => {
   e.preventDefault();
-  $('check-error').hidden = true;
+  error.hidden = true;
   if (text.value.trim().length < 150) {
     text.focus();
     return toast('Paste your whole résumé first.');
@@ -80,8 +119,9 @@ $('check-paste').addEventListener('submit', (e) => {
   check({ text: text.value });
 });
 $('check-again').addEventListener('click', () => {
-  document.body.dataset.check = '';
+  setState('');
   result.hidden = true;
   result.replaceChildren();
-  scrollTo({ top: 0, behavior: 'smooth' });
+  toTop();
+  drop.focus({ preventScroll: true });
 });

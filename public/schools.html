@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Career Center Software for Colleges | Internium for Schools</title>
     <link rel="canonical" href="https://internium.app/schools" />
     <meta name="description" content="For career centers: give every student an AI internship coach, and see live, anonymous numbers on who is getting experience. Start with a free pilot." />
@@ -21,19 +21,22 @@
     <link rel="icon" href="/icon-192.png?v=2" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <meta name="theme-color" content="#0a0b0e" />
-      <script type="module" src="/js/site.js"></script>
+    <script type="module" src="/js/site.js"></script>
+    <script type="module" src="/js/pages.js"></script>
   </head>
-  <body class="schools-page">
-    <header class="site-header">
+  <body class="schools-page pg pg-schools">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header pg-head">
       <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
-      <nav aria-label="Site"><a href="/pricing">Pricing</a><a href="/schools" aria-current="page">For schools</a></nav>
-      <div class="account"><a class="button small" href="/">Open Internium</a></div>
+      <nav aria-label="Site"><a class="pg-nav-x" href="/pricing">Pricing</a><a href="/schools" aria-current="page">For schools</a></nav>
+      <div class="account"><a class="button small" href="/">Open<span class="pg-wide">&nbsp;Internium</span></a></div>
     </header>
 
-    <main>
-      <section class="sch-hero">
+    <main id="main" class="pg-main sch">
+      <div class="pg-sky" aria-hidden="true"></div>
+      <section class="pg-wrap sch-hero">
         <div class="sch-hero-text">
-          <p class="sch-kicker">Internium for Schools</p>
+          <p class="ds-eyebrow pg-eyebrow"><span class="pg-dot" aria-hidden="true"></span>Internium for Schools</p>
           <h1>See how your students are doing before they graduate, not a year after.</h1>
           <p class="sch-lead">
             Most colleges learn where a class landed from a survey that runs for months after commencement.
@@ -45,12 +48,13 @@
             Your students get an AI coach that does the legwork. The college gets the numbers.
           </p>
           <div class="sch-actions">
-            <a class="button gold" href="#pilot">Request a free pilot</a>
-            <a class="button ghost" href="#plans">See yearly plans</a>
+            <a class="button large" href="#pilot">Request a free pilot</a>
+            <a class="button large ghost" href="#plans">See yearly plans</a>
           </div>
         </div>
 
         <figure class="sch-sample" aria-label="Sample staff dashboard with sample data">
+          <span class="sch-sample-glow" aria-hidden="true"></span>
           <div class="sch-sample-head">
             <strong>Staff dashboard</strong>
             <span class="sch-sample-tag">Sample data</span>
@@ -79,7 +83,7 @@
         </figure>
       </section>
 
-      <section class="sch-college" aria-labelledby="college-title">
+      <section class="pg-wrap pg-section sch-college" aria-labelledby="college-title">
         <h2 id="college-title">What Internium does for your college</h2>
         <p class="sch-sub">Beyond helping your students, Internium answers the questions your president, trustees and accreditors already ask you.</p>
         <div class="sch-college-grid">
@@ -111,7 +115,7 @@
         </div>
       </section>
 
-      <section class="sch-band" aria-labelledby="students-title">
+      <section class="pg-wrap pg-section sch-band" aria-labelledby="students-title">
         <div class="sch-split">
           <div>
             <h2 id="students-title">What your students get</h2>
@@ -128,7 +132,7 @@
         </div>
       </section>
 
-      <section class="sch-office" aria-labelledby="office-title">
+      <section class="pg-wrap pg-section sch-office" aria-labelledby="office-title">
         <h2 id="office-title">What your office gets</h2>
         <div class="sch-grid">
           <article>
@@ -158,7 +162,7 @@
         </div>
       </section>
 
-      <section class="sch-privacy" aria-labelledby="privacy-title">
+      <section class="pg-wrap pg-section sch-privacy" aria-labelledby="privacy-title">
         <div class="sch-split">
           <div>
             <h2 id="privacy-title">Private by design</h2>
@@ -174,7 +178,7 @@
         </div>
       </section>
 
-      <section class="sch-plans" id="plans" aria-labelledby="plans-title">
+      <section class="pg-wrap pg-section sch-plans" id="plans" aria-labelledby="plans-title">
         <h2 id="plans-title">Yearly plans</h2>
         <p class="sch-sub">Billed once a year by invoice. Every plan includes Pro for your students, your dashboard, your campus board and your employer view.</p>
         <div class="sch-plan-grid">
@@ -224,7 +228,7 @@
         </div>
       </section>
 
-      <section class="sch-custom" id="custom" aria-labelledby="custom-title">
+      <section class="pg-wrap pg-section sch-custom" id="custom" aria-labelledby="custom-title">
         <div class="sch-custom-intro">
           <h2 id="custom-title">Build your own plan</h2>
           <p class="sch-sub">
@@ -232,7 +236,7 @@
             value for their size; a custom plan fits your campus, whatever its size.
           </p>
         </div>
-        <form class="sch-builder" id="sch-builder" novalidate>
+        <form class="sch-builder ds-paper" id="sch-builder" novalidate>
           <div class="sch-builder-controls">
             <fieldset class="sch-students">
               <legend>How many of your students?</legend>
@@ -281,12 +285,12 @@
             <ul class="sch-quote-lines" id="cb-lines"></ul>
             <p class="sch-quote-pool" id="cb-pool"></p>
             <p class="fine">Includes Pro for your students, your dashboard, your campus board and your employer view.</p>
-            <button type="button" class="button gold" id="cb-request">Request this plan</button>
+            <button type="button" class="button" id="cb-request">Request this plan</button>
           </aside>
         </form>
       </section>
 
-      <section class="sch-how" aria-labelledby="how-title">
+      <section class="pg-wrap pg-section sch-how" aria-labelledby="how-title">
         <h2 id="how-title">How a pilot runs</h2>
         <ol class="sch-steps">
           <li><strong>Tell us about your school.</strong> Your email domain, roughly how many students, and who on staff runs it.</li>
@@ -296,8 +300,9 @@
         </ol>
       </section>
 
-      <section class="sch-faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Questions offices ask</h2>
+      <section class="pg-wrap pg-section sch-faq" aria-labelledby="faq-title">
+        <div class="sch-faq-head"><p class="ds-eyebrow">Questions</p><h2 class="pg-h2" id="faq-title">Questions offices ask</h2></div>
+        <div class="faq-list">
         <details>
           <summary>Does it replace Handshake or our research database?</summary>
           <p>No. Those show what your campus and its employers post. Internium helps students go further: local employers that never post on job boards, labs that were just funded anywhere in the country, and the email, application and interview work that turns a listing into an offer.</p>
@@ -318,9 +323,10 @@
           <summary>What if the monthly AI pool runs out?</summary>
           <p>AI tools pause for your students until the 1st of the next month; searching, saving and tracking keep working. The dashboard shows how much of the pool is used, so there are no surprises.</p>
         </details>
+        </div>
       </section>
 
-      <section class="sch-pilot" id="pilot" aria-labelledby="pilot-title">
+      <section class="pg-wrap pg-section sch-pilot" id="pilot" aria-labelledby="pilot-title">
         <div class="sch-pilot-text">
           <h2 id="pilot-title">Request a free pilot</h2>
           <p>Tell us a little about your school and we’ll reply within two working days.</p>
@@ -344,16 +350,18 @@
           <label class="field sch-wide"><span class="field-label">Anything we should know?</span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
           <label class="sch-trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
           <div class="sch-wide sch-submit">
-            <button class="button gold" type="submit">Send request</button>
+            <button class="button large" type="submit">Send request</button>
             <p class="fine" id="sch-status" role="status"></p>
           </div>
         </form>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <span>Internium</span>
-      <a href="/summer-internships">Internships</a><a href="/reu-programs">REU programs</a><a href="/guides">Guides</a><a href="/">Open Internium</a><a href="/pricing">Pricing</a><a href="/schools">For schools</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Billing and cancelling</a><a href="mailto:support@internium.app">Contact</a>
+    <footer class="site-footer pg-foot">
+      <div class="pg-foot-brand"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a><p>Every light is a real opening.</p></div>
+      <nav class="pg-foot-links" aria-label="More">
+        <a href="/summer-internships">Internships</a><a href="/reu-programs">REU programs</a><a href="/guides">Guides</a><a href="/">Open Internium</a><a href="/pricing">Pricing</a><a href="/schools">For schools</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Billing and cancelling</a><a href="mailto:support@internium.app">Contact</a>
+      </nav>
     </footer>
     <script type="module" src="/js/schools-page.js"></script>
   </body>
