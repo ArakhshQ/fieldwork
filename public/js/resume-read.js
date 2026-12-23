@@ -117,7 +117,7 @@ async function pdfLines(buf) {
   const raw = latin1(bytes);
   const contents = [];
   const map = new Map();
-  const re = /<<([\s\S]{0,600}?)>>\s*stream\r?\n/g;
+  const re = /\d+\s+\d+\s+obj\s*<<((?:(?!\bobj\b)[\s\S]){0,600}?)>>\s*stream\r?\n/g;
   let m;
   let streams = 0;
   while ((m = re.exec(raw)) && streams < 400) {
@@ -127,7 +127,10 @@ async function pdfLines(buf) {
     if (end < 0) break;
     const dict = m[1];
     if (/\/Subtype\s*\/(Image|Type1C|CIDFontType0C|OpenType)|\/Length1|\/FontFile/.test(dict)) continue;
-    let data = bytes.subarray(start, end);
+    const length = Number((dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/) || [])[1]);
+    let stop = length > 0 && start + length <= end ? start + length : end;
+    while (stop > start && (bytes[stop - 1] === 10 || bytes[stop - 1] === 13 || bytes[stop - 1] === 32)) stop--;
+    let data = bytes.subarray(start, stop);
     if (/\/FlateDecode/.test(dict)) data = (await inflate(data, 'deflate')) || new Uint8Array();
     else if (/\/Filter/.test(dict)) continue;
     const text = latin1(data);
