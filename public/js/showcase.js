@@ -1,112 +1,139 @@
-// "See it work" on Home: a student's own words beside what Internium writes from them. Three examples
-// (made up, and labelled so). They change by themselves until someone picks one; still for people who
-// turn motion off, and never in the way of the page.
+// The résumé sheet on Home: a paper page under the lamp where one line changes from what a student
+// wrote to what the free check suggests. Made-up examples, labelled Example; the "after" uses only
+// facts from the "before", and [brackets] where the student fills in the real thing. The dial counts
+// to an example score. Still for people who turn motion off.
 import { $, el, reducedMotion } from './ui.js';
-import { inApp } from './platform.js';
-import { noteTool } from './visit.js';
 
 const EXAMPLES = [
   {
-    tab: 'Résumé',
-    from: 'On your résumé',
     before: 'Coffee shop job: helped customers, trained 2 new people, closed on weekends.',
     after: 'Served about [number] customers a shift, trained two new baristas and closed the register on weekends.',
-    note: 'Same job, said well. Where a number would help, you fill in the real one.',
-    cta: ['Check my résumé free', '/resume-check'],
-    app: ['Review my résumé', '#ai/resume'],
+    note: 'Same job, said well.',
   },
   {
-    tab: 'Email',
-    from: 'To a professor',
-    before: 'Hello, I’m interested in your lab. I measured coral bleaching in photos for a class. Any openings?',
-    after: 'Dear Dr. Rivera, your new project on how coral recovers from heat is what I spent last semester on: I measured bleaching in reef photos for Marine Ecology. Could I help with that work this summer?',
-    note: 'Written from the lab’s newest grant and your own classes.',
-    cta: ['Find a lab to write to', '#discover', 'research'],
+    before: 'Responsible for social media for the robotics club.',
+    after: 'Ran social media for the robotics club, about [number] posts a month.',
+    note: 'Starts with what you did.',
   },
   {
-    tab: 'Application',
-    from: '“Why this internship?”',
-    before: 'I want to learn. I ran sign-up for our food pantry and cut the form from 12 questions to 5.',
-    after: 'Your team rebuilt the checkout for first-time buyers. I ran sign-up for our food pantry, and cutting the form from twelve questions to five is what got people through it. I want to do that at your scale.',
-    note: 'Reads the real form and listing, then drafts every answer for you to edit.',
-    cta: ['Try it free for 3 days', '#plans/trial'],
-    pro: true,
-    app: ['Open my applications', '#applications'],
+    before: 'Worked on a group project about bridges.',
+    after: 'Did [your part] in a [number]-person team project on bridge design.',
+    note: 'Says your part of the work.',
   },
 ];
+const SCORE = 68;
+
+function bars(n, cls = '') {
+  const li = el('li', null, `sheet-bars ${cls}`);
+  li.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < n; i++) li.append(el('span'));
+  return li;
+}
 
 export function mountShowcase() {
   const box = $('showcase');
   if (!box || box.dataset.built) return;
   box.dataset.built = '1';
-  const tabs = el('div', null, 'show-tabs');
-  tabs.setAttribute('role', 'tablist');
-  tabs.setAttribute('aria-label', 'Examples');
-  const stage = el('div', null, 'show-stage');
-  stage.id = 'show-stage';
-  stage.setAttribute('role', 'tabpanel');
+
+  const sheet = el('figure', null, 'sheet ds-paper');
+  sheet.setAttribute('aria-label', 'Example: one résumé line before and after the free check');
+
+  const head = el('header', null, 'sheet-head');
+  const who = el('div', null, 'sheet-who');
+  who.append(el('span', 'Example', 'sheet-ex'), el('strong', '[Your name]', 'sheet-name'), el('span', '[Your school] · Class of [year]', 'sheet-sub'));
+  const dialWrap = el('div', null, 'ds-dial-wrap sheet-dial');
+  const dial = el('span', null, 'ds-dial');
+  dial.setAttribute('aria-hidden', 'true');
+  const val = el('span', null, 'ds-dial-value');
+  const score = el('strong', '0');
+  val.append(score, el('span', 'Example'));
+  dialWrap.append(dial, val);
+  dialWrap.setAttribute('role', 'img');
+  dialWrap.setAttribute('aria-label', `Example score: ${SCORE} out of 100`);
+  head.append(who, dialWrap);
+
+  const lines = el('ul', null, 'sheet-lines');
+  const fix = el('li', null, 'sheet-fix');
+  const before = el('s', null, 'sheet-before');
+  const beforeText = el('span');
+  before.append(beforeText);
+  const after = el('span', null, 'sheet-after');
+  const mark = el('mark');
+  after.append(mark);
+  const note = el('span', null, 'sheet-note');
+  fix.append(before, after, note);
+  lines.append(bars(2, 'w1'), fix, bars(3, 'w2'));
+
+  const edu = el('ul', null, 'sheet-lines');
+  edu.append(bars(2, 'w3'));
+
+  const dots = el('div', null, 'sheet-dots');
+  dots.setAttribute('role', 'group');
+  dots.setAttribute('aria-label', 'Examples');
+  const cap = el('figcaption', 'Example, made up to show the kind of fix the free check writes. Where a number would help, you put in the real one.', 'sheet-cap');
+
+  sheet.append(head, el('p', 'Experience', 'sheet-h'), lines, el('p', 'Skills', 'sheet-h'), edu, dots);
+  box.replaceChildren(sheet, cap);
+
   let at = 0;
   let picked = false;
-
+  let seen = false;
+  let next = 0;
+  // Each example stays 6.5 s from the moment it is shown; the cycle stops once someone picks one.
+  const schedule = () => {
+    clearTimeout(next);
+    if (!reducedMotion()) next = setTimeout(() => (seen && !picked && !document.hidden && box.isConnected ? paint((at + 1) % EXAMPLES.length, true) : schedule()), 6500);
+  };
   const paint = (i, animate) => {
     at = i;
     const x = EXAMPLES[i];
-    [...tabs.children].forEach((b, n) => {
-      b.setAttribute('aria-selected', String(n === i));
-      b.tabIndex = n === i ? 0 : -1;
-    });
-    const before = el('div', null, 'show-card show-before');
-    before.append(el('small', 'You write'), el('p', x.before));
-    const after = el('div', null, 'show-card show-after');
-    const words = el('p');
-    x.after.split(' ').forEach((w, n) => {
-      const s = el('span', `${w} `);
-      if (animate) s.style.setProperty('--n', String(n));
-      words.append(s);
-    });
-    after.append(el('small', 'Internium writes'), words);
-    const foot = el('div', null, 'show-foot');
-    const [label, href, go] = (inApp() && x.app) || x.cta;
-    const a = el('a', label, 'button');
-    a.href = href;
-    if (go) a.dataset.go = go;
-    a.addEventListener('click', () => noteTool(`Home example: ${x.tab}`));
-    foot.append(el('p', x.note), a);
-    if (x.pro && !inApp()) foot.append(el('p', 'Then $19.99 a month unless you cancel. Card needed.', 'fine'));
-    const body = el('div', null, `show-body${animate ? ' play' : ''}`);
-    body.append(el('p', x.from, 'show-from'), before, after, foot);
-    stage.replaceChildren(body);
+    beforeText.textContent = x.before;
+    mark.textContent = x.after;
+    note.textContent = x.note;
+    fix.classList.remove('play');
+    if (animate) {
+      void fix.offsetWidth; // restart the strike and the marker
+      fix.classList.add('play');
+    }
+    [...dots.children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    if (animate) schedule();
   };
-
   EXAMPLES.forEach((x, i) => {
-    const b = el('button', x.tab);
+    const b = el('button', null, 'sheet-dot');
     b.type = 'button';
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-controls', 'show-stage');
+    b.setAttribute('aria-label', `Example ${i + 1} of ${EXAMPLES.length}`);
     b.addEventListener('click', () => {
       picked = true;
       paint(i, !reducedMotion());
     });
-    b.addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (!step) return;
-      picked = true;
-      const next = (i + step + EXAMPLES.length) % EXAMPLES.length;
-      paint(next, false);
-      tabs.children[next].focus();
-    });
-    tabs.append(b);
+    dots.append(b);
   });
-  box.append(tabs, stage);
   paint(0, false);
 
-  if (reducedMotion() || !('IntersectionObserver' in window)) return;
-  let seen = false;
+  const fill = () => {
+    dial.style.setProperty('--p', String(SCORE));
+    score.textContent = String(SCORE);
+  };
+  if (reducedMotion() || !('IntersectionObserver' in window)) return fill();
+
+  let scored = false;
   new IntersectionObserver((entries) => {
-    const now = entries.some((e) => e.isIntersecting);
-    if (now && !seen && !picked) paint(at, true);
-    seen = now;
-  }, { threshold: 0.4 }).observe(stage);
-  stage.addEventListener('pointerenter', () => (picked = true));
-  setInterval(() => seen && !picked && !document.hidden && box.isConnected && paint((at + 1) % EXAMPLES.length, true), 9000);
+    seen = entries.some((e) => e.isIntersecting);
+    if (seen && !scored) {
+      scored = true;
+      sheet.classList.add('is-scoring');
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / 900);
+        const v = Math.round(SCORE * (1 - Math.pow(1 - t, 3)));
+        dial.style.setProperty('--p', String(v));
+        score.textContent = String(v);
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => paint(at, true), 250);
+    }
+  }, { threshold: 0.45 }).observe(sheet);
+  sheet.addEventListener('pointerenter', () => (picked = true));
+  sheet.addEventListener('focusin', () => (picked = true));
 }
