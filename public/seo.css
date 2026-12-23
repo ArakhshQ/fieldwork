@@ -728,3 +728,6 @@ body.seo-is-article .seo-page > :is(h2, .seo-cards, .seo-cta, .seo-check, .seo-n
 @media print {
   body.seo .seo-dock, body.seo .seo-pro, body.seo .seo-hero-map, body.seo .seo-jump { display: none !important; }
 }
+
+/* A heading straight after a card or a paper sheet needs its own air. */
+body.seo :is(.seo-cta, .seo-check, .seo-paper, .seo-article) + h2 { margin-top: var(--s-8); }

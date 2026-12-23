@@ -996,7 +996,7 @@
 #view-plans .cc-name { color: var(--fg-1); font-size: var(--fs-sm); font-weight: 520; }
 #view-plans .cc-count { color: var(--fg-1); font-weight: var(--fw-thin); font-size: 1.25rem; letter-spacing: -0.03em; line-height: 1; }
 #view-plans .cc-cost { color: var(--fg-3); font-size: var(--fs-micro); }
-#view-plans .credit-calc .cc-row input[type='range'] { height: 28px; margin: 2px 0 0; }
+#view-plans .credit-calc .cc-row input[type='range'] { height: 28px; min-height: 0; margin: 2px 0 0; padding: 0; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; }
 #view-plans .cc-row input[type='range']::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--gold-2) var(--pct, 0%), var(--night-4) var(--pct, 0%)); }
 #view-plans .cc-row input[type='range']::-moz-range-track { height: 2px; background: var(--night-4); }
 #view-plans .cc-row input[type='range']::-moz-range-progress { height: 2px; background: var(--gold-2); }
@@ -1017,10 +1017,6 @@
 #view-roadmap .rm-setup {
   position: relative; isolation: isolate; display: grid; gap: var(--s-4); max-width: 880px; padding: clamp(28px, 4vw, 48px); border: 0; border-radius: var(--r-xl); overflow: hidden;
   background: radial-gradient(70% 80% at 90% 0%, rgba(255, 214, 150, 0.06), transparent 60%), var(--sf-2); box-shadow: var(--e-1);
-}
-#view-roadmap .rm-setup::after {
-  content: ''; position: absolute; left: 8%; right: 8%; top: 92px; height: 1px; z-index: -1; opacity: 0.5;
-  background: linear-gradient(90deg, transparent, var(--ln-3) 15%, var(--ln-3) 85%, transparent);
 }
 #view-roadmap .rm-setup h1 { margin: 0; font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem); letter-spacing: var(--tr-display); line-height: 1.02; max-width: 14ch; }
 #view-roadmap .rm-lead { margin: 0; max-width: 60ch; color: var(--fg-2); font-size: var(--fs-body-l); line-height: 1.55; }

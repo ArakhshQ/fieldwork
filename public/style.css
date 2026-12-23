@@ -3444,15 +3444,8 @@ body[data-tier='diamond'] .connect-hero:not(.scout-hero) .connect-hero-title :is
 body[data-tier='diamond'] .example-top .example-in { background: rgba(190, 235, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(190, 235, 255, 0.4); color: #1d1d1f; }
 .plan .fair { font-size: 0.8rem; }
 
-/* ---- Launch offer: one gold line across the top, shown only while the offer runs ---- */
-.offer-bar { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 9px 16px; background: var(--gold-plate); color: #1b1505; font: 560 0.9rem/1.3 var(--sans); text-align: center; text-decoration: none; position: relative; z-index: 21; }
-.offer-bar[hidden] { display: none; }
-.offer-bar strong { font-weight: 720; }
-.offer-bar span { padding: 3px 11px; border-radius: 999px; background: #1b1505; color: #f3dc9a; font-weight: 640; font-size: 0.82rem; white-space: nowrap; }
-.offer-bar:hover span { background: #ffffff; }
 .price .was { color: var(--muted); font: 520 1.25rem/1 var(--sans); text-decoration: line-through; }
 .plan-pro .price .was { color: rgba(27, 21, 5, 0.62); }
-@media (max-width: 600px) { .offer-bar { padding: 6px 12px; font-size: 0.8rem; gap: 2px 8px; } .offer-bar span { font-size: 0.76rem; padding: 2px 9px; } }
 
 /* ---- Phone fixes (17 Dec 2026) ----
    - Big two-line headings had less line height than their letters, so the lines touched on phones.
@@ -3552,48 +3545,6 @@ h1, .seo-page h1, .sch-hero h1 { line-height: 1.12; }
 .billing-cancel-form .button.danger:hover:not(:disabled) { background: #f0f0f0; }
 .billing-cancel-form select { display: block; width: auto; }
 
-/* ---- The free-trial card (trial-offer.js): a gold card, shown once per browser on any page ---- */
-dialog.trial-card { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 24px; background: transparent; color: #1c1503; overflow: visible; }
-dialog.trial-card[open] { animation: trial-card-in 0.45s var(--glide); }
-dialog.trial-card::backdrop { background: rgba(6, 7, 9, 0.62); backdrop-filter: blur(6px); }
-@keyframes trial-card-in { from { opacity: 0; transform: translateY(18px) scale(0.95); } }
-.trial-card-face { position: relative; max-height: calc(100dvh - 24px); overflow: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(28, 21, 3, 0.35) transparent; padding: 26px 26px 18px; border-radius: 24px; background: radial-gradient(120% 70% at 15% 0%, rgba(255, 248, 214, 0.95) 0%, rgba(255, 248, 214, 0) 55%), linear-gradient(150deg, #f8e7a8 0%, #e9c96b 42%, #d6ad45 78%, #c99d36 100%); box-shadow: inset 0 0 0 1px rgba(255, 246, 205, 0.75), inset 0 -2px 0 rgba(122, 90, 20, 0.35), 0 30px 70px -24px rgba(201, 161, 60, 0.55), 0 40px 90px -40px rgba(0, 0, 0, 0.256); font-family: var(--sans); text-align: left; }
-.trial-card-face::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(105deg, transparent 35%, rgba(0, 0, 0, 0.08) 50%, transparent 65%); background-size: 250% 100%; background-position: 160% 0; pointer-events: none; animation: trial-card-sheen 3.2s var(--ease) 0.4s 1 both; }
-@keyframes trial-card-sheen { to { background-position: -60% 0; } }
-.trial-card-face > * { position: relative; }
-.trial-card-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(28, 21, 3, 0.1); color: #1c1503; font-size: 1.35rem; line-height: 1; cursor: pointer; }
-.trial-card-close:hover { background: rgba(28, 21, 3, 0.18); }
-.trial-card-badge { display: inline-block; margin: 0; padding: 5px 11px; border-radius: 999px; background: #1c1503; color: #f6dd8c; font: 700 0.72rem/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; }
-.trial-card h2 { margin: 12px 44px 0 0; padding: 0; color: #1c1503; font: 750 1.75rem/1.12 var(--display); letter-spacing: -0.02em; }
-.trial-card-price { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 0; color: #1c1503; }
-.trial-card-price strong { font: 800 3rem/1 var(--display); letter-spacing: -0.03em; }
-.trial-card-price span { font-size: 1.05rem; font-weight: 650; }
-.trial-card-lead { margin: 6px 0 0; color: #3d300c; font-size: 0.98rem; line-height: 1.45; }
-.trial-card-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 14px; margin: 14px 0 0; padding: 0; list-style: none; }
-.trial-card-list li { position: relative; margin: 0; padding-left: 24px; color: #1c1503; font-size: 0.92rem; font-weight: 600; line-height: 1.3; }
-.trial-card-list li::before { content: ''; position: absolute; left: 0; top: 1px; width: 16px; height: 16px; border-radius: 50%; background: #fafafa; }
-.trial-card-list li::after { content: ''; position: absolute; left: 5px; top: 4px; width: 4px; height: 7px; border: solid #f6dd8c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.trial-card-steps { display: grid; gap: 0; margin: 14px 0 0; padding: 2px 14px; border-radius: 14px; background: rgba(0, 0, 0, 0.08); box-shadow: inset 0 0 0 1px rgba(122, 90, 20, 0.22); list-style: none; }
-.trial-card-steps li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; margin: 0; padding: 8px 0; color: #2b2107; font-size: 0.9rem; line-height: 1.38; }
-.trial-card-steps li + li { border-top: 1px solid rgba(122, 90, 20, 0.2); }
-.trial-card-steps b { color: #1c1503; font-weight: 750; }
-.trial-card-actions { display: flex; gap: 10px; margin-top: 16px; }
-.trial-card-go, .trial-card-later { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 14px; font: 700 1rem/1 var(--display); text-decoration: none; cursor: pointer; }
-.trial-card-go { flex: 1; border: 0; background: #1c1503; color: #f8e3a0; box-shadow: 0 10px 22px -12px rgba(28, 21, 3, 0.9); transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease); }
-.trial-card-go:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -12px rgba(0, 0, 0, 0.304); color: #352b08; }
-.trial-card-later { border: 1.5px solid rgba(0, 0, 0, 0.45); background: transparent; color: #1c1503; }
-.trial-card-later:hover { background: rgba(28, 21, 3, 0.08); }
-.trial-card-go:focus-visible, .trial-card-later:focus-visible, .trial-card-close:focus-visible { outline: 3px solid #fafafa; outline-offset: 2px; }
-.trial-card-fine { margin: 10px 0 0; color: #4a3a10; font-size: 0.8rem; text-align: center; }
-@media (max-width: 420px) {
-  .trial-card-face { padding: 24px 18px 18px; }
-  .trial-card h2 { font-size: 1.5rem; }
-  .trial-card-price strong { font-size: 2.6rem; }
-  .trial-card-list { grid-template-columns: 1fr; }
-}
-@media (prefers-reduced-motion: reduce) {
-  dialog.trial-card[open], .trial-card-face::before { animation: none; }
-}
 
 /* ---- Home search box (22 Dec 2026): type it first, or say it ---- */
 .home-search { display: flex; gap: 8px; width: min(100%, 620px); margin: 8px 0 2px; padding: 6px; border-radius: 18px; background: var(--glass-silver); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 18px 44px -18px rgba(0, 0, 0, 0.224); }

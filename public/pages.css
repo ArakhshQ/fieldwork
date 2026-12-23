@@ -83,7 +83,7 @@ body.pg > main { flex: 1 0 auto; }
 @media (min-width: 1025px) {
   .pg .site-header { height: 64px; }
   @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    @media (hover: hover) { .pg .site-header { background: rgba(10, 11, 14, 0.66); } .pg .site-header.is-scrolled { background: rgba(10, 11, 14, 0.76); } }
+    @media (hover: hover) { .pg .site-header { background: rgba(10, 11, 14, 0.95); } .pg .site-header.is-scrolled { background: rgba(10, 11, 14, 0.95); } }
   }
 }
 @media (max-width: 480px) { .pg .site-header { gap: var(--s-2); } .pg .site-header nav { margin-left: auto; } .pg .site-header nav a { padding: 0 8px; } .pg .site-header nav .pg-nav-x { display: none; } .pg .site-header .account { margin-left: 4px; } }
@@ -391,8 +391,8 @@ body[data-check='done'] .rc-after { display: flex; flex-wrap: wrap; justify-cont
 .rc-sample-dial .f { stroke: var(--pen); stroke-linecap: round; stroke-dasharray: 68 100; }
 .rc-sample-score strong { align-self: end; color: var(--pen); font-size: 2.75rem; font-weight: var(--fw-thin); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .rc-sample-score span { align-self: start; color: var(--pen-3); font-size: var(--fs-meta); }
-.rc-sample-line { display: grid; gap: 4px; margin: 0; padding: 0; border-radius: 0; background: none; color: var(--pen); font-size: var(--fs-sm); line-height: 1.55; }
-.rc-sample-line small { color: var(--pen-3); font: 600 0.6875rem/1.2 var(--font); letter-spacing: 0.12em; text-transform: uppercase; }
+.rc-sample-line { display: block; margin: 0; padding: 0; border-radius: 0; background: none; color: var(--pen); font-size: var(--fs-sm); line-height: 1.55; }
+.rc-sample-line small { display: block; margin-bottom: 4px; color: var(--pen-3); font: 600 0.6875rem/1.2 var(--font); letter-spacing: 0.12em; text-transform: uppercase; }
 .rc-sample-before { color: var(--pen-3); text-decoration: line-through; text-decoration-color: rgba(180, 70, 28, 0.5); }
 .rc-sample-before small { text-decoration: none; display: block; }
 .rc-sample-after small { color: var(--live-pen); }

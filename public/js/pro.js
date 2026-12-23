@@ -11,7 +11,8 @@ import { $, el, toast, openDialog, closeDialog, externalLink, shortDate } from '
 import { mailEditor } from './mail-editor.js';
 import { getState, getResume, getOutreach, setOutreach, track, updateApplication, accessToken } from './store.js';
 import { celebrate } from './ui.js';
-import { renderReceipt } from './offer-sheet.js';
+import { openOfferSheet, renderReceipt } from './offer-sheet.js';
+import { onMoment } from './moments.js';
 
 const CODE_KEY = 'fieldwork-pro-code';
 let config = { ai: false, preview: false, checkout: null };
@@ -48,15 +49,36 @@ export async function refreshStatus() {
   return status;
 }
 
-/** The free trial on the website: the golden offer card (trial-offer.js), and a reminder on the trial's last day. */
+/** The free trial on the website: the offer window (trial-offer.js), and a reminder on the trial's last day. */
 function trialNotice() {
   if (inApp()) return; // store rules: no prices or buy buttons in the phone app
   const t = status.trial;
   // The free-trial line at the top of the page is only for someone who can still start a trial.
   if (!config.checkout || isPro() || !status.trialOffer || t) hideOffer();
   if (t?.endsAt) return trialEnding(t);
-  // The offer: to anyone who hasn't had Pro, once, after they've had 20 seconds to look around.
-  scheduleTrialOffer(() => !!config.checkout && !isPro() && !!status.trialOffer && !status.trial, '#plans/trial');
+  // The offer: to anyone who hasn't had Pro, once, after they got real use out of the site.
+  scheduleTrialOffer(() => !!config.checkout && !isPro() && !!status.trialOffer && !status.trial);
+  deadlineNudge();
+}
+
+let nudging = false;
+/** A saved deadline two weeks away or less: the week pass, said once per listing and once per visit. */
+function deadlineNudge() {
+  if (nudging) return;
+  nudging = true;
+  const stop = onMoment(({ kind, id, title, days }) => {
+    if (kind !== 'deadline' || !id || !title || !(days >= 1) || isPro() || !config.checkout?.plans?.includes('week')) return;
+    const key = `fieldwork-deadline-nudge:${id}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch {
+      return;
+    }
+    stop();
+    const name = title.length > 46 ? `${title.slice(0, 44).trim()}…` : title;
+    setTimeout(() => toast(`Your ${name} deadline is ${days === 1 ? 'tomorrow' : `in ${days} days`}. One week of Pro: $6.99.`, { label: 'See the week pass', onClick: () => openOfferSheet({ from: 'deadline', prefer: 'week', item: { title } }) }), 1200);
+  });
 }
 
 /** In the last 24 hours of a trial, once: when the card will be charged, and where to cancel. */

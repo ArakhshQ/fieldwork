@@ -2,6 +2,7 @@
 // page in the top bar, a soft light that follows the pointer across cards, and numbers
 // that count up when they change. All of it stays still for reduced-motion users.
 import { reducedMotion } from './ui.js';
+import { onMoment } from './moments.js';
 
 /** The marker that slides to the current link in the desktop top bar. */
 export function mountNavMarker() {
@@ -38,6 +39,43 @@ export function mountSpotlight() {
     const r = card.getBoundingClientRect();
     card.style.setProperty('--mx', `${e.clientX - r.left}px`);
     card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+}
+
+/**
+ * A saved listing flies to the Saved count: a small warm light from where you pressed to the bookmark
+ * in the menu, which then gives a little jump (shell.js). Only after a real press; never with reduced motion.
+ */
+export function mountSaveFlight() {
+  if (reducedMotion() || !Element.prototype.animate) return;
+  let press = null;
+  document.addEventListener('pointerup', (e) => (press = { x: e.clientX, y: e.clientY, at: Date.now() }), { capture: true, passive: true });
+  onMoment(({ kind }) => {
+    if (kind !== 'save' || !press || Date.now() - press.at > 900) return;
+    const goal = [...document.querySelectorAll('.side-nav a[data-view="saved"], #top-saved, .tabbar a[data-view="saved"]')].map((n) => n.getBoundingClientRect()).find((r) => r.width > 0 && r.height > 0);
+    if (!goal) return;
+    const dx = goal.left + goal.width / 2 - press.x;
+    const dy = goal.top + goal.height / 2 - press.y;
+    const light = document.createElement('span');
+    light.className = 'save-light';
+    light.setAttribute('aria-hidden', 'true');
+    light.style.setProperty('--x', `${press.x}px`);
+    light.style.setProperty('--y', `${press.y}px`);
+    // The top layer, so it also flies over an open listing.
+    if ('popover' in light) light.popover = 'manual';
+    document.body.append(light);
+    try {
+      light.showPopover?.();
+    } catch {
+      /* no top layer here: it flies under open windows */
+    }
+    const lift = Math.min(120, 40 + Math.hypot(dx, dy) * 0.18);
+    const at = (t) => `translate(${dx * t}px, ${dy * t - lift * 4 * t * (1 - t)}px)`;
+    const flight = light.animate(
+      [0, 0.25, 0.5, 0.75, 1].map((t) => ({ transform: `${at(t)} scale(${1.3 - t * 0.5})`, opacity: t === 1 ? 0.2 : 1 })),
+      { duration: 520, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
+    );
+    flight.onfinish = flight.oncancel = () => light.remove();
   });
 }
 

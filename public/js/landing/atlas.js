@@ -186,7 +186,7 @@ function toPlane(v, px, py) {
 
 // Where the country sits on screen (fractions of the host), and the lens for each mode.
 const FRAMES = {
-  wide: { pitch: 30, yaw: -3, fov: 30, box: [0.36, 0.98, 0.1, 0.84] },
+  wide: { pitch: 30, yaw: -3, fov: 30, box: [0.5, 0.985, 0.06, 0.56] },
   tall: { pitch: 44, yaw: 0, fov: 40, box: [-0.03, 1.03, 0.03, 0.37] },
   strip: { pitch: 14, yaw: 0, fov: 28, box: [0.01, 0.99, 0.02, 0.98] },
   column: { pitch: 40, yaw: 0, fov: 34, box: [0.05, 0.95, 0.12, 0.78] },

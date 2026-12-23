@@ -420,7 +420,7 @@
 #view-home .lp-trial-main { display: grid; gap: var(--s-3); justify-items: start; }
 #view-home .lp-trial-title { max-width: 14ch; margin: 0; padding-right: 72px; font-size: var(--fs-h2); font-weight: var(--fw-head); letter-spacing: var(--tr-h2); line-height: 1.15; }
 #view-home .lp-trial-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: var(--s-2) 0 var(--s-2); color: var(--fg-2); font-size: var(--fs-sm); }
-#view-home .lp-trial-price .ds-num { color: var(--fg-1); font-size: 56px; font-weight: var(--fw-thin); letter-spacing: -0.04em; line-height: 1; }
+#view-home .lp-trial-price .ds-num { color: var(--fg-1); font-size: clamp(2.25rem, 3.1vw, 3.25rem); font-weight: var(--fw-thin); letter-spacing: -0.04em; line-height: 1; }
 #view-home .lp-trial-price s { color: var(--fg-3); }
 #view-home .lp-terms { max-width: 44ch; margin: 0; color: var(--fg-3); font-size: var(--fs-meta); line-height: 1.45; }
 #view-home .lp-receipt { padding-top: var(--s-2); border-top: 1px dashed var(--ln-2); }
@@ -644,24 +644,25 @@
   #view-home .lp-chips { margin: var(--s-5) 0 var(--s-4); }
 
   #view-home .lp-readout {
-    position: absolute; left: 0; right: 0; bottom: var(--s-6); z-index: var(--z-hero-content); display: flex; gap: var(--s-8); margin: 0; pointer-events: none;
+    position: absolute; left: 0; right: 0; bottom: var(--s-6); z-index: var(--z-hero-content); display: flex; gap: var(--s-6); max-width: calc(50% - var(--gutter)); margin: 0; pointer-events: none;
   }
   #view-home .lp-readout[hidden] { display: none; }
   #view-home .lp-readout > div { display: grid; gap: var(--s-2); }
   #view-home .lp-readout > div[hidden] { display: none; }
   #view-home .lp-readout dd { margin: 0; color: var(--fg-1); font-size: 56px; font-weight: var(--fw-thin); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
   #view-home .lp-readout dt { color: var(--fg-3); font-size: var(--fs-micro); font-weight: 560; letter-spacing: var(--tr-micro); text-transform: uppercase; }
-  #view-home .lp-readout > div + div { padding-left: var(--s-8); border-left: 1px solid var(--ln-1); }
+  #view-home .lp-readout > div + div { padding-left: var(--s-6); border-left: 1px solid var(--ln-1); }
 
   #view-home .lp-board {
-    grid-column: 8 / -1; grid-row: 1; align-self: center; z-index: 2; max-width: none; margin: 0 0 var(--s-9); padding: var(--s-5) var(--s-5) var(--s-4);
-    border-radius: var(--r-xl); background: rgba(10, 11, 14, 0.7);
+    grid-column: 7 / -1; grid-row: 1; align-self: end; z-index: 2; max-width: none; margin: 0 0 var(--s-6); padding: var(--s-4) var(--s-5) var(--s-3);
+    border-radius: var(--r-xl); background: rgba(10, 11, 14, 0.86);
     box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.06), 0 0 0 1px var(--ln-2), 0 40px 100px -30px rgba(0, 0, 0, 0.8);
   }
   #view-home .lp-board .ds-board { background: rgba(17, 19, 24, 0.66); }
-  #view-home .lp-board-frame, #view-home .board-rows { min-height: calc(6 * 56px); }
-  #view-home .board-rows > li:nth-child(n + 6) { display: list-item; }
-  #view-home .board-rows > li:nth-child(n + 7) { display: none; }
+  #view-home .lp-board-frame, #view-home .board-rows { min-height: calc(3 * 56px); }
+  #view-home .board-rows > li:nth-child(n + 4) { display: none; }
+  /* The map keeps the sky to itself; the board sits under it. The sources line returns on phones. */
+  #view-home .lp-board-src { display: none; }
   #view-home .lp-cities-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 260px; overflow-y: auto; }
 
   #view-home .lp-season { margin-top: var(--s-8); }

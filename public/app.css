@@ -300,6 +300,12 @@ body.app-body dialog.drawer.ds-sheet .form-actions { display: flex; align-items:
 #view-discover .slot:hover::after, #view-discover .slot[aria-expanded='true']::after { border-color: var(--fg-1); }
 #view-discover .slot:focus-visible { outline-offset: 4px; border-radius: 4px; }
 #view-discover .slot-field { display: inline-flex; max-width: 100%; }
+/* Desktop: two even lines. What you want on the first, where, when and Search on the second. */
+@media (min-width: 1025px) {
+  #view-discover .sentence { row-gap: 14px; }
+  #view-discover .slot-field { flex: 1 1 300px; }
+  #view-discover .slot-field input:not([type='checkbox']) { width: 100%; }
+}
 #view-discover .slot-field input:not([type='checkbox']) {
   min-width: 6ch; max-width: 100%; min-height: 44px; height: auto; padding: 0 2px; border: 0; border-radius: 0;
   background: transparent; color: var(--fg-1); caret-color: var(--light-intern);
@@ -950,7 +956,7 @@ dialog.listing-sheet.swap .ls-body > :nth-child(n + 3) { animation-delay: 60ms; 
 #view-applications .due { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-xs); color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--ln-2); font: 500 var(--fs-micro)/1.2 var(--font); background: transparent; font-variant-numeric: tabular-nums; }
 #view-applications .due.soon { color: var(--st-soon); box-shadow: inset 0 0 0 1px rgba(255, 148, 102, 0.35); background: rgba(255, 148, 102, 0.06); }
 #view-applications .due.past { color: var(--fg-3); }
-#view-applications .apps-empty { margin: 8px 0 24px; }
+#view-applications .apps-empty { margin: var(--s-7) auto; }
 
 @media (max-width: 1024px) {
   /* Phones and tablets: a segmented stack, one stage at a time. */

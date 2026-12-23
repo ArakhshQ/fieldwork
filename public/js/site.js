@@ -1,16 +1,24 @@
 // Shared bits for the standalone pages (pricing, schools, policies, program and guide pages): the logo
-// mark, the free-trial card, the credit calculator where there is one, and the monthly/season switch on pricing.
+// mark, when Pro may be offered, the credit calculator where there is one, and the monthly/season switch on pricing.
 import { mountBrandMarks } from './brand.js';
 import { mountSpotlight, mountTilt } from './motion.js';
 import { mountCreditCalc } from './credit-calc.js';
 import { mountOffer } from './offer.js';
 import { mountTrialOffer } from './trial-offer.js';
+import { moment } from './moments.js';
 import { countVisit, noteTool } from './visit.js';
 import { downloadCalendar } from './ui.js';
 
 mountBrandMarks();
 mountOffer();
-mountTrialOffer(); // the free-trial card, on these pages too (once per browser)
+mountTrialOffer(); // the offer window, on these pages too (once per browser, after real use)
+// Read most of a page: that counts as getting something out of it.
+const readOn = () => {
+  if (scrollY + innerHeight < document.documentElement.scrollHeight * 0.6 || scrollY < 200) return;
+  removeEventListener('scroll', readOn);
+  moment('read', { from: 'page' });
+};
+addEventListener('scroll', readOn, { passive: true });
 countVisit();
 mountSpotlight();
 mountTilt();
@@ -75,6 +83,7 @@ for (const button of document.querySelectorAll('button[data-save]')) {
       const list = savedList().filter((s) => s && s.id !== item.id);
       localStorage.setItem(SAVED, JSON.stringify([{ ...item, savedAt: new Date().toISOString() }, ...list].slice(0, 200)));
       noteTool('Saved an opportunity');
+      moment('save', { from: 'page' });
       // The page has two Save buttons (top and the gold panel): both now say it's saved.
       for (const other of document.querySelectorAll('button[data-save]')) if (other.dataset.save === button.dataset.save) showSaved(other);
     } catch {
@@ -152,6 +161,7 @@ for (const box of document.querySelectorAll('[data-draft]')) {
     }
     setTimeout(() => (copy.textContent = 'Copy email'), 2400);
     noteTool('Free email draft: copied');
+    moment('result', { from: 'draft' });
   });
   mail?.addEventListener('click', () => noteTool('Free email draft: opened in mail'));
   paint();

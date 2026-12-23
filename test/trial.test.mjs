@@ -74,10 +74,23 @@ test('the trial card can open on every page: the app and the standalone pages sh
   assert.match(read('pro.js'), /scheduleTrialOffer\(/, 'the app schedules the same card');
   assert.match(card, /fieldwork-trial-offer/, 'once per browser, the key the app already used');
   assert.match(card, /inApp\(\)/, 'never in the phone app');
-  assert.match(card, /\$19\.99 a month/, 'the price after the trial is stated');
-  assert.ok(!/innerHTML|style\s*=/.test(card), 'text only, no inline styles (CSP)');
-  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
-  assert.match(css, /dialog\.trial-card/, 'styled in style.css');
+  const sheet = read('offer-sheet.js');
+  assert.match(card, /openOfferSheet\(/, 'one window makes every offer');
+  assert.match(sheet, /then \$19\.99 a month/, 'the price after the trial is stated');
+  assert.match(sheet, /\$6\.99, once/, 'and the week pass beside it');
+  assert.match(sheet, /inApp\(\)\) return Promise\.resolve\('dismissed'\)/, 'the window itself never opens in the phone app');
+  assert.ok(!/innerHTML|style\s*=/.test(card + sheet), 'text only, no inline styles (CSP)');
+  const css = readFileSync(new URL('../public/craft.css', import.meta.url), 'utf8');
+  assert.match(css, /dialog\.offer-sheet/, 'styled in craft.css');
+});
+
+test('nothing is offered on the first screen: offers wait for a moment of use', () => {
+  const read = (f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
+  const bar = read('offer.js');
+  assert.match(bar, /if \(link\) link\.hidden = true;/, 'the line starts hidden');
+  assert.match(bar, /visitScore\(\) >= BAR_SCORE/);
+  assert.match(read('trial-offer.js'), /visitScore\(\) >= CARD_SCORE/);
+  for (const p of ['index.html', 'pricing.html']) assert.match(readFileSync(new URL(`../public/${p}`, import.meta.url), 'utf8'), /class="offer-bar"[^>]* hidden>/, p);
 });
 
 test('a trial or plan link from another page waits for sign-in to be ready instead of saying accounts are off', async () => {
