@@ -224,8 +224,14 @@ function render() {
   titleBox.append(meta);
   head.append(titleBox);
 
+  // Two columns on a desktop: the steps on the left, the current document on paper on the right.
+  const side = el('aside', null, 'ws-side');
+  side.setAttribute('aria-label', 'This application');
+  const main = el('div', null, 'ws-main');
   if (isLab(a)) {
-    ws.replaceChildren(back, head, labSteps(a));
+    side.append(back, head);
+    main.append(labSteps(a));
+    ws.replaceChildren(side, main);
     return;
   }
 
@@ -253,8 +259,8 @@ function render() {
   });
   const status = el('p', null, 'ws-status');
   status.append(
-    el('strong', n === 5 ? 'All five steps done.' : `Step ${openStep + 1} of 5`),
-    document.createTextNode(n === 5 ? '' : ` · ${n} done`),
+    el('strong', n === 5 ? 'All five steps done.' : openStep >= 0 ? `Step ${openStep + 1} of 5` : `${n} of 5 done`),
+    document.createTextNode(n === 5 || openStep < 0 ? '' : ` · ${n} done`),
   );
   if (!isPro() && aiAvailable() && !inApp()) {
     const see = el('a', 'Pro does these for you', 'ws-pro-link');
@@ -264,14 +270,16 @@ function render() {
   const bar = el('div', null, 'ws-bar');
   bar.append(rail, status);
 
-  const nodes = [back, head];
+  side.append(back, head, bar);
+  const nodes = [];
   // Pro: one button does every step. Free: what Pro would do here.
   if (isPro() && aiAvailable()) nodes.push(applyPanel(a, s, { getAssist, setAssist, lookForLinks, markSubmitted, rerender }));
-  else if (aiAvailable() && !inApp() && !s.submittedAt) nodes.push(proTeaser(a, s));
-  nodes.push(bar);
   const steps = [stepRead, stepResume, stepWrite, stepSend, stepFollow];
   steps.forEach((fn, i) => nodes.push(stepShell(a, i, done[i], i === openStep, sums[i], i === openStep ? fn(a, s) : null)));
-  ws.replaceChildren(...nodes);
+  // Free: after the work, what Pro would do here.
+  if (!(isPro() && aiAvailable()) && aiAvailable() && !inApp() && !s.submittedAt) nodes.push(proTeaser(a, s));
+  main.append(...nodes);
+  ws.replaceChildren(side, main);
 }
 
 /** Free: the Apply with AI plan, as a reason to go Pro. */
@@ -308,7 +316,8 @@ function stepShell(a, i, done, open, summary, content) {
   top.addEventListener('click', () => (open ? ((openStep = -1), rerender()) : goTo(i)));
   sec.append(top);
   if (!open) return sec;
-  const inner = el('div', null, 'ws-step-body');
+  // The open step is the document being worked on: it sits on paper.
+  const inner = el('div', null, 'ws-step-body ds-paper');
   inner.append(...content.body);
   if (i < 3 || (i === 3 && done)) {
     const foot = el('div', null, 'ws-foot');

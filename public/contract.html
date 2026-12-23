@@ -2,20 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f3eee4" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Internium for Schools agreement</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/ds.css" />
+    <link rel="stylesheet" href="/pages.css" />
+    <link rel="stylesheet" href="/craft.css" />
     <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
     <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png?v=2" type="image/png" sizes="192x192" />
   </head>
-  <body class="contract-page">
+  <body class="contract-page pg-contract">
+    <a class="skip-link" href="#ct">Skip to the agreement</a>
     <header class="site-header no-print">
       <a class="brand" href="/schools"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
       <div class="account"><button type="button" class="button ghost small" id="ct-print">Print or save as PDF</button></div>
     </header>
-    <main class="ct" id="ct">
+    <main class="ct ct-sheet" id="ct" tabindex="-1">
       <p class="fine" id="ct-loading" role="status">Loading your agreement…</p>
     </main>
     <script type="module" src="/js/contract-page.js"></script>

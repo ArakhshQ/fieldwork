@@ -6,14 +6,14 @@ import { setVoiceConfig } from './voice.js';
 import { initSaved, renderSaved } from './saved.js';
 import { initApplications, renderBoard } from './applications.js';
 import { initProfile, renderProfile, renderAccountButton, signInDialog } from './profile.js';
-import { initPro, refreshStatus, planLabel, isPro } from './pro.js';
+import { initPro, refreshStatus, planLabel, isPro, creditsLeft, proStatus } from './pro.js';
 import { renderHome } from './home.js';
 import { showStudio, resumePendingScout } from './studio.js';
 import { showCampus, paintCampusNav } from './campus.js';
 import { showRoadmap } from './roadmap.js';
 import { hydrateIcons } from './icons.js';
 import { mountBrandMarks } from './brand.js';
-import { mountNavMarker, mountSpotlight } from './motion.js';
+import { mountNavMarker, mountSaveFlight, mountSpotlight } from './motion.js';
 import { showApplications } from './workspace.js';
 import { initGmail } from './gmail.js';
 import { initBilling, showPlans } from './billing.js';
@@ -21,6 +21,7 @@ import { inApp } from './platform.js';
 import { mountOffer } from './offer.js';
 import { initFeedback } from './feedback.js';
 import { countVisit, notePage, setSignedIn } from './visit.js';
+import { mountShell, paintShell } from './shell.js';
 
 const VIEWS = ['home', 'discover', 'saved', 'applications', 'roadmap', 'ai', 'campus', 'plans', 'profile'];
 const TITLES = { home: 'Home', discover: 'Discover', saved: 'Saved', applications: 'Applications', roadmap: 'Roadmap', ai: 'AI Studio', connect: 'Connect', campus: 'Campus', plans: 'Plans', profile: 'Profile' };
@@ -40,6 +41,8 @@ function show() {
   for (const section of document.querySelectorAll('main > .view')) section.hidden = section.dataset.view !== view;
   // Connect lives in AI Studio but has its own tab.
   const tab = view === 'ai' && sub === 'connect' ? 'connect' : view;
+  document.body.dataset.view = view;
+  document.body.dataset.tab = tab;
   for (const link of document.querySelectorAll('a[data-view]')) {
     if (link.dataset.view === tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -52,6 +55,7 @@ function show() {
   if (view === 'applications') showApplications(sub);
   if (view === 'plans') showPlans(sub);
   if ((view === 'plans' || view === 'ai') && proReady) refreshStatus();
+  paintShell(getState());
 }
 
 function renderMe() {
@@ -63,16 +67,33 @@ function renderMe() {
   $('me-plan').textContent = planLabel();
   // Members get a silver ring on their avatar.
   for (const id of ['me-avatar', 'top-avatar']) $(id).classList.toggle('member', isPro());
+  paintCredits();
+}
+
+/** The credits gauge at the foot of the desktop rail: Pro only, a thin gold ring and the number left. */
+function paintCredits() {
+  const link = $('rail-credits');
+  const left = creditsLeft();
+  if (!link) return;
+  link.hidden = !isPro() || left === null;
+  if (link.hidden) return;
+  const st = proStatus();
+  const cap = st.pilot?.cap || (st.trial ? 150 : st.pass ? 300 : st.plan === 'preview' ? 500 : 1000);
+  const of = Math.max(cap, left);
+  const words = `${left.toLocaleString()} of ${of.toLocaleString()} AI credits left`;
+  link.style.setProperty('--p', String(Math.round((left / of) * 100)));
+  $('rail-credits-text').textContent = left >= 1000 ? `${Math.floor(left / 100) / 10}k` : String(left);
+  link.setAttribute('aria-label', words);
+  link.title = words;
 }
 
 function renderAll() {
-  const { saved } = getState();
-  $('saved-count').textContent = String(saved.length);
   renderSaved();
   renderBoard();
   renderProfile();
   renderAccountButton();
   renderMe();
+  paintShell(getState());
   if (route().view === 'home') renderHome();
 }
 
@@ -85,7 +106,9 @@ async function start() {
   mountOffer();
   countVisit();
   mountNavMarker();
+  mountSaveFlight();
   mountSpotlight();
+  mountShell();
   closeOnBackdrop($('dialog'));
   $('dialog-close').addEventListener('click', () => $('dialog').close());
   onSyncError(toast);
@@ -117,11 +140,10 @@ async function start() {
   // Supabase puts sign-in tokens in the URL hash; don't treat that as a view.
   if (/error_description=/.test(location.hash)) toast('That sign-in link has expired or was already used. Request a new one.');
   window.addEventListener('hashchange', () => {
-    // Slide between pages where the browser supports view transitions.
-    const swap = route().view !== lastView && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Views fade and rise in by themselves (ds.css). No document view transition: in WebKit
+    // (iPhone, Instagram's browser) it crashed the page going from Saved to Home.
     lastView = route().view;
-    if (swap) document.startViewTransition(() => show());
-    else show();
+    show();
     notePage();
     if (route().view !== 'discover') scrollTo({ top: 0 });
   });

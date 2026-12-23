@@ -11,6 +11,8 @@ import { $, el, toast, openDialog, closeDialog, externalLink, shortDate } from '
 import { mailEditor } from './mail-editor.js';
 import { getState, getResume, getOutreach, setOutreach, track, updateApplication, accessToken } from './store.js';
 import { celebrate } from './ui.js';
+import { openOfferSheet, renderReceipt } from './offer-sheet.js';
+import { onMoment } from './moments.js';
 
 const CODE_KEY = 'fieldwork-pro-code';
 let config = { ai: false, preview: false, checkout: null };
@@ -47,15 +49,36 @@ export async function refreshStatus() {
   return status;
 }
 
-/** The free trial on the website: the golden offer card (trial-offer.js), and a reminder on the trial's last day. */
+/** The free trial on the website: the offer window (trial-offer.js), and a reminder on the trial's last day. */
 function trialNotice() {
   if (inApp()) return; // store rules: no prices or buy buttons in the phone app
   const t = status.trial;
   // The free-trial line at the top of the page is only for someone who can still start a trial.
   if (!config.checkout || isPro() || !status.trialOffer || t) hideOffer();
   if (t?.endsAt) return trialEnding(t);
-  // The offer: to anyone who hasn't had Pro, once, after they've had 20 seconds to look around.
-  scheduleTrialOffer(() => !!config.checkout && !isPro() && !!status.trialOffer && !status.trial, '#plans/trial');
+  // The offer: to anyone who hasn't had Pro, once, after they got real use out of the site.
+  scheduleTrialOffer(() => !!config.checkout && !isPro() && !!status.trialOffer && !status.trial);
+  deadlineNudge();
+}
+
+let nudging = false;
+/** A saved deadline two weeks away or less: the week pass, said once per listing and once per visit. */
+function deadlineNudge() {
+  if (nudging) return;
+  nudging = true;
+  const stop = onMoment(({ kind, id, title, days }) => {
+    if (kind !== 'deadline' || !id || !title || !(days >= 1) || isPro() || !config.checkout?.plans?.includes('week')) return;
+    const key = `fieldwork-deadline-nudge:${id}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch {
+      return;
+    }
+    stop();
+    const name = title.length > 46 ? `${title.slice(0, 44).trim()}…` : title;
+    setTimeout(() => toast(`Your ${name} deadline is ${days === 1 ? 'tomorrow' : `in ${days} days`}. One week of Pro: $6.99.`, { label: 'See the week pass', onClick: () => openOfferSheet({ from: 'deadline', prefer: 'week', item: { title } }) }), 1200);
+  });
 }
 
 /** In the last 24 hours of a trial, once: when the card will be charged, and where to cancel. */
@@ -189,7 +212,15 @@ function upsell(title) {
     return;
   }
   const body = openDialog(title, []);
-  body.closest('dialog').classList.add('upsell-dialog');
+  const shell = body.closest('dialog');
+  shell.classList.add('upsell-dialog');
+  // The shared dialog is reused (sign-in, codes): take the Pro look off when this one closes.
+  shell.addEventListener('close', () => shell.classList.remove('upsell-dialog'), { once: true });
+  // The seal: Pro's one mark. Then what it does, in plain lines.
+  const seal = el('span', null, 'ds-seal upsell-seal');
+  seal.setAttribute('aria-hidden', 'true');
+  body.prepend(seal);
+  body.append(el('p', 'Pro does the applying work with you. You check everything before it’s sent.', 'upsell-lead'));
   const list = el('ul', null, 'upsell-list');
   for (const line of ['Application forms filled in, with a cover letter', 'Your résumé rewritten for each listing', 'Emails to professors and employers, and the follow-ups', 'Interview practice and a coach who knows your plan']) list.append(el('li', line));
   body.append(list);
@@ -207,7 +238,7 @@ function upsell(title) {
       tryIt.href = '#plans/trial';
       tryIt.addEventListener('click', () => closeDialog());
       actions.append(tryIt, see);
-      body.append(el('p', '$0 today, with 150 AI credits. Then $19.99 a month unless you cancel first. Card needed.', 'upsell-terms'));
+      body.append(el('p', '$0 today, with 150 AI credits. Then $19.99 a month unless you cancel first. Card needed.', 'upsell-terms'), renderReceipt());
     } else actions.append(a, see);
   } else {
     body.append(el('p', 'Pro opens soon.', 'fine'));

@@ -1,6 +1,7 @@
-// Home: greeting, profile readiness, upcoming dates, next steps and progress.
+// Home: the landing (public/js/landing/), and for returning students their season: greeting, profile
+// readiness, upcoming dates, next steps and progress. Local Scout's microphone and Connect's box live here too.
 import { $, el, daysUntil, shortDate, downloadCalendar, applicationEvent, toast } from './ui.js';
-import { getState, getResume, allOutreach, getOutreach } from './store.js';
+import { getState, getResume, allOutreach, getOutreach, getRoadmap } from './store.js';
 import { icon } from './icons.js';
 import { isPro } from './pro.js';
 import { inApp } from './platform.js';
@@ -14,6 +15,7 @@ import { openVoice, voiceAvailable, voiceFreeUsed } from './voice.js';
 import { lookupPerson, personPhoto } from './person-photo.js';
 import { buildHomeSearch, canDictate, dictate } from './home-search.js';
 import { mountShowcase } from './showcase.js';
+import { mountLanding } from './landing/index.js';
 
 const PROFILE_CHECKS = [
   ['name', 'Add your name'],
@@ -65,49 +67,6 @@ function examples(p) {
 /** Local Scout on Home: one big microphone. Say what and where; Internium asks anything missing and runs the search. */
 let homeMic = null;
 
-// Two slow lines of internships that are open right now, from the free list, sliding past each other.
-// Plain text, one line each: "Industrial Engineering Intern · Buffalo, NY". Nothing shows until the
-// list answers, and the lines stay still for people who turn motion off (CSS).
-let stripDone = false;
-async function paintOpenStrip(box) {
-  if (!box || stripDone) return;
-  stripDone = true;
-  try {
-    const res = await fetch('/api/internships?limit=28');
-    if (!res.ok) return;
-    const data = await res.json();
-    const seen = new Set();
-    const rows = (data.results || []).filter((r) => r.title && r.location && r.title.length <= 70 && !seen.has(r.title) && seen.add(r.title)).slice(0, 24);
-    if (rows.length < 8) return;
-    const item = (r) => {
-      const a = el('a', null, 'open-strip-item');
-      a.href = '#discover';
-      a.dataset.go = 'internship';
-      a.append(el('strong', r.title), el('span', r.location));
-      return a;
-    };
-    const line = (list, dir) => {
-      const track = el('div', null, `open-strip-track ${dir}`);
-      // Twice over, so the line can loop without a gap; the copy is hidden from screen readers.
-      for (const r of list) track.append(item(r));
-      for (const r of list) {
-        const copy = item(r);
-        copy.setAttribute('aria-hidden', 'true');
-        copy.tabIndex = -1;
-        track.append(copy);
-      }
-      return track;
-    };
-    const half = Math.ceil(rows.length / 2);
-    const view = el('div', null, 'open-strip-view');
-    view.append(line(rows.slice(0, half), 'left'), line(rows.slice(half), 'right'));
-    box.replaceChildren(view);
-    box.hidden = false;
-  } catch {
-    /* the strip is decoration: no list, no strip */
-  }
-}
-
 // Two people Connect would find, from this week's newly funded labs (public grant records), so the
 // plate shows what a result looks like before anyone searches.
 let examplesDone = false;
@@ -120,20 +79,6 @@ function seen(node, fn) {
     fn();
   });
   requestAnimationFrame(() => io.observe(node));
-}
-// The count under the headline is the real size of the lists, rounded down to the thousand.
-let countDone = false;
-async function paintTrustCount(node) {
-  if (!node || countDone) return;
-  countDone = true;
-  try {
-    const c = await fetch('/api/config').then((r) => r.json());
-    const n = (c.internships?.size || 0) + (c.research?.programs || 0) + (c.research?.labs || 0);
-    if (n >= 1000) node.textContent = `${(Math.floor(n / 1000) * 1000).toLocaleString()}+`;
-    else node.parentNode.hidden = true;
-  } catch {
-    /* keep the number in the page */
-  }
 }
 async function paintConnectExamples(box) {
   if (!box || examplesDone) return;
@@ -194,16 +139,11 @@ function buildHomeScout() {
   if (!box || box.dataset.built) return;
   box.dataset.built = '1';
   const p = getState().profile;
-  const head = el('div', null, 'home-scout-head');
-  const title = el('p', null, 'home-scout-title');
-  title.append(icon('target'), el('span', 'Local Scout'));
-  const badge = el('em', freeScoutBadge(), 'free-badge');
-  head.append(title, badge);
 
-  // The stage: a sound wave on both sides of a big round microphone.
-  const stage = el('div', null, 'scout-voice');
-  const wave = (side) => {
-    const w = el('div', null, `scout-wave ${side}`);
+  // The microphone is the radar's ivory core (renderHome puts it in the middle of #home-scan).
+  // While it listens, a sound wave rings it.
+  const wave = () => {
+    const w = el('span', null, 'scout-wave');
     w.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 14; i++) {
       const bar = el('span');
@@ -217,16 +157,14 @@ function buildHomeScout() {
   for (let i = 0; i < 2; i++) mic.append(el('span', null, 'scout-mic-ring'));
   const core = el('span', null, 'scout-mic-core');
   core.append(icon('mic'));
-  mic.append(core);
-  // The microphone itself goes in the middle of the gold map (renderHome puts it there).
-  stage.append(wave('right'));
+  mic.append(wave(), core);
   homeMic = mic;
 
   const cta = el('p', null, 'scout-voice-cta');
   const say = el('p', null, 'scout-voice-say');
   say.setAttribute('aria-live', 'off');
 
-  // Typing Local Scout (the box above is the instant search): it opens Local Scout on Discover with the student's field and city filled in.
+  // Typing Local Scout (the box at the top is the instant search): it opens Local Scout on Discover with the student's field and city filled in.
   const typeIt = () => openScoutFor({ field: [p.major, p.interests].filter(Boolean).join(', ').slice(0, 200), city: p.city || '', state: p.state || '' }, { run: false });
 
   let listening = false;
@@ -249,7 +187,17 @@ function buildHomeScout() {
     openVoice({ mode: 'scout', onResult: (w, { run }) => openScoutFor(w, { run }) });
   });
 
-  box.append(head, stage, cta, say);
+  const actions = el('div', null, 'lp-scout-actions');
+  const go = el('button', 'Scout my city', 'button large');
+  go.type = 'button';
+  go.addEventListener('click', typeIt);
+  const alt = el('button', 'Prefer to type?', 'link-button scout-voice-alt');
+  alt.type = 'button';
+  alt.addEventListener('click', typeIt);
+  actions.append(go, alt);
+  const fine = el('p', null, 'lp-aside scout-fine');
+  const badge = el('em', freeScoutBadge(), 'free-badge');
+  box.append(cta, say, actions, fine);
 
   let lines = examples(p);
   let n = 0;
@@ -263,9 +211,12 @@ function buildHomeScout() {
   const paint = () => {
     const s = state();
     box.dataset.voice = s;
-    badge.hidden = isPro();
     badge.textContent = freeScoutBadge();
-    cta.textContent = listening ? 'Listening…' : { ready: 'Or say it: Local Scout looks near you', guest: 'Or tap and say it', type: 'Type it in the box above', used: 'Tap for Local Scout, near you', off: 'Tap for Local Scout, near you' }[s];
+    // Guests read the plain terms; signed-in free students see what they have left; Pro sees nothing.
+    if (isPro()) fine.replaceChildren();
+    else if (!getState().user) fine.replaceChildren('4 free searches a month with a free account.');
+    else fine.replaceChildren(badge);
+    cta.textContent = listening ? 'Listening…' : { ready: 'Tap the microphone and say what you want, and where', guest: 'Or tap the microphone and say it', type: 'Or type it in the search at the top', used: 'Tap for Local Scout, near you', off: 'Tap for Local Scout, near you' }[s];
     mic.setAttribute('aria-label', { ready: 'Search Local Scout by voice', guest: 'Say what you’re looking for', type: 'Go to the search box' }[s] || 'Open Local Scout to type your search');
     lines = examples(getState().profile);
   };
@@ -273,7 +224,7 @@ function buildHomeScout() {
   paint();
   showExample();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => !document.hidden && box.isConnected && showExample(), 4200);
-  // The scanner beside the card shows the student's city.
+  // The radar shows the student's city.
   setTimeout(() => window.dispatchEvent(new CustomEvent('fieldwork:scan-city', { detail: p.city || '' })), 0);
 }
 
@@ -319,7 +270,7 @@ function checkMapLayout() {
 
 export function renderHome() {
   buildHomeSearch();
-  mountReveal();
+  mountLanding();
   mountShowcase();
   buildHomeScout();
   buildHomeConnect();
@@ -331,15 +282,16 @@ export function renderHome() {
   paintSchoolInvite($('school-invite'));
   renderHomeRoadmap();
   paintCampusStrip($('home-campus'));
-  const { profile, saved, applications } = getState();
-  // The heading always carries the name and what Internium is (new visitors, search engines and
-  // Google's app review read it). The line under it greets a student who gave a name.
-  $('home-tag').textContent = profile.name ? `${greeting(profile.name)}. What are you looking for?` : 'Say the internship or research you want. Internium finds what’s open and helps you apply.';
+  const { profile, saved, applications, user } = getState();
+  // The h1 never changes (new visitors, search engines and Google's app review read it). A returning
+  // student gets their own season under the board, greeted by name.
+  $('home-greet').textContent = profile.name ? greeting(profile.name) : user ? 'Welcome back' : 'Your list so far';
+  $('home-season').hidden = !(user || saved.length || applications.length || getRoadmap());
   // The Pro section is for visitors who could buy it on the website: never in the phone app, never for Pro.
   $('home-pro').hidden = inApp() || isPro();
-  paintOpenStrip($('home-strip'));
+  // The phone app sells nothing: no prices anywhere on Home.
+  if (inApp()) for (const n of document.querySelectorAll('#view-home [data-web-only]')) n.hidden = true;
   paintConnectExamples($('home-connect-examples'));
-  paintTrustCount($('trust-count'));
   // Dates, next steps and progress mean something once there is something to track.
   $('home-grid').hidden = !(applications.length || saved.length);
 
@@ -428,23 +380,3 @@ if (typeof window !== 'undefined')
     const band = $('home-pro');
     if (band) band.hidden = inApp() || isPro();
   });
-
-// Home's sections rise in gently as they come on screen. Only marked once the observer exists, so
-// without it (or with reduced motion) everything simply shows.
-let revealDone = false;
-export function mountReveal() {
-  if (revealDone || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  revealDone = true;
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries)
-        if (e.isIntersecting) {
-          e.target.classList.add('lp-in');
-          io.unobserve(e.target);
-        }
-    },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-  );
-  for (const band of document.querySelectorAll('.home .lp-band')) io.observe(band);
-  document.documentElement.classList.add('lp-reveal');
-}

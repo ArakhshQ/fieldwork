@@ -68,7 +68,10 @@ export function daysUntil(isoDate) {
 }
 
 let toastTimer;
-/** Show a short message; `action` adds one link, e.g. { label: 'Start applying', href: '#…' }. */
+/**
+ * Show a short message; `action` adds one link, e.g. { label: 'Start applying', href: '#…' },
+ * or a button with { label, onClick }.
+ */
 export function toast(message, action) {
   const t = $('toast');
   t.textContent = message;
@@ -77,6 +80,14 @@ export function toast(message, action) {
     a.href = action.href;
     a.addEventListener('click', () => (t.hidden = true));
     t.append(' ', a);
+  } else if (action?.onClick) {
+    const b = el('button', action.label, 'toast-action');
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      t.hidden = true;
+      action.onClick();
+    });
+    t.append(' ', b);
   }
   t.hidden = false;
   t.classList.remove('show');

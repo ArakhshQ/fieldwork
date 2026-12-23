@@ -1,0 +1,100 @@
+/* craft.css: the offer window, the slim offer line, the save light and the last polish.
+   Loaded last on every page, after /ds.css; see docs/design/DIRECTION.md (8.7). */
+
+/* ---- The offer window (offer-sheet.js) ------------------------------------------------------- */
+dialog.offer-sheet {
+  position: fixed; inset: auto 0 0 0; box-sizing: border-box; width: 100%; max-width: 100%; max-height: 94dvh; margin: 0;
+  padding: 24px 20px calc(16px + var(--safe-b)); overflow-y: auto; overscroll-behavior: contain;
+  border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--sf-1); color: var(--fg-1);
+  box-shadow: inset 0 1px 0 var(--gold-2), 0 -24px 80px -20px rgba(0, 0, 0, 0.9);
+}
+/* The light behind the seal: the only glow in the window. */
+dialog.offer-sheet:focus { outline: none; }
+dialog.offer-sheet::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 220px; pointer-events: none;
+  background: radial-gradient(60% 100% at 18% 0%, rgba(232, 194, 122, 0.13), transparent 72%);
+}
+dialog.offer-sheet[open] { animation: ds-sheet-up var(--d-4) var(--ease-sheet); }
+.offer-sheet > * { position: relative; }
+.offer-sheet .os-close { position: absolute; top: 12px; right: 12px; z-index: 1; }
+.offer-sheet .os-head { display: flex; align-items: center; gap: var(--s-4); padding-right: 48px; }
+.offer-sheet .os-head .ds-seal { --seal: 52px; flex: none; }
+.offer-sheet .os-eyebrow { margin: 0 0 4px; color: var(--st-gold); font-size: var(--fs-micro); font-weight: 600; letter-spacing: 0.1em; line-height: 1.2; text-transform: uppercase; }
+.offer-sheet h2 { margin: 0; padding: 0; font-size: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem); font-weight: var(--fw-display); letter-spacing: -0.03em; line-height: 1.05; }
+.offer-sheet .os-lead { margin: var(--s-4) 0 0; color: var(--fg-2); font-size: var(--fs-body); line-height: 1.5; text-wrap: pretty; }
+
+.offer-sheet .os-options { display: grid; gap: 10px; min-width: 0; margin: var(--s-5) 0; padding: 0; border: 0; }
+.offer-sheet .os-choice { border-radius: var(--r-lg); background: var(--sf-2); box-shadow: inset 0 0 0 1px var(--ln-2); transition: box-shadow var(--d-2) var(--ease-out), background var(--d-2) var(--ease-out); }
+.offer-sheet .os-choice:hover { background: var(--sf-3); }
+.offer-sheet .os-choice:has(input:checked) { background: var(--sf-3); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.offer-sheet .os-choice:has(input:focus-visible) { outline: 2px solid var(--fg-1); outline-offset: 3px; }
+.offer-sheet .os-option { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 14px; margin: 0; padding: 18px; color: var(--fg-1); font-weight: 450; cursor: pointer; }
+.offer-sheet .os-option input { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; opacity: 0; }
+.offer-sheet .os-dot { width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ln-3); transition: box-shadow var(--d-2) var(--ease-out); }
+.offer-sheet input:checked + .os-dot { box-shadow: inset 0 0 0 6px var(--gold); }
+.offer-sheet .os-text { display: grid; gap: 6px; }
+.offer-sheet .os-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.offer-sheet .os-top strong { color: var(--fg-1); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; }
+.offer-sheet .os-price { color: var(--fg-1); font-size: var(--fs-body); font-weight: 520; font-variant-numeric: tabular-nums; }
+.offer-sheet .os-note { color: var(--fg-2); font-weight: 450; font-size: var(--fs-sm); line-height: 1.45; }
+/* The dated receipt belongs to the trial: it opens with it. */
+.offer-sheet .os-choice > .ds-receipt-wrap { display: none; margin: 0 18px 0 52px; padding-bottom: 18px; }
+.offer-sheet .os-choice:has(input:checked) > .ds-receipt-wrap { display: grid; animation: craft-in var(--d-3) var(--ease-out); }
+.offer-sheet .ds-receipt { padding: 14px 0 0; border-top: 1px solid var(--ln-1); }
+.offer-sheet .os-later { margin-top: 4px; }
+.offer-sheet .os-fine { margin: 4px 0 0; color: var(--fg-3); font-size: var(--fs-meta); text-align: center; }
+@keyframes craft-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (min-width: 641px) {
+  dialog.offer-sheet {
+    inset: 0; width: 520px; max-width: calc(100vw - 48px); height: fit-content; max-height: calc(100dvh - 48px); margin: auto;
+    padding: 32px 32px 20px; border-radius: var(--r-xl); box-shadow: inset 0 1px 0 var(--gold-2), var(--e-3);
+  }
+  dialog.offer-sheet[open] { animation: ds-dialog-in var(--d-3) var(--ease-out); }
+}
+
+/* ---- The slim offer line (offer.js): arrives after a moment of use, and can be closed --------- */
+.offer-bar[hidden], .offer-dock[hidden], .offer-bar { display: none; }
+.offer-dock {
+  position: fixed; z-index: var(--z-float); left: 12px; right: 12px; bottom: calc(12px + var(--safe-b));
+  display: flex; align-items: center; min-height: 48px; padding-left: 16px; overflow: hidden;
+  border-radius: var(--r-md); background: rgba(24, 27, 34, 0.98); box-shadow: inset 0 1px 0 var(--gold-2), var(--e-2);
+  animation: craft-up var(--d-4) var(--ease-out);
+}
+.offer-dock .offer-bar:not([hidden]) {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px;
+  padding: 0; background: none; color: var(--fg-2); font: 450 var(--fs-meta)/1.3 var(--font); text-align: left; text-decoration: none;
+}
+.offer-dock .offer-bar strong { color: var(--fg-1); font-weight: 560; }
+.offer-dock .offer-bar span { flex: none; color: var(--st-gold); font-weight: 560; white-space: nowrap; }
+.offer-dock .offer-bar:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.offer-dock .offer-close { flex: none; width: 44px; height: 48px; padding: 0; border: 0; background: none; color: var(--fg-3); font: 400 1.25rem/1 var(--font); cursor: pointer; }
+.offer-dock .offer-close:hover { color: var(--fg-1); }
+.app-body .offer-dock { bottom: calc(var(--dock-h) + 20px + var(--safe-b)); }
+/* Plans is the offer itself. */
+body:has(#view-plans:not([hidden])) .offer-dock { display: none; }
+@keyframes craft-up { from { opacity: 0; transform: translateY(16px); } }
+@media (min-width: 1025px) {
+  .offer-dock, .app-body .offer-dock { left: auto; right: 24px; bottom: 24px; width: auto; max-width: 620px; }
+  .offer-dock .offer-bar:not([hidden]) { gap: 18px; }
+}
+@media (max-width: 640px) {
+  /* Room for one line: the price and the button carry it. */
+  .offer-dock .offer-bar:not([hidden]) { font-size: 0.75rem; }
+}
+
+/* ---- The save light (motion.js) -------------------------------------------------------------- */
+.save-light {
+  position: fixed; inset: auto; left: var(--x); top: var(--y); z-index: var(--z-toast); width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0;
+  border: 0; border-radius: 50%; overflow: visible; background: var(--light-intern); pointer-events: none;
+  box-shadow: 0 0 6px 2px rgba(255, 241, 220, 0.9), 0 0 24px 8px rgba(255, 180, 92, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.offer-sheet[open], .offer-dock, .offer-sheet .ds-receipt-wrap { animation: none !important; }
+}
+@media print { .offer-dock { display: none !important; } }
+
+/* ---- One message at a time ------------------------------------------------------------------- */
+/* A toast speaks first; the shortlist pill and the offer line step back until it has gone. */
+.offer-dock, .shortlist-pill { transition: opacity var(--d-2) var(--ease-out), visibility 0s; }
+body:has(.toast.show:not([hidden])) :is(.offer-dock, .shortlist-pill) { opacity: 0; visibility: hidden; transition: opacity var(--d-2) var(--ease-out), visibility 0s linear var(--d-2); }

@@ -1,18 +1,10 @@
-// The search box on Home: type it, tap a topic, or say it. Runs the free instant search on Discover,
-// with no account. Local Scout (live, near the student) stays on the gold microphone for students who
-// are signed in; for everyone else that microphone fills in this box.
-import { $, el, toast } from './ui.js';
+// The search box on Home: type it or say it. Submitting runs the free instant search on Discover, with
+// no account. While typing, the board under the hero answers (landing/hero.js), and the topic chips
+// re-light the map there. Local Scout (live, near the student) stays on the microphone for students
+// who are signed in; for everyone else that microphone fills in this box.
+import { $, toast } from './ui.js';
 import { searchFor } from './discover.js';
 import { noteTool } from './visit.js';
-
-const TOPICS = [
-  ['Marketing', 'marketing internships'],
-  ['Software', 'software engineering internships'],
-  ['Finance', 'finance internships'],
-  ['Engineering', 'engineering internships'],
-  ['Biology research', 'biology research'],
-  ['Remote', 'remote internships'],
-];
 
 export function runHomeSearch(text) {
   const q = String(text || '').trim();
@@ -34,18 +26,6 @@ export function buildHomeSearch() {
     $('home-q').blur(); // closes the phone's keyboard, so the results can be seen
     runHomeSearch($('home-q').value);
   });
-  $('home-topics').replaceChildren(
-    ...TOPICS.map(([label, q]) => {
-      const b = el('button', label, 'chip');
-      b.type = 'button';
-      b.addEventListener('click', () => {
-        noteTool('Home topic');
-        $('home-q').value = q;
-        runHomeSearch(q);
-      });
-      return b;
-    }),
-  );
 }
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;

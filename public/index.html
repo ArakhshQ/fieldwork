@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0a0b0e" />
     <meta property="og:site_name" content="Internium" />
     <meta property="og:url" content="https://internium.app/" />
     <meta property="og:title" content="Internium: land your first internship" />
@@ -23,6 +23,12 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="preload" href="/fonts/geist-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/ds.css" />
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/landing.css" />
+    <link rel="stylesheet" href="/atlas.css" />
+    <link rel="stylesheet" href="/craft.css" />
     <script src="/vendor/supabase-2.119.0.js" defer></script>
     <script src="/js/main.js" type="module"></script>
     <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","@id":"https://internium.app/#website","name":"Internium","alternateName":["Internium App","internium.app"],"url":"https://internium.app/","publisher":{"@id":"https://internium.app/#organization"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://internium.app/#organization","name":"Internium","url":"https://internium.app/","logo":"https://internium.app/icon-512.png?v=2","email":"support@internium.app","description":"Internium helps students find internships and research positions and get their applications done."},{"@context":"https://schema.org","@type":"WebApplication","name":"Internium","url":"https://internium.app/","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"Find internships and research near you, then apply step by step.","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro, monthly","price":"19.99","priceCurrency":"USD"},{"@type":"Offer","name":"Diamond, monthly","price":"49.99","priceCurrency":"USD"}]}]</script>
@@ -33,173 +39,254 @@
     <aside class="sidebar" aria-label="Internium">
       <a class="brand" href="#home" aria-label="Internium home">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span>Internium</span>
-        <span class="brand-tag">AI for your career</span>
+        <span class="brand-name">Internium</span>
       </a>
       <nav class="side-nav" aria-label="Main">
-        <a href="#home" data-view="home" data-icon="home">Home</a>
-        <a href="#discover" data-view="discover" data-icon="compass">Discover</a>
-        <a href="#ai/connect" data-view="connect" data-icon="people">Connect</a>
-        <a href="#saved" data-view="saved" data-icon="bookmark">Saved <span class="count" id="saved-count">0</span></a>
-        <a href="#applications" data-view="applications" data-icon="board">Applications</a>
-        <a href="#roadmap" data-view="roadmap" data-icon="calendar">Roadmap</a>
-        <a href="#ai" data-view="ai" data-icon="sparkle">AI Studio <span class="pro-badge">Pro</span></a>
-        <a href="#campus" data-view="campus" data-icon="campus" id="campus-nav" hidden>Campus</a>
-        <a href="#plans" data-view="plans" data-icon="crown">Plans</a>
+        <a href="#home" data-view="home" data-icon="home"><span class="nav-label">Home</span></a>
+        <a href="#discover" data-view="discover" data-icon="compass"><span class="nav-label">Discover</span></a>
+        <a href="#ai/connect" data-view="connect" data-icon="people"><span class="nav-label">Connect</span></a>
+        <a href="#saved" data-view="saved" data-icon="bookmark"><span class="nav-label">Saved</span><span class="count" id="saved-count">0</span></a>
+        <a href="#applications" data-view="applications" data-icon="board"><span class="nav-label">Apps</span></a>
+        <a href="#roadmap" data-view="roadmap" data-icon="calendar"><span class="nav-label">Roadmap</span></a>
+        <a href="#ai" data-view="ai" data-icon="sparkle"><span class="pro-badge">Pro</span><span class="nav-label">Studio</span></a>
+        <a href="#campus" data-view="campus" data-icon="campus" id="campus-nav" hidden><span class="nav-label">Campus</span></a>
+        <a href="#plans" data-view="plans" data-icon="crown"><span class="nav-label">Plans</span></a>
       </nav>
       <div class="side-foot">
+        <a href="#plans/billing" class="rail-credits" id="rail-credits" hidden>
+          <span class="rail-credits-ring" aria-hidden="true"></span>
+          <span class="rail-credits-text" id="rail-credits-text">Credits</span>
+        </a>
         <a href="#profile" class="me" data-view="profile">
           <span class="avatar" id="me-avatar">?</span>
           <span class="me-text"><strong id="me-name">Your profile</strong><small id="me-plan">Free</small></span>
         </a>
-        <button id="account-button" class="account-button" hidden>Sign in</button>
+        <button type="button" id="account-button" class="account-button" hidden>Sign in</button>
       </div>
     </aside>
 
     <a class="offer-bar" href="/#plans/trial" hidden><strong>Try Pro free for 3 days.</strong> Then $19.99 a month. Cancel anytime. <span>Start free trial</span></a>
     <header class="topbar">
       <a class="brand" href="#home" aria-label="Internium home"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
-      <span class="top-me"><a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a></span>
+      <span class="top-me">
+        <a href="#saved" class="top-saved" id="top-saved" data-view="saved" data-icon="bookmark" aria-label="Saved"><span class="count" id="top-saved-count" hidden>0</span></a>
+        <button type="button" class="button small top-signin" id="top-signin" hidden>Sign in</button>
+        <a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a>
+      </span>
     </header>
 
     <main id="main">
       <!-- Home ------------------------------------------------------------ -->
       <section id="view-home" class="view page home" data-view="home">
-        <div class="lp-hero">
-          <h1 id="home-hello" class="lp-title">Internium: <span class="hello-line">AI for your career.</span></h1>
-          <p class="lp-lead" id="home-tag">Say the internship or research you want. Internium finds what’s open and helps you apply.</p>
-          <form class="home-search" id="home-search" role="search" autocomplete="off">
-            <label class="visually-hidden" for="home-q">What are you looking for?</label>
-            <input id="home-q" type="search" maxlength="200" enterkeyhint="search" placeholder="marketing internships in Austin" />
-            <button class="button" type="submit">Search</button>
-          </form>
-          <div class="home-topics" id="home-topics" role="group" aria-label="Popular searches"></div>
-          <div class="lp-actions">
-            <a class="lp-pill" href="/resume-check" data-icon="file">Check my résumé free</a>
-            <a class="lp-pill" href="#discover" data-go="research" data-icon="flask">Search labs and research</a>
+        <div class="lp-top">
+          <div class="lp-hero" id="home-hero">
+            <div class="lp-sky" aria-hidden="true">
+              <div class="lp-glow"></div>
+              <div class="atlas" id="home-atlas" aria-hidden="true"></div>
+              <div class="lp-scrim"></div>
+            </div>
+            <p class="lp-flash" id="home-flash" aria-hidden="true" hidden></p>
+            <div class="lp-hero-body">
+              <h1 id="home-hello" class="lp-title">Internium: <span class="lp-title-line">Every light is a real opening.</span></h1>
+              <p class="lp-lead">Internships and paid summer research across the US. Each one links to where you apply.</p>
+              <form class="ds-search lp-search" id="home-search" role="search" autocomplete="off" action="/#discover" method="get">
+                <svg class="lp-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.25" /><path d="m15.2 15.2 4.8 4.8" /></svg>
+                <label class="visually-hidden" for="home-q">Search internships and summer research</label>
+                <input id="home-q" name="q" type="search" maxlength="200" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="biology research in Boston" aria-describedby="home-free" />
+                <span class="lp-ph" id="home-ph" aria-hidden="true"></span>
+                <input type="hidden" name="type" value="all" />
+                <kbd class="ds-kbd lp-kbd" aria-hidden="true">/</kbd>
+                <button class="ds-search-go" type="submit" aria-label="Search"><svg class="lp-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5" /></svg></button>
+              </form>
+              <nav class="lp-chips ds-rail" id="home-topics" aria-label="Browse by topic">
+                <a class="chip" href="/?q=software%20internships&amp;type=all#discover" data-topic="software">Software</a>
+                <a class="chip" href="/?q=biology%20research&amp;type=all#discover" data-topic="biology">Biology</a>
+                <a class="chip" href="/?q=pre-med%20summer%20programs&amp;type=all#discover" data-topic="premed">Pre-med</a>
+                <a class="chip" href="/?q=data%20science%20internships&amp;type=all#discover" data-topic="data">Data &amp; AI</a>
+                <a class="chip" href="/?q=engineering%20internships&amp;type=all#discover" data-topic="engineering">Engineering</a>
+                <a class="chip" href="/?q=business%20internships&amp;type=all#discover" data-topic="business">Business</a>
+                <a class="chip" href="/?q=marketing%20internships&amp;type=all#discover" data-topic="marketing">Marketing</a>
+                <a class="chip" href="/?q=remote%20internships&amp;type=all#discover" data-topic="remote">Remote</a>
+              </nav>
+              <p class="lp-live" id="home-live"><span class="ds-live" aria-hidden="true"></span> <span id="home-live-text">Internships and paid summer programs, each linked to its source</span></p>
+              <p class="lp-free" id="home-free">Free. No account needed. <a class="lp-ready" href="#profile" id="home-ready" hidden><strong id="home-ring-value">0%</strong> profile ready</a></p>
+            </div>
+            <dl class="lp-readout" id="home-readout" hidden>
+              <div><dd class="ds-num" data-total="internships">0</dd><dt>internships</dt></div>
+              <div><dd class="ds-num" data-total="programs">0</dd><dt>summer programs</dt></div>
+              <div><dd class="ds-num" data-total="labs">0</dd><dt>new labs</dt></div>
+            </dl>
           </div>
-          <p class="lp-fine">Free. No account needed. <a class="ready-chip" href="#profile" id="home-ready" hidden><strong id="home-ring-value">0%</strong> profile ready</a></p>
+
+          <section class="lp-board" id="home-board" aria-labelledby="board-title">
+            <header class="lp-board-head">
+              <h2 class="lp-board-title" id="board-title">Open now</h2>
+              <p class="lp-board-count" id="home-board-count" aria-live="polite"><span class="ds-num" id="home-board-n"></span> <span id="home-board-of"></span></p>
+              <a class="lp-board-all" id="home-board-all" href="#discover">See all</a>
+            </header>
+            <p class="lp-tokens" id="home-tokens" hidden></p>
+            <div class="lp-board-frame" id="home-board-frame">
+              <ol class="ds-board board-rows" id="home-board-rows"><!--atlas:board--></ol>
+            </div>
+            <p class="lp-board-note">Every row links to the employer’s own posting.</p>
+            <p class="lp-board-src" id="home-board-src">Read from employers’ own job boards and official program pages.</p>
+            <details class="lp-cities" id="home-cities" hidden>
+              <summary>Browse by city</summary>
+              <div class="lp-cities-list" id="home-cities-list"></div>
+            </details>
+          </section>
         </div>
 
-        <div class="trust lp-trust" id="home-trust">
-          <p><strong id="trust-count">13,000+</strong> opportunities from US employers and colleges, including</p>
-          <ul aria-label="Some of the employers Internium reads">
-            <li class="w-serif">Yale University</li>
-            <li class="w-wide">NVIDIA</li>
-            <li class="w-serif">Mass General Brigham</li>
-            <li class="w-wide">NASA JPL</li>
-            <li class="w-tight">Pfizer</li>
-            <li class="w-tight">Stripe</li>
-          </ul>
-        </div>
-
-        <section class="lp-band lp-open" aria-labelledby="open-title">
-          <h2 class="lp-h2" id="open-title">Open right now.</h2>
-          <p class="lp-sub">Real postings, each one linked to the employer’s own page.</p>
-          <div class="open-strip" id="home-strip" hidden></div>
-        </section>
-
-        <section class="lp-band lp-stage" aria-labelledby="stage-title">
-          <p class="lp-eyebrow">Local Scout</p>
-          <h2 class="lp-h2" id="stage-title">Press. Say it. See what’s open.</h2>
-          <p class="lp-sub">It reads the websites of hospitals, labs, companies and city offices near you, and keeps only the postings that are still open.</p>
-          <div class="lp-stage-art" id="home-scan"></div>
-          <section class="home-scout lp-scout" id="home-scout" aria-label="Find internships near you"></section>
-          <ol class="lp-steps" aria-label="How it works"><li>Press</li><li>Say it</li><li>See what’s open</li></ol>
-        </section>
-
-        <section class="lp-band showcase" aria-labelledby="showcase-title">
-          <div class="show-intro">
-            <p class="lp-eyebrow">Your words, made strong</p>
-            <h2 class="lp-h2" id="showcase-title">Same job. Said well.</h2>
-            <p class="lp-sub">Internium starts from what you’ve really done and says it the way employers and professors want to read it. These are examples.</p>
+        <section class="lp-season" id="home-season" aria-labelledby="season-title" hidden>
+          <header class="lp-season-head">
+            <p class="ds-eyebrow" id="home-greet">Welcome back</p>
+            <h2 class="lp-h2" id="season-title">Your season</h2>
+          </header>
+          <section class="home-nudges" id="home-nudges" hidden></section>
+          <section class="school-invite" id="school-invite" hidden></section>
+          <section class="home-roadmap" id="home-roadmap"></section>
+          <section class="campus-strip home-campus" id="home-campus" hidden></section>
+          <div class="home-grid" id="home-grid">
+            <section class="panel">
+              <div class="panel-head"><h2 data-icon="calendar">Coming up</h2><a href="#applications" class="link-button">All applications</a></div>
+              <ul id="home-deadlines" class="deadline-list"></ul>
+              <button type="button" class="button small ghost calendar-button" id="home-calendar" data-icon="calendar" hidden><span>Add these dates to my calendar</span></button>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2 data-icon="target">Your next steps</h2></div>
+              <ul id="home-steps" class="steps-list"></ul>
+            </section>
+            <section class="panel stats-panel">
+              <div class="panel-head"><h2 data-icon="bolt">Your progress</h2></div>
+              <div class="stats" id="home-stats"></div>
+            </section>
           </div>
-          <div id="showcase" class="show-box"></div>
         </section>
 
-        <section class="lp-band home-connect" aria-labelledby="home-connect-title">
-          <div class="home-connect-text">
-            <p class="lp-eyebrow">Connect <em class="pro-badge">Pro</em> <em class="free-note">2 free searches</em></p>
+        <section class="lp-section lp-soon lp-rv" id="home-soon" aria-labelledby="soon-title">
+          <header class="lp-head">
+            <p class="ds-eyebrow">Paid summer research</p>
+            <h2 class="lp-h2" id="soon-title">Closing soon.</h2>
+          </header>
+          <ol class="lp-soon-list" id="home-soon-list" aria-busy="true">
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+            <li class="lp-soon-skel"><span class="ds-skel line"></span></li>
+          </ol>
+          <footer class="lp-soon-foot">
+            <p>Deadlines read from each program’s own page. Confirm there before you plan.</p>
+            <a class="link-button" href="/reu-programs">See all REU programs</a>
+          </footer>
+        </section>
+
+        <section class="lp-section lp-resume lp-rv" aria-labelledby="resume-title">
+          <div class="lp-resume-copy">
+            <p class="ds-eyebrow">Free résumé check</p>
+            <h2 class="lp-h2" id="resume-title">How good is your résumé, really?</h2>
+            <p class="lp-sub">A score and your first fixes in about 30 seconds. Free, no account.</p>
+            <div class="lp-actions">
+              <a class="button large" href="/resume-check">Check my résumé free</a>
+              <p class="lp-aside">PDF or Word. Your résumé isn’t stored.</p>
+            </div>
+          </div>
+          <div id="showcase" class="lp-desk"></div>
+        </section>
+
+        <section class="lp-section lp-pro" id="home-pro" aria-labelledby="pro-title" data-web-only hidden>
+          <div class="lp-run-scroll" id="home-run-scroll">
+            <div class="lp-run-sticky">
+              <div class="lp-run-copy">
+                <p class="ds-eyebrow lp-pro-eyebrow"><span class="ds-seal s-24" aria-hidden="true"></span>Internium Pro</p>
+                <h2 class="lp-h2" id="pro-title">Pro does the applying with you.</h2>
+                <p class="lp-sub">It reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
+                <ol class="lp-steps" id="home-run-steps" aria-label="What Pro does, step by step">
+                  <li>Read the listing</li>
+                  <li>Checked you qualify</li>
+                  <li>Filled the form</li>
+                  <li>Tailored 3 résumé lines</li>
+                  <li>Drafted the email</li>
+                  <li class="is-gold">Your turn: review and send.</li>
+                </ol>
+              </div>
+              <div class="lp-run" id="home-run" aria-label="Example of Pro working on one listing"></div>
+            </div>
+          </div>
+          <div class="lp-offer">
+            <div class="lp-trial ds-gold-edge">
+              <span class="ds-seal s-72" aria-hidden="true"></span>
+              <div class="lp-trial-main">
+                <h3 class="lp-trial-title">Try every Pro tool free for 3 days.</h3>
+                <p class="lp-trial-price"><span class="ds-num">$19.99</span> a month until March 15, 2027 <s>$24.99</s></p>
+                <a class="button large" href="#plans/trial">Start 3-day free trial</a>
+                <p class="lp-terms">$0 today. Card needed. 150 AI credits. Then $19.99 a month unless you cancel.</p>
+              </div>
+              <div class="lp-receipt" id="home-receipt"></div>
+            </div>
+            <div class="ds-ticket lp-ticket">
+              <div class="lp-ticket-main">
+                <p class="ds-eyebrow">Week pass</p>
+                <h3 class="lp-ticket-title">One deadline? 7 days of Pro for $6.99.</h3>
+                <p>300 AI credits, 3 Local Scout searches. One payment, no renewal.</p>
+              </div>
+              <div class="lp-ticket-stub">
+                <strong class="lp-ticket-price ds-num">$6.99</strong>
+                <a class="button ghost" href="#plans/week">Get one week</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-section lp-scout-band lp-rv" aria-labelledby="scout-title">
+          <div class="lp-scout-copy">
+            <p class="ds-eyebrow">Local Scout</p>
+            <h2 class="lp-h2" id="scout-title">Dark where you live?</h2>
+            <p class="lp-sub">Job boards miss local places. Local Scout reads the websites of hospitals, labs, local companies, nonprofits and city offices near you, and keeps only the postings that are still open.</p>
+          </div>
+          <div class="lp-radar" id="home-scan"></div>
+          <section class="home-scout lp-scout" id="home-scout" aria-label="Local Scout"></section>
+        </section>
+
+        <section class="lp-section lp-connect lp-rv" aria-labelledby="home-connect-title">
+          <canvas class="lp-constellation" id="home-constellation" aria-hidden="true"></canvas>
+          <div class="lp-connect-copy">
+            <p class="ds-eyebrow">Connect</p>
             <h2 class="lp-h2" id="home-connect-title">Meet the people doing the work.</h2>
             <p class="lp-sub">Find professors and researchers working on what you care about, and write to them well.</p>
+            <form id="home-connect-form" class="ds-search lp-connect-form">
+              <label class="visually-hidden" for="home-connect-ask">Who do you want to meet?</label>
+              <input id="home-connect-ask" maxlength="600" autocomplete="off" placeholder="a marine biologist in Boston" />
+              <button class="button" type="submit">Find people</button>
+            </form>
+            <p class="lp-aside">2 free searches a month with a free account.</p>
           </div>
-          <form id="home-connect-form" class="home-connect-form">
-            <label class="visually-hidden" for="home-connect-ask">Who do you want to meet?</label>
-            <input id="home-connect-ask" maxlength="600" autocomplete="off" placeholder="e.g. a marine biologist in Boston" />
-            <button class="button" type="submit">Find people</button>
-          </form>
           <div class="connect-examples" id="home-connect-examples" hidden></div>
         </section>
 
-        <section class="home-nudges" id="home-nudges" hidden></section>
-        <section class="school-invite" id="school-invite" hidden></section>
-        <section class="home-roadmap" id="home-roadmap"></section>
-        <section class="campus-strip home-campus" id="home-campus" hidden></section>
-
-        <div class="home-grid" id="home-grid">
-          <section class="panel">
-            <div class="panel-head"><h2 data-icon="calendar">Coming up</h2><a href="#applications" class="link-button">All applications</a></div>
-            <ul id="home-deadlines" class="deadline-list"></ul>
-            <button type="button" class="button small ghost calendar-button" id="home-calendar" data-icon="calendar" hidden><span>Add these dates to my calendar</span></button>
-          </section>
-          <section class="panel">
-            <div class="panel-head"><h2 data-icon="target">Your next steps</h2></div>
-            <ul id="home-steps" class="steps-list"></ul>
-          </section>
-          <section class="panel stats-panel">
-            <div class="panel-head"><h2 data-icon="bolt">Your progress</h2></div>
-            <div class="stats" id="home-stats"></div>
-          </section>
-        </div>
-
-        <section class="lp-band lp-tools" aria-labelledby="tools-title">
-          <h2 class="lp-h2" id="tools-title">Everything for the season, in one place.</h2>
-          <div class="actions-grid">
-            <a class="action-tile spot" href="#discover" data-go="internship" data-icon="briefcase"><strong>Find internships</strong><span>Live postings, checked open</span></a>
-            <a class="action-tile spot" href="#discover" data-go="research" data-icon="flask"><strong>Find research</strong><span>Labs, REUs and summer programs</span></a>
-            <a class="action-tile spot" href="/resume-check" data-icon="file"><strong>Check my résumé</strong><span>A score and your first fixes</span><em class="free-badge">Free</em></a>
-            <a class="action-tile spot" href="#applications" data-icon="board"><strong>Apply with AI</strong><span>Reads the listing, writes and sends</span><em class="pro-badge">Pro</em></a>
-            <a class="action-tile spot" href="#ai/interview" data-icon="mic"><strong>Practice an interview</strong><span>Real questions, honest feedback</span><em class="pro-badge">Pro</em></a>
-            <a class="action-tile spot" href="#ai/coach" data-icon="chat"><strong>Ask the coach</strong><span>A plan made for you</span><em class="pro-badge">Pro</em></a>
-          </div>
-        </section>
-
-        <section class="lp-band lp-pro" id="home-pro" aria-labelledby="pro-title" hidden>
-          <p class="lp-eyebrow">Internium Pro</p>
-          <h2 class="lp-h2" id="pro-title">Pro does the applying with you.</h2>
-          <p class="lp-sub">It reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
-          <dl class="lp-specs">
-            <div><dt>Price</dt><dd>$19.99 a month until March 15</dd></div>
-            <div><dt>Try it</dt><dd>Free for 3 days, card needed</dd></div>
-            <div><dt>One deadline</dt><dd>7 days for $6.99, no renewal</dd></div>
-            <div><dt>Cancel</dt><dd>Anytime, from your Billing page</dd></div>
-          </dl>
-          <div class="lp-actions">
-            <a class="button" href="#plans/trial">Try Pro free</a>
-            <a class="lp-pill" href="#plans/week">Get one week</a>
-          </div>
-        </section>
-
-        <section class="lp-band home-explore" aria-labelledby="explore-title">
-          <h2 class="lp-h2" id="explore-title">Lists and guides</h2>
-          <ul class="seo-cards">
-          <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles</span></a></li>
-          <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research</span></a></li>
-          <li><a href="/internships-for-high-school-students"><strong>High school students</strong><span>Free and paid programs</span></a></li>
-          <li><a href="/internships-near-me"><strong>Internships near me</strong><span>The ones nobody posts</span></a></li>
-          <li><a href="/guides/email-a-professor-about-research"><strong>Email a professor</strong><span>What to write</span></a></li>
-          <li><a href="/guides"><strong>All guides</strong><span>Pre-med, no experience and more</span></a></li>
+        <section class="lp-section lp-lists lp-rv" aria-labelledby="explore-title">
+          <h2 class="lp-h3" id="explore-title">Lists and guides</h2>
+          <ul class="lp-links">
+            <li><a href="/summer-internships"><strong>Summer internships</strong><span>Open roles, by field</span></a></li>
+            <li><a href="/reu-programs"><strong>REU programs</strong><span>Paid summer research</span></a></li>
+            <li><a href="/summer-research-programs/pre-med"><strong>Pre-med summer programs</strong><span>Paid, with deadlines</span></a></li>
+            <li><a href="/internships-for-high-school-students"><strong>High school students</strong><span>Free and paid programs</span></a></li>
+            <li><a href="/internships-near-me"><strong>Internships near me</strong><span>The ones nobody posts</span></a></li>
+            <li><a href="/guides/email-a-professor-about-research"><strong>Email a professor</strong><span>What to write</span></a></li>
+            <li><a href="#roadmap"><strong>Your 12-month roadmap</strong><span>Free, timed to real deadlines</span></a></li>
+            <li><a href="/guides"><strong>All guides</strong><span>Pre-med, no experience and more</span></a></li>
           </ul>
         </section>
 
         <!-- Google's app review needs this on the home page: what Internium is, why it asks for Google access, and the privacy link. -->
-        <section class="lp-band home-faq" aria-labelledby="faq-title">
-          <h2 class="lp-h2 faq-title" id="faq-title">Questions</h2>
+        <section class="lp-section home-faq lp-rv" aria-labelledby="faq-title">
+          <h2 class="lp-h3 faq-title" id="faq-title">Questions</h2>
           <div class="faq-list">
             <details><summary>What is Internium?</summary><p>Internium helps students find internships, research programs and people to learn from, then helps them apply. Searching is free and needs no account.</p></details>
             <details><summary>How does it work?</summary><p>Say or type what you want and where. Internium searches employers’ own job boards, summer research programs and newly funded labs, and links every result to its source. You save what you like and track each application.</p></details>
             <details><summary>What does the AI do?</summary><p>The free résumé check scores your résumé and rewrites your first weak lines. With Pro, AI reviews every version, drafts emails and application answers, and helps you practice interviews. You read and change everything first. It works with words only and doesn’t make images or videos.</p></details>
-            <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. Pro is $19.99 a month until March 15, 2027 (normally $24.99) and Diamond is $49.99. <a href="#plans">See plans</a>.</p></details>
+            <details><summary>Is it free?</summary><p>Searching, saving and tracking are free. A free account adds 4 Local Scout searches and 2 Connect searches a month. <span data-web-only>Pro is $19.99 a month until March 15, 2027 (normally $24.99) and Diamond is $49.99. <a href="#plans">See plans</a>.</span></p></details>
             <details><summary>Why does Internium ask for Google access?</summary><p><strong>Sign in with Google</strong> uses your name, email address and profile picture to create your account. <strong>Send from Gmail</strong> is optional: it sends the emails you approve from your own address. Internium can’t read your inbox.</p></details>
             <details><summary>Is my data private?</summary><p>Your profile and résumé stay in your account, or only in this browser if you aren’t signed in. AI reads them only when you use a Pro tool or the free résumé check. See the <a href="/privacy">privacy policy</a>.</p></details>
           </div>
@@ -209,9 +296,9 @@
 
       <!-- Discover -------------------------------------------------------- -->
       <section id="view-discover" class="view discover" data-view="discover" hidden>
-        <div class="hero">
-          <p class="eyebrow-line">Discover</p>
-          <h1 class="hero-title">Find research and internships.</h1>
+        <div class="hero disc-hero">
+          <p class="eyebrow-line disc-eyebrow"><span>Discover</span><span class="disc-live" id="disc-live" hidden><span class="ds-live" aria-hidden="true"></span><span id="disc-live-text"></span></span></p>
+          <h1 class="hero-title">Find what’s open.</h1>
           <form id="search-form" class="sentence" autocomplete="off">
             <span class="word">I’m looking for</span>
             <button type="button" class="slot" data-picker="type" aria-haspopup="dialog" id="slot-type">
@@ -220,7 +307,7 @@
             <span class="word">in</span>
             <span class="slot-field">
               <label for="query" class="visually-hidden">Field, role or interest</label>
-              <input id="query" name="q" required minlength="2" maxlength="240" placeholder="biomedical engineering" />
+              <input id="query" name="q" required minlength="2" maxlength="240" placeholder="biomedical engineering" enterkeyhint="search" />
             </span>
             <button type="button" class="slot" data-picker="place" aria-haspopup="dialog" id="slot-place">
               anywhere
@@ -231,7 +318,7 @@
             <button class="go" id="submit" data-icon="arrow"><span>Search</span></button>
           </form>
 
-          <div class="quick" role="group" aria-label="Quick preferences">
+          <div class="quick ds-rail" role="group" aria-label="Quick preferences">
             <button type="button" class="chip" data-flag="paid" aria-pressed="false">Paid or funded</button>
             <button type="button" class="chip" data-flag="remote" aria-pressed="false">Remote OK</button>
             <button type="button" class="chip" data-flag="noExperience" aria-pressed="false">No experience needed</button>
@@ -252,16 +339,22 @@
           Search is unavailable right now. Your saved items and applications still work.
         </div>
 
-        <div class="search-modes" aria-label="Two ways to search">
-          <button type="button" class="search-mode" data-mode="find">
-            <span class="search-mode-tag">Instant · nationwide</span>
-            <strong>Search the list</strong>
-            <span id="find-mode-text">Internships, research programs and labs, in seconds.</span>
+        <div class="search-modes" role="group" aria-label="Two ways to search">
+          <button type="button" class="search-mode" data-mode="find" aria-pressed="true">
+            <span class="search-mode-glyph find" aria-hidden="true"></span>
+            <span class="search-mode-text">
+              <strong>Search the list</strong>
+              <span class="search-mode-tag">Instant · nationwide</span>
+              <span class="search-mode-desc" id="find-mode-text">Internships, summer research programs and new labs, in seconds.</span>
+            </span>
           </button>
-          <button type="button" class="search-mode scout" data-mode="scout">
-            <span class="search-mode-tag">Live · near you · 1–2 minutes</span>
-            <strong>Local Scout</strong>
-            <span>AI reads local employers’ own sites and keeps what’s open.</span>
+          <button type="button" class="search-mode scout" data-mode="scout" aria-pressed="false" aria-controls="discover-scout">
+            <span class="search-mode-glyph scout" aria-hidden="true"></span>
+            <span class="search-mode-text">
+              <strong>Local Scout</strong>
+              <span class="search-mode-tag">Live · near you · 1–2 minutes</span>
+              <span class="search-mode-desc">Reads the websites of hospitals, labs, local companies and city offices near you, and keeps only what’s still open.</span>
+            </span>
           </button>
         </div>
 
@@ -271,21 +364,23 @@
 
         <section class="results" aria-labelledby="result-title">
           <div class="results-head">
-            <div>
+            <div class="results-title">
               <h2 id="result-title">Start with an idea</h2>
               <p id="status" class="status" role="status" aria-live="polite">
                 Pick one, or write your own above.
               </p>
+              <div id="understood" class="understood" hidden></div>
             </div>
             <div class="results-tools" id="results-tools" hidden>
-              <div class="refine" role="group" aria-label="Narrow these results">
+              <div class="refine ds-rail" role="group" aria-label="Narrow these results">
                 <button type="button" class="chip small" data-refine="open" aria-pressed="false">Open wording only</button>
                 <button type="button" class="chip small" data-refine="funding" aria-pressed="false">Mentions funding</button>
                 <button type="button" class="chip small" data-refine="official" aria-pressed="false">University or employer sites</button>
               </div>
-              <label class="sort">Sort
+              <label class="sort"><span>Sort</span>
                 <select id="sort">
                   <option value="relevance">Best match</option>
+                  <option value="deadline">Deadline soonest</option>
                   <option value="source">University or employer first</option>
                   <option value="title">Title A–Z</option>
                 </select>
@@ -295,6 +390,7 @@
           <p id="warnings" class="warnings" role="status"></p>
 
           <div id="starters" class="starters">
+            <p class="starters-head ds-eyebrow">Or start with one of these</p>
             <button type="button" data-preset='{"q":"neuroscience","type":"research","city":"Boston","state":"Massachusetts","season":"Summer 2027"}'>
               research in <em>neuroscience</em> near <em>Boston, MA</em> for <em>summer 2027</em>
             </button>
@@ -310,34 +406,57 @@
           </div>
 
           <section id="campus-strip" class="campus-strip" hidden></section>
-          <div id="cards" class="cards" aria-live="off"></div>
-          <div id="empty" class="empty" hidden>
-            <h3 id="empty-title"></h3>
-            <p id="empty-text"></p>
+          <div class="results-layout" id="results-layout">
+            <div class="results-list">
+              <div id="cards" class="cards" aria-live="off"></div>
+              <div id="empty" class="empty" hidden>
+                <span class="ds-empty-glyph" aria-hidden="true"></span>
+                <h3 id="empty-title"></h3>
+                <p id="empty-text"></p>
+                <div class="empty-actions" id="empty-actions"></div>
+              </div>
+              <div id="web-more" class="web-more" hidden>
+                <span class="web-more-glyph" aria-hidden="true"></span>
+                <div class="web-more-copy">
+                  <p class="ds-eyebrow">Local Scout</p>
+                  <p id="web-more-text">These are live postings from employer job boards. Want more?</p>
+                </div>
+                <button type="button" class="button gold" id="web-more-button" data-icon="target"><span>Scout my area</span><em class="free-badge" id="web-more-badge">Free daily</em></button>
+              </div>
+              <details id="search-details" class="search-details" hidden>
+                <summary>What we searched for</summary>
+                <ul id="query-list"></ul>
+              </details>
+            </div>
+            <aside class="results-side" id="results-side" aria-label="Where these results are" hidden>
+              <div class="results-map" id="results-map" hidden>
+                <div class="results-atlas" id="results-atlas" aria-hidden="true"></div>
+                <button type="button" class="results-map-toggle" id="results-map-toggle" aria-expanded="false">Bigger map</button>
+              </div>
+              <div class="results-where" id="results-where"></div>
+            </aside>
           </div>
-          <div id="web-more" class="web-more" hidden>
-            <p id="web-more-text">These are live postings from employer job boards. Want more?</p>
-            <button type="button" class="button gold" id="web-more-button" data-icon="target"><span>Scout my area</span><em class="free-badge" id="web-more-badge">Free daily</em></button>
-          </div>
-          <details id="search-details" class="search-details" hidden>
-            <summary>What we searched for</summary>
-            <ul id="query-list"></ul>
-          </details>
         </section>
       </section>
 
       <!-- Saved ----------------------------------------------------------- -->
       <section id="view-saved" class="view page" data-view="saved" hidden>
-        <div class="page-head">
+        <div class="page-head saved-head">
           <p class="eyebrow-line">Saved</p>
           <h1>Your shortlist</h1>
           <p id="saved-sub">Tick two or three to compare them.</p>
+          <div class="saved-stats" id="saved-stats" hidden></div>
         </div>
-        <div id="saved-cards" class="cards"></div>
+        <div class="saved-tools" id="saved-tools" hidden>
+          <div class="ds-seg" role="group" aria-label="Show" id="saved-filter"></div>
+          <div class="ds-seg" role="group" aria-label="Order" id="saved-order"></div>
+        </div>
+        <ol id="saved-cards" class="cards saved-list"></ol>
         <div id="saved-empty" class="empty" hidden>
+          <span class="ds-empty-glyph" aria-hidden="true"></span>
           <h3>Nothing saved yet</h3>
-          <p>Use the bookmark on any result to keep it here.</p>
-          <a class="button" href="#discover">Find opportunities</a>
+          <p>Tap the bookmark on any listing to keep it here, with its deadline counting down.</p>
+          <a class="button" href="#discover">Find what’s open</a>
         </div>
         <div id="compare-tray" class="compare-tray" hidden>
           <span id="compare-count">0 selected</span>
@@ -349,16 +468,17 @@
       <!-- Applications ---------------------------------------------------- -->
       <section id="view-applications" class="view page" data-view="applications" hidden>
         <div id="board-area">
-          <div class="page-head">
+          <div class="page-head apps-head">
             <p class="eyebrow-line">Applications</p>
             <h1>Everything you’re applying to</h1>
-            <p>Open a card to work through it, step by step.</p>
+            <p>Open one to work through it, step by step.</p>
             <div class="page-actions">
-              <button type="button" class="button" id="add-application">Add an application</button>
+              <button type="button" class="button" id="add-application" data-icon="plus"><span>Add an application</span></button>
               <button type="button" class="button ghost" id="check-replies" hidden>Check Gmail for replies</button>
-              <button type="button" class="button ghost" id="export-data">Export my data</button>
+              <button type="button" class="button quiet" id="export-data" data-icon="download"><span>Export my data</span></button>
             </div>
           </div>
+          <div class="apps-stages ds-seg" id="apps-stages" role="tablist" aria-label="Stages"></div>
           <div id="board" class="board"></div>
         </div>
         <div id="workspace" class="workspace" hidden></div>
@@ -366,23 +486,23 @@
 
       <!-- AI Studio ---------------------------------------------------------- -->
       <section id="view-ai" class="view page studio" data-view="ai" hidden>
-        <div id="studio-home">
-          <div class="page-head">
-            <p class="eyebrow-line">AI Studio <span class="pro-badge">Pro</span></p>
+        <div id="studio-home" class="st-home">
+          <header class="page-head st-head">
+            <p class="eyebrow-line">AI Studio</p>
             <h1>Your application team, on call.</h1>
             <p>Every tool knows your profile and résumé. Nothing is sent without you.</p>
-            <div id="studio-plan" class="studio-plan"></div>
-          </div>
-          <div class="tools-grid">
-            <a class="tool-tile ink scout-tile" href="#ai/local" data-icon="target"><strong>Local Scout</strong><span>Searches employers’ own sites in your city, checks every posting is open, and ranks what fits you.</span><em class="free-badge">Free with an account</em></a>
-            <a class="tool-tile lilac" href="#ai/coach" data-icon="chat"><strong>Coach</strong><span>Ask anything. Get a plan for your semester, your list or your next move.</span></a>
-            <a class="tool-tile mint" href="#ai/connect" data-icon="people"><strong>Connect</strong><span>Tell us who you want to meet. Get real professors and researchers, how to reach them, and your first message.</span></a>
-            <a class="tool-tile sun" href="#ai/resume" data-icon="file"><strong>Résumé review</strong><span>Upload your résumé. Get a score, line-by-line fixes and tailoring for a listing.</span></a>
-            <a class="tool-tile violet" href="#ai/essay" data-icon="pen"><strong>Essay review</strong><span>Personal statements and short answers, with edits that keep your voice.</span></a>
-            <a class="tool-tile mint" href="#ai/application" data-icon="checklist"><strong>Application builder</strong><span>Paste a listing. Get eligibility, the deadline, a checklist and drafted answers.</span></a>
-            <a class="tool-tile coral" href="#ai/interview" data-icon="mic"><strong>Interview practice</strong><span>Five real questions for your role, with feedback on every answer.</span></a>
-            <a class="tool-tile sky" href="#ai/letter" data-icon="mail"><strong>Recommendation letters</strong><span>A respectful request email and a brag sheet that makes the letter easy.</span></a>
-            <a class="tool-tile violet" href="#discover" data-go="research" data-icon="flask"><strong>Email a professor</strong><span>Find a newly funded lab, get a briefing and a personal email.</span></a>
+            <div id="studio-plan" class="studio-plan" aria-live="polite"></div>
+          </header>
+          <div class="tools-grid st-grid">
+            <a class="st-tile st-feature" href="#ai/local" data-tool="local"><span data-glyph="radar"></span><span class="st-tile-text"><strong>Local Scout</strong><span>Reads the websites of hospitals, labs, local companies and city offices near you, and keeps only the postings that are still open.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile st-feature" href="#ai/connect" data-tool="connect"><span data-glyph="connect"></span><span class="st-tile-text"><strong>Connect</strong><span>Find professors and researchers working on what you care about, see why each one fits, and write to them well.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/resume" data-tool="resume"><span data-glyph="resume"></span><span class="st-tile-text"><strong>Résumé review</strong><span>A score, line-by-line fixes and tailoring for one listing.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/application" data-tool="application"><span data-glyph="application"></span><span class="st-tile-text"><strong>Application builder</strong><span>Paste a listing. Get eligibility, the deadline, a checklist and drafted answers.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/essay" data-tool="essay"><span data-glyph="essay"></span><span class="st-tile-text"><strong>Essay review</strong><span>Edits for personal statements and short answers that keep your voice.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/interview" data-tool="interview"><span data-glyph="interview"></span><span class="st-tile-text"><strong>Interview practice</strong><span>Five questions an interviewer for your role would ask, with feedback on every answer.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/coach" data-tool="coach"><span data-glyph="coach"></span><span class="st-tile-text"><strong>Coach</strong><span>Ask anything, or talk it through. Get a plan for your semester, your list or your next move.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile" href="#ai/letter" data-tool="letter"><span data-glyph="letter"></span><span class="st-tile-text"><strong>Recommendation letters</strong><span>A respectful request email and a brag sheet that makes the letter easy to write.</span></span><span class="st-tile-meta"></span></a>
+            <a class="st-tile st-banner" href="#discover" data-go="research" data-tool="outreach"><span data-glyph="outreach"></span><span class="st-tile-text"><strong>Email a professor</strong><span>Find a newly funded lab in Discover, then get a briefing on its work and a personal email to its lead.</span></span><span class="st-tile-meta"></span></a>
           </div>
         </div>
         <div id="studio-tool" hidden></div>
@@ -402,33 +522,27 @@
         <div class="page-head plans-head">
           <p class="eyebrow-line">Plans</p>
           <h1>Search free. Go Pro when you’re applying.</h1>
-          <p>Cancel anytime.</p>
+          <p>Searching, saving and tracking stay free. Pro does the applying work with you, and you check everything before it’s sent.</p>
         </div>
         <div id="billing-banner" class="billing-banner" role="status" hidden></div>
         <div class="cycle-toggle" id="cycle-toggle" role="group" aria-label="Billing period">
           <button type="button" data-cycle="monthly" aria-pressed="true">Pay monthly</button>
           <button type="button" data-cycle="season" aria-pressed="false">Pay by season <span class="save">Lowest price</span></button>
         </div>
-        <div class="plans price-plans three">
-          <article class="plan plan-free spot">
-            <h3>Free</h3>
-            <p class="price"><strong>$0</strong><span>for good</span></p>
-            <a class="button ghost" href="#discover">Start searching</a>
-            <p class="plan-lead">Use Internium free with:</p>
-            <ul>
-              <li>Search internships, research programs and labs</li>
-              <li>4 Local Scout searches a month</li>
-              <li>2 Connect searches a month</li>
-              <li>Save, compare and track applications</li>
-              <li>Your 12-month roadmap</li>
-            </ul>
-          </article>
-          <article class="plan plan-pro">
-            <h3>Pro <span class="tag" id="pro-tag">Available</span></h3>
+        <div class="plans price-plans three pl-stage">
+          <article class="plan plan-pro pl-pro" aria-labelledby="pl-pro-name">
+            <div class="pl-pro-top">
+              <span class="ds-seal s-72 pl-seal" aria-hidden="true"></span>
+              <div class="pl-pro-id">
+                <h3 id="pl-pro-name">Internium Pro <span class="tag" id="pro-tag">Available</span></h3>
+                <p class="pl-pitch">It reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
+              </div>
+            </div>
             <p class="price when-monthly"><s class="was">$24.99</s><strong>$19.99</strong><span>a month, 20% off until March 15</span></p>
             <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
-            <div class="form-actions">
-              <button type="button" class="button when-monthly" id="trial-cta" hidden>Try free for 3 days</button>
+            <div class="form-actions pl-actions">
+              <button type="button" class="button large when-monthly" id="trial-cta" hidden>Start 3-day free trial</button>
+              <div class="pl-receipt when-monthly" id="trial-receipt" hidden></div>
               <button type="button" class="button" id="pro-cta">Get Pro</button>
               <button type="button" class="button ghost" id="manage-billing" hidden>Manage billing</button>
             </div>
@@ -444,12 +558,33 @@
             <p class="fine" id="pro-note">Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.</p>
             <button type="button" class="link-button" id="preview-code">I have a Pro preview code</button>
           </article>
-          <article class="plan plan-diamond">
-            <h3><span class="gem" aria-hidden="true"></span>Diamond <span class="tag" id="diamond-tag">Opening soon</span></h3>
-            <p class="price"><strong>$49.99</strong><span>a month</span></p>
-            <div class="form-actions">
-              <button type="button" class="button" id="diamond-cta" disabled>Diamond opens soon</button>
+          <aside class="week-offer pl-ticket" id="week-offer" aria-labelledby="pl-week-title" hidden>
+            <div class="pl-ticket-main">
+              <p class="pl-ticket-kicker"><span class="ds-stamp">Week pass</span></p>
+              <h3 id="pl-week-title"><strong>One deadline? 7 days of Pro for $6.99.</strong></h3>
+              <span>300 AI credits, 3 Local Scout searches. One payment, no renewal.</span>
             </div>
+            <div class="pl-ticket-stub">
+              <p class="pl-ticket-price"><span class="ds-num">$6.99</span><small>once</small></p>
+              <button type="button" class="button" id="week-cta">Get one week</button>
+            </div>
+          </aside>
+          <article class="plan plan-free spot pl-free" aria-labelledby="pl-free-name">
+            <h3 id="pl-free-name">Free</h3>
+            <p class="price"><strong>$0</strong><span>for good</span></p>
+            <ul>
+              <li>Search internships, research programs and labs</li>
+              <li>The free résumé check</li>
+              <li>4 Local Scout searches a month</li>
+              <li>2 Connect searches a month</li>
+              <li>Save, compare and track applications</li>
+              <li>Your 12-month roadmap</li>
+            </ul>
+            <a class="button ghost" href="#discover">Start searching</a>
+          </article>
+          <article class="plan plan-diamond pl-diamond" aria-labelledby="pl-diamond-name">
+            <h3 id="pl-diamond-name"><span class="gem" aria-hidden="true"></span>Diamond <span class="tag" id="diamond-tag">Opening soon</span></h3>
+            <p class="price"><strong>$49.99</strong><span>a month</span></p>
             <p class="plan-lead">Everything in Pro, and:</p>
             <ul>
               <li>Unlimited Local Scout searches</li>
@@ -457,38 +592,46 @@
               <li>Priority support by email</li>
               <li>The Diamond look across Internium</li>
             </ul>
+            <div class="form-actions">
+              <button type="button" class="button ghost" id="diamond-cta" disabled>Diamond opens soon</button>
+            </div>
             <p class="fine fair">Unlimited means no monthly limit. Fair use: up to 10 searches a day.</p>
             <p class="fine">Secure checkout by Stripe. Cancel anytime. Payments aren’t refunded.</p>
           </article>
         </div>
-        <aside class="week-offer" id="week-offer" hidden>
-          <div><strong>Need it for one deadline?</strong><span>7 days of Pro for $6.99: 300 AI credits and 3 Local Scout searches. One payment, no renewal.</span></div>
-          <button type="button" class="button ghost" id="week-cta">Get one week</button>
-        </aside>
-        <section class="pricing-section" aria-labelledby="credits-title-app">
+        <section class="pricing-section pl-credits" aria-labelledby="credits-title-app">
           <div class="section-copy">
+            <p class="eyebrow-line">Credits</p>
             <h2 id="credits-title-app">What 1,000 credits get you</h2>
             <p>Each tool spends credits. Local Scout is included and doesn’t use them. Slide to plan your month.</p>
           </div>
           <div id="credit-calc" class="credit-calc"></div>
         </section>
-        <section class="pricing-section faq" aria-labelledby="faq-title-app">
-          <h2 id="faq-title-app">Questions</h2>
+        <section class="pricing-section faq pl-faq" aria-labelledby="faq-title-app">
+          <div class="section-copy">
+            <p class="eyebrow-line">Questions</p>
+            <h2 id="faq-title-app">Before you decide</h2>
+            <p>Everything about billing is on <a href="/subscriptions">billing and cancelling</a>.</p>
+          </div>
+          <div class="ds-accordion">
           <details><summary>Can I cancel anytime?</summary><p>Yes. Press Manage billing on this page. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
+          <details><summary>What happens when the free trial ends?</summary><p>On day 3 your card is charged $19.99 for your first month, and you get 1,000 AI credits a month. Cancel on the Billing page before then and you pay nothing.</p></details>
           <details><summary>Can I get a refund?</summary><p>No. Payments aren’t refunded, but when you cancel, Pro stays on until the end of the period you paid for. See <a href="/subscriptions">billing and cancelling</a>.</p></details>
           <details><summary>Is my payment safe?</summary><p>Payments go through Stripe’s own checkout page. Internium never sees or stores your card number.</p></details>
           <details><summary>What if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month.</p></details>
           <details><summary>What’s the difference between Pro and Diamond?</summary><p>The tools are the same. Pro has 60 Local Scout searches and 1,000 credits a month. Diamond has unlimited Local Scout searches (fair use: up to 10 a day), 2,500 credits, priority support and its own look.</p></details>
           <details><summary>Does my school pay for it?</summary><p>If your school has an Internium plan, you get Pro free with your school email. Career offices can see <a href="/schools">school plans</a>.</p></details>
+          </div>
         </section>
       </section>
 
       <!-- Profile --------------------------------------------------------- -->
       <section id="view-profile" class="view page" data-view="profile" hidden>
-        <div class="page-head">
+        <div class="page-head pf-head">
           <p class="eyebrow-line">Profile</p>
           <h1>About you</h1>
           <p id="profile-where">Saved on this device. Sign in to keep it in sync everywhere.</p>
+          <div class="pf-ring" id="profile-ring"></div>
         </div>
         <section class="account-card" id="account-card" aria-labelledby="account-title" hidden>
           <span class="avatar" id="account-avatar" aria-hidden="true">?</span>
@@ -499,73 +642,93 @@
           <button type="button" class="button ghost" id="account-password" hidden>Change password</button>
           <button type="button" class="button ghost" id="account-action">Sign in</button>
         </section>
-        <form id="profile-form" class="profile-form">
-          <div class="full photo-field">
-            <span class="avatar" id="photo-preview" aria-hidden="true">?</span>
-            <div class="photo-text">
-              <span class="field-title">Profile photo <span class="optional">optional</span></span>
-              <span class="fine">Shows on your profile button at the top of every page.</span>
-              <div class="photo-buttons">
-                <button type="button" class="button ghost small" id="photo-pick">Add photo</button>
-                <button type="button" class="button ghost small" id="photo-remove" hidden>Remove</button>
+        <form id="profile-form" class="profile-form pf-form">
+          <fieldset class="pf-group">
+            <legend class="ds-sr">You</legend>
+            <p class="pf-title" aria-hidden="true"><span class="pf-num ds-num">01</span>You</p>
+            <div class="full photo-field">
+              <span class="avatar" id="photo-preview" aria-hidden="true">?</span>
+              <div class="photo-text">
+                <span class="field-title">Profile photo <span class="optional">optional</span></span>
+                <span class="fine">Shows on your profile button at the top of every page.</span>
+                <div class="photo-buttons">
+                  <button type="button" class="button ghost small" id="photo-pick">Add photo</button>
+                  <button type="button" class="button quiet small" id="photo-remove" hidden>Remove</button>
+                </div>
+                <input type="file" id="photo-input" accept="image/*" hidden />
               </div>
-              <input type="file" id="photo-input" accept="image/*" hidden />
             </div>
-          </div>
-          <label>Preferred name<input name="name" maxlength="60" /></label>
-          <label>School<input name="school" maxlength="100" placeholder="e.g. Dartmouth College" /></label>
-          <label>Major or field<input name="major" maxlength="100" placeholder="e.g. Biomedical engineering" /></label>
-          <label>Study level
-            <select name="level">
-              <option value="">Choose one</option>
-              <option>First-year</option>
-              <option>Sophomore</option>
-              <option>Junior</option>
-              <option>Senior</option>
-              <option value="Undergraduate">Undergraduate (other)</option>
-              <option>Master’s</option>
-              <option>PhD</option>
-              <option>Recent graduate</option>
-            </select>
-          </label>
-          <label>Available from<input name="available" type="date" /></label>
-          <label>City<input name="city" maxlength="80" placeholder="e.g. Boston" /></label>
-          <label>State<select name="state" data-states></select></label>
-          <label>How far you’d travel
-            <select name="radius">
-              <option value="">Any distance</option>
-              <option value="10">10 miles</option>
-              <option value="25">25 miles</option>
-              <option value="50">50 miles</option>
-              <option value="100">100 miles</option>
-            </select>
-          </label>
-          <label>Work preference
-            <select name="work">
-              <option value="">No preference</option>
-              <option>Remote</option>
-              <option>Hybrid</option>
-              <option>On-site</option>
-            </select>
-          </label>
-          <label class="full">Interests and skills
-            <textarea name="interests" maxlength="400" placeholder="e.g. Optics, cell imaging, Python"></textarea>
-          </label>
-          <div class="full resume-file-slot" id="profile-resume-file"><span class="field-title">Your résumé file</span></div>
-          <label class="full">Résumé text (what the AI reads)
-            <textarea id="resume" maxlength="6000" rows="8" placeholder="Paste your résumé here. Pro uses it to write emails that sound like you."></textarea>
-            <span class="fine">Saved in your account when you’re signed in, otherwise only in this browser. AI reads the text only when you use a Pro tool. The file goes out only when you attach it to an email.</span>
-          </label>
-          <div class="full form-actions">
+            <label>Preferred name<input name="name" maxlength="60" autocomplete="given-name" /></label>
+            <label>School<input name="school" maxlength="100" placeholder="e.g. Dartmouth College" autocomplete="organization" /></label>
+            <label>Major or field<input name="major" maxlength="100" placeholder="e.g. Biomedical engineering" /></label>
+            <label>Study level
+              <select name="level">
+                <option value="">Choose one</option>
+                <option>First-year</option>
+                <option>Sophomore</option>
+                <option>Junior</option>
+                <option>Senior</option>
+                <option value="Undergraduate">Undergraduate (other)</option>
+                <option>Master’s</option>
+                <option>PhD</option>
+                <option>Recent graduate</option>
+              </select>
+            </label>
+            <label>Available from<input name="available" type="date" /></label>
+          </fieldset>
+          <fieldset class="pf-group">
+            <legend class="ds-sr">Where and how</legend>
+            <p class="pf-title" aria-hidden="true"><span class="pf-num ds-num">02</span>Where and how</p>
+            <label>City<input name="city" maxlength="80" placeholder="e.g. Boston" autocomplete="address-level2" /></label>
+            <label>State<select name="state" data-states></select></label>
+            <label>How far you’d travel
+              <select name="radius">
+                <option value="">Any distance</option>
+                <option value="10">10 miles</option>
+                <option value="25">25 miles</option>
+                <option value="50">50 miles</option>
+                <option value="100">100 miles</option>
+              </select>
+            </label>
+            <label>Work preference
+              <select name="work">
+                <option value="">No preference</option>
+                <option>Remote</option>
+                <option>Hybrid</option>
+                <option>On-site</option>
+              </select>
+            </label>
+            <label class="full">Interests and skills
+              <textarea name="interests" maxlength="400" placeholder="e.g. Optics, cell imaging, Python"></textarea>
+            </label>
+          </fieldset>
+          <fieldset class="pf-group pf-resume">
+            <legend class="ds-sr">Your résumé</legend>
+            <p class="pf-title" aria-hidden="true"><span class="pf-num ds-num">03</span>Your résumé</p>
+            <div class="full resume-file-slot" id="profile-resume-file"><span class="field-title">Your résumé file</span></div>
+            <label class="full pf-sheet">Résumé text (what the AI reads)
+              <textarea id="resume" maxlength="6000" rows="12" placeholder="Paste your résumé here. Pro uses it to write emails that sound like you."></textarea>
+              <span class="fine">Saved in your account when you’re signed in, otherwise only in this browser. AI reads the text only when you use a Pro tool. The file goes out only when you attach it to an email.</span>
+            </label>
+          </fieldset>
+          <div class="full form-actions pf-save">
             <button class="button">Save profile</button>
-            <button type="button" class="button ghost danger" id="clear-data">Delete my workspace</button>
+            <p id="profile-status" class="status" role="status"></p>
           </div>
         </form>
-        <p id="profile-status" class="status" role="status"></p>
-        <section class="danger-zone" id="danger-zone" aria-labelledby="danger-title" hidden>
-          <h2 id="danger-title">Delete your account</h2>
-          <p>This removes your Internium account and everything in it: profile, photo, résumé, saved items, applications, drafts, chats and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
-          <button type="button" class="button ghost danger" id="delete-account">Delete account</button>
+        <section class="pf-danger" aria-labelledby="pf-danger-title">
+          <h2 id="pf-danger-title">Delete your data</h2>
+          <div class="pf-danger-row">
+            <p>Remove your profile, résumé, saved items, applications and drafts. Export anything you want to keep first.</p>
+            <button type="button" class="button danger" id="clear-data">Delete my workspace</button>
+          </div>
+          <div class="danger-zone pf-danger-row" id="danger-zone" aria-labelledby="danger-title" hidden>
+            <div>
+              <h3 id="danger-title">Delete your account</h3>
+              <p>This removes your Internium account and everything in it: profile, photo, résumé, saved items, applications, drafts, chats and roadmap. If you have Pro, it stops right away and you won’t be charged again. It can’t be undone.</p>
+            </div>
+            <button type="button" class="button danger" id="delete-account">Delete account</button>
+          </div>
         </section>
         <p class="legal-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Subscriptions</a><a href="#profile" data-feedback>Send feedback</a><a href="mailto:support@internium.app">Contact support</a></p>
       </section>
@@ -576,10 +739,10 @@
       <a href="#discover" data-view="discover" data-icon="compass"><span>Discover</span></a>
       <a href="#ai/connect" data-view="connect" data-icon="people"><span>Connect</span></a>
       <a href="#applications" data-view="applications" data-icon="board"><span>Apps</span></a>
-      <a href="#ai" data-view="ai" data-icon="sparkle"><span>AI</span></a>
+      <a href="#ai" data-view="ai" data-icon="sparkle"><span>Studio</span></a>
       <a href="#campus" data-view="campus" data-icon="campus" id="campus-tab" hidden><span>Campus</span></a>
-      <a href="#profile" data-view="profile" data-icon="user"><span>Me</span></a>
     </nav>
+    <a href="#saved" class="shortlist-pill" id="shortlist-pill" hidden><span class="shortlist-dot" aria-hidden="true"></span><span id="shortlist-text">Saved</span><span class="shortlist-go" data-icon="arrow" aria-hidden="true"></span></a>
 
     <!-- Shared layers -------------------------------------------------------- -->
     <div id="picker" class="picker" role="dialog" aria-modal="false" hidden></div>
@@ -587,7 +750,7 @@
       <button class="close" id="dialog-close" aria-label="Close">×</button>
       <div id="dialog-body"></div>
     </dialog>
-    <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <dialog id="drawer" class="drawer ds-sheet" aria-labelledby="drawer-title">
       <button class="close" id="drawer-close" aria-label="Close">×</button>
       <h2 id="drawer-title">More filters</h2>
       <label>Study level
@@ -609,7 +772,7 @@
       </label>
       <label class="check"><input type="checkbox" id="f-social" /> Include posts from Reddit, LinkedIn and other communities</label>
       <label class="check"><input type="checkbox" id="f-closed" /> Show results that say applications are closed</label>
-      <p class="fine">These preferences shape the search. Results can still miss them, so check each listing.</p>
+      <p class="fine drawer-fine">These preferences shape the search. Results can still miss them, so check each listing.</p>
       <div class="form-actions">
         <button type="button" class="button" id="drawer-apply">Done</button>
         <button type="button" class="link-button" id="drawer-reset">Reset all filters</button>

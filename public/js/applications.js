@@ -2,7 +2,7 @@
 import { $, el, externalLink, toast, daysUntil, openDialog, closeDialog, safeLink, shortDate, celebrate, downloadCalendar, applicationEvent } from './ui.js';
 import { getState, STAGES, updateApplication, removeApplication, track, exportData, getOutreach, markReplied } from './store.js';
 import { draftFollowUp, hasOutreach } from './pro.js';
-import { nextStepLabel, workspaceHref, getAssist, seedAssist } from './workspace.js';
+import { nextStepLabel, workspaceHref, getAssist, seedAssist, stepsDone } from './workspace.js';
 import { isPro } from './pro.js';
 import { gmailRepliesAvailable, checkReplies } from './gmail.js';
 import { icon } from './icons.js';
@@ -67,11 +67,25 @@ function card(a) {
     node.classList.remove('dragging');
   });
 
+  // A thin arc: how many of the five steps are done.
+  let done = 0;
+  try {
+    done = stepsDone(a).filter(Boolean).length;
+  } catch {
+    done = 0;
+  }
+  const arc = el('span', `${done}/5`, `app-arc${done === 5 ? ' done' : ''}`);
+  arc.style.setProperty('--p', String(done * 20));
+  arc.setAttribute('aria-label', `${done} of 5 steps done`);
+  arc.title = `${done} of 5 steps done`;
   const top = el('div', null, 'app-top');
-  top.append(el('h4', a.title));
-  const chip = deadlineChip(a);
-  if (chip) top.append(chip);
+  const h = el('h4', a.title);
+  const org = getAssist(a.id)?.read?.organization || hostOf(a.url);
+  if (org) h.append(el('span', org, 'app-sub'));
+  top.append(arc, h);
   node.append(top);
+  const chip = deadlineChip(a);
+  if (chip) node.append(chip);
   const next = nextStepLabel(a);
   const open = el('a', null, `app-open ${next ? '' : 'quiet'}`);
   open.href = workspaceHref(a.id);
@@ -149,17 +163,54 @@ function card(a) {
   return node;
 }
 
+// Phones show one stage at a time; this is the one picked (or the first with anything in it).
+let phoneStage = null;
+
+function paintStages(apps) {
+  const box = $('apps-stages');
+  if (!box) return;
+  const counts = Object.fromEntries(STAGES.map((s) => [s, apps.filter((a) => a.status === s).length]));
+  if (!phoneStage || (!counts[phoneStage] && apps.length)) phoneStage = STAGES.find((s) => counts[s]) || STAGES[0];
+  box.hidden = !apps.length;
+  box.replaceChildren(
+    ...STAGES.map((s) => {
+      const b = el('button', null);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(s === phoneStage));
+      b.tabIndex = s === phoneStage ? 0 : -1;
+      b.append(document.createTextNode(`${s} `), el('span', String(counts[s]), 'seg-n'));
+      b.addEventListener('click', () => {
+        phoneStage = s;
+        renderBoard();
+        box.querySelector('[aria-selected="true"]')?.focus();
+      });
+      return b;
+    }),
+  );
+  // Arrow keys move between stages, as tabs do.
+  box.onkeydown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const i = STAGES.indexOf(phoneStage) + (e.key === 'ArrowRight' ? 1 : -1);
+    phoneStage = STAGES[(i + STAGES.length) % STAGES.length];
+    renderBoard();
+    box.querySelector('[aria-selected="true"]')?.focus();
+  };
+}
+
 export function renderBoard() {
   const board = $('board');
   const open = new Set([...board.querySelectorAll('details[open]')].map((d) => d.closest('.app-card')?.dataset.id));
   board.replaceChildren();
   const apps = getState().applications;
+  paintStages(apps);
   for (const stage of STAGES) {
-    const col = el('section', null, 'column');
+    const col = el('section', null, `column${stage === phoneStage ? ' current' : ''}`);
     col.dataset.stage = stage;
+    col.setAttribute('aria-label', stage);
     const items = apps.filter((a) => a.status === stage);
     const head = el('h3');
-    head.append(el('span', stage), el('span', String(items.length), 'count'));
+    head.append(el('span', stage, 'stage-name'), el('span', String(items.length), 'count'));
     col.append(head);
     const list = el('div', null, 'column-list');
     for (const a of items) {
@@ -188,6 +239,28 @@ export function renderBoard() {
       }
     });
     board.append(col);
+  }
+  // Nothing tracked yet: say what to do next instead of six empty columns.
+  let empty = $('apps-empty');
+  if (!apps.length) {
+    if (!empty) {
+      empty = el('div', null, 'empty apps-empty');
+      empty.id = 'apps-empty';
+      const glyph = el('span', null, 'ds-empty-glyph');
+      glyph.setAttribute('aria-hidden', 'true');
+      const find = el('a', 'Find what’s open', 'button');
+      find.href = '#discover';
+      const saved = el('a', 'Add from your shortlist', 'button ghost');
+      saved.href = '#saved';
+      const row = el('div', null, 'empty-actions');
+      row.append(find, saved);
+      empty.append(glyph, el('h3', 'Nothing tracked yet.'), el('p', 'Add a listing here and Internium walks you through it: read it, ready your résumé, write, send and follow up.'), row);
+      board.before(empty);
+    }
+    board.hidden = true;
+  } else {
+    empty?.remove();
+    board.hidden = false;
   }
 }
 

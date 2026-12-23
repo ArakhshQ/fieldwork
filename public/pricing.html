@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Pricing: Free Search, Pro at $19.99 a Month | Internium</title>
     <link rel="canonical" href="https://internium.app/pricing" />
     <meta name="description" content="Search internships and research free. Pro is $19.99 a month (20% off until March 15, 2027) or $79 for a 4-month season, with AI that helps you fill forms and write. Cancel anytime." />
@@ -13,164 +13,240 @@
     <meta property="og:image" content="https://internium.app/og.png?v=2" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0a0b0e" />
     <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
     <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png?v=2" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="preload" href="/fonts/geist-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/ds.css" />
+    <link rel="stylesheet" href="/pages.css" />
+    <link rel="stylesheet" href="/craft.css" />
     <script type="module" src="/js/site.js"></script>
+    <script type="module" src="/js/pages.js"></script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Internium Pro","description":"AI that does the applying work with students: reads each listing, fills out the form, tailors the résumé and writes the emails.","brand":{"@type":"Brand","name":"Internium"},"offers":[{"@type":"Offer","name":"Pro, monthly","price":"19.99","priceCurrency":"USD","url":"https://internium.app/pricing"},{"@type":"Offer","name":"Pro, season (4 months)","price":"79","priceCurrency":"USD","url":"https://internium.app/pricing"},{"@type":"Offer","name":"Week pass","price":"6.99","priceCurrency":"USD","url":"https://internium.app/pricing"}]}</script>
   </head>
-  <body class="site-page" data-cycle="monthly">
+  <body class="site-page pg pg-pricing" data-cycle="monthly">
     <a class="skip-link" href="#main">Skip to content</a>
     <a class="offer-bar" href="/#plans/trial" hidden><strong>Try Pro free for 3 days.</strong> Then $19.99 a month. Cancel anytime. <span>Start free trial</span></a>
-    <header class="site-header">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
-      <nav aria-label="Site"><a href="/summer-internships">Internships</a><a href="/resume-check">Résumé<span class="seo-wide"> check</span></a><a href="/pricing" aria-current="page">Pricing</a></nav>
-      <div class="account"><a class="button small" href="/">Open<span class="seo-wide"> Internium</span></a></div>
+    <header class="site-header pg-head">
+      <a class="brand" href="/" aria-label="Internium home"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
+      <nav aria-label="Site"><a class="pg-nav-x" href="/summer-internships">Internships</a><a href="/resume-check">Résumé<span class="pg-wide">&nbsp;check</span></a><a href="/pricing" aria-current="page">Pricing</a></nav>
+      <div class="account"><a class="button small" href="/">Open<span class="pg-wide">&nbsp;Internium</span></a></div>
     </header>
 
-    <main id="main" class="page pricing">
-      <div class="pricing-head">
-        <h1>Search free. Go Pro when you’re applying.</h1>
-        <p>Finding internships and research is free for everyone. Pro does the applying work with you: it reads each listing, fills out the form, tailors your résumé and writes your emails.</p>
-        <p class="pricing-try"><a href="/resume-check">See what it can do first: check your résumé free</a></p>
-        <div class="cycle-toggle" data-cycle-toggle role="group" aria-label="Billing period">
-          <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
-          <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Lowest price</span></button>
-        </div>
-      </div>
+    <main id="main" class="pg-main">
+      <div class="pg-sky" aria-hidden="true"></div>
 
-      <div class="plans price-plans">
-        <article class="plan plan-free spot">
-          <h3>Free</h3>
-          <p class="price"><strong>$0</strong><span>for good</span></p>
-          <p class="plan-lead">Everything you need to find opportunities and keep track of them.</p>
-          <ul>
-            <li>Search research programs, labs and internships, with sources for every result</li>
-            <li>4 Local Scout searches a month with a free account</li>
-            <li>A step-by-step guide for every application</li>
-            <li>Save, compare and track applications, with reminders</li>
-            <li>Your 12-month roadmap</li>
-          </ul>
-          <a class="button ghost" href="/">Start searching</a>
-        </article>
-
-        <article class="plan plan-pro">
-          <h3>Pro</h3>
-          <p class="price when-monthly"><s class="was">$24.99</s><strong>$19.99</strong><span>a month, 20% off until March 15</span></p>
-          <p class="price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
-          <div class="plan-buy when-monthly trial-only" hidden>
-            <a class="button" href="/#plans/trial">Try it free for 3 days</a>
-            <ol class="trial-line">
-              <li><b>Today</b><span>$0. Add a card and use 150 AI credits.</span></li>
-              <li><b>In 3 days</b><span>$19.99 a month starts, with 1,000 credits. Cancel before then and pay nothing.</span></li>
-            </ol>
-            <a class="plan-skip" href="/#plans/monthly">Or get Pro now for $19.99 a month</a>
+      <section class="pg-wrap pr-hero" aria-labelledby="pricing-title">
+        <div class="pr-hero-copy">
+          <p class="ds-eyebrow pg-eyebrow"><span class="pg-dot" aria-hidden="true"></span>Pricing</p>
+          <h1 id="pricing-title" class="pg-display">Search free. Go Pro when you’re applying.</h1>
+          <p class="pg-lead">Finding internships and research is free for everyone. Pro does the applying work with you: it reads each listing, fills out the form, tailors your résumé and writes your emails. You check everything before it’s sent.</p>
+          <div class="pr-cycle">
+            <div class="cycle-toggle ds-seg" data-cycle-toggle role="group" aria-label="Billing period">
+              <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
+              <button type="button" data-cycle="season" aria-pressed="false">Season <span class="save">Lowest price</span></button>
+            </div>
           </div>
-          <a class="button no-trial when-monthly" href="/#plans/monthly">Get Pro: $19.99 a month</a>
-          <a class="button when-season" href="/#plans/season">Get Pro: $79 for 4 months</a>
-          <p class="fine">Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.</p>
-          <p class="plan-lead">AI that does the applying work with you.</p>
-          <ul>
-            <li>60 Local Scout searches a month: employers’ own sites near you, ranked by fit</li>
-            <li>1,000 AI credits every month</li>
-            <li>Reads every listing: whether you qualify, the deadline, what they want, how to apply</li>
-            <li>Fills out application forms field by field, and writes the cover letter</li>
-            <li>Tailors your résumé to each listing, line by line</li>
-            <li>Writes your application emails and follow-ups</li>
-            <li>Coach, interview practice, lab briefings and professor emails</li>
+          <ul class="pr-free-line" aria-label="Free for everyone">
+            <li>Search without an account</li>
+            <li>Save and track applications</li>
+            <li>Free résumé check</li>
           </ul>
-        </article>
-
-        <article class="plan plan-diamond">
-          <h3><span class="gem" aria-hidden="true"></span>Diamond</h3>
-          <p class="price"><strong>$49.99</strong><span>a month</span></p>
-          <p class="plan-lead">Everything in Pro, with more room.</p>
-          <ul>
-            <li>Unlimited Local Scout searches (fair use: up to 10 a day)</li>
-            <li>2,500 AI credits every month</li>
-            <li>Priority support by email</li>
-            <li>The Diamond look across Internium</li>
-          </ul>
-          <a class="button" href="/#plans">See Diamond</a>
-          <p class="fine">Secure checkout by Stripe. Cancel anytime. Payments aren’t refunded.</p>
-        </article>
-
-        <article class="plan plan-school spot">
-          <h3>Schools</h3>
-          <p class="price"><strong>Yearly</strong><span>plans from a free pilot</span></p>
-          <p class="plan-lead">Pro for every student, and anonymous numbers for your career office.</p>
-          <ul>
-            <li>Students join with their school email and a code</li>
-            <li>Live outcome numbers, with no names</li>
-            <li>A campus board and a local employer map</li>
-            <li>Messages to groups of students</li>
-          </ul>
-          <a class="button ghost" href="/schools">See school plans</a>
-        </article>
-      </div>
-
-      <aside class="week-offer">
-        <div><strong>Need it for one deadline?</strong><span>7 days of Pro for $6.99: 300 AI credits and 3 Local Scout searches. One payment, no renewal.</span></div>
-        <a class="button ghost" href="/#plans/week">Get one week</a>
-      </aside>
-
-      <section class="pricing-section" aria-labelledby="credits-title">
-        <div class="section-copy">
-          <h2 id="credits-title">What 1,000 credits a month gets you</h2>
-          <p>Each tool spends credits. Local Scout is included and doesn’t use them. Slide to plan your month.</p>
+          <p class="pr-try"><a class="link-button" href="/resume-check">See what it can do first: check your résumé free <span aria-hidden="true">→</span></a></p>
         </div>
-        <div id="credit-calc" class="credit-calc"></div>
+
+        <article class="pr-pro" aria-labelledby="pro-title">
+          <div class="pr-pro-top">
+            <span class="ds-seal s-72" data-follow aria-hidden="true">Pro</span>
+            <div>
+              <p class="ds-eyebrow">Internium Pro</p>
+              <h2 id="pro-title" class="pr-pro-title">Pro does the applying with you.</h2>
+            </div>
+          </div>
+
+          <div class="pr-price-block">
+            <p class="pr-price when-monthly"><s class="was">$24.99</s><strong>$19.99</strong><span>a month, 20% off until March 15</span></p>
+            <p class="pr-price when-season"><strong>$79</strong><span>every 4 months, about $19.75 a month</span></p>
+            <p class="pr-price-note when-monthly">Start by March 15, 2027 and the price stays $19.99 for as long as you keep the plan.</p>
+            <p class="pr-price-note when-season">One payment covers about one application season. Renews every 4 months until you cancel.</p>
+          </div>
+
+          <div class="pr-buy when-monthly trial-only" hidden>
+            <a class="button large block" id="trial-cta" href="/#plans/trial">Start 3-day free trial</a>
+            <p class="pr-terms">$0 today. Card needed. 150 AI credits. Then $19.99 a month unless you cancel.</p>
+            <div class="pr-receipt" data-receipt>
+              <dl class="ds-receipt">
+                <div><dt>Today</dt><dd>$0.00</dd><dd class="ds-receipt-note">150 AI credits</dd></div>
+                <div><dt>In 3 days</dt><dd>$19.99</dd><dd class="ds-receipt-note">then monthly, until you cancel</dd></div>
+              </dl>
+              <p class="ds-receipt-foot">Cancel anytime from your Billing page. Payments aren’t refunded.</p>
+            </div>
+            <a class="pr-skip" id="pro-cta" href="/#plans/monthly">Or get Pro now for $19.99 a month</a>
+          </div>
+          <a class="button large block no-trial when-monthly" href="/#plans/monthly">Get Pro: $19.99 a month</a>
+          <a class="button large block when-season" href="/#plans/season">Get Pro: $79 for 4 months</a>
+          <p class="pr-fine">Secure checkout by Stripe. Cancel anytime: Pro stays on until the end of the period you paid for. Payments aren’t refunded.</p>
+
+          <ul class="pr-features" aria-label="What Pro includes">
+            <li><strong>60 Local Scout searches</strong> a month: employers’ own sites near you, ranked by fit</li>
+            <li><strong>1,000 AI credits</strong> every month</li>
+            <li><strong>Reads each listing:</strong> whether you qualify, the deadline and how to apply</li>
+            <li><strong>Fills out application forms</strong> field by field, and writes the cover letter</li>
+            <li><strong>Tailors your résumé</strong> to each listing, line by line</li>
+            <li><strong>Writes your emails</strong> and follow-ups, sent from your Gmail if you connect it</li>
+            <li><strong>Connect:</strong> find professors and researchers, and write to them well</li>
+            <li><strong>Coach</strong>, interview practice, essay review and recommendation letters</li>
+          </ul>
+        </article>
       </section>
 
-      <section class="pricing-section" aria-labelledby="compare-title">
-        <h2 id="compare-title">Free and Pro, side by side</h2>
-        <div class="compare-wrap">
-          <table class="compare">
-            <thead><tr><th scope="col">What you get</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
+      <section class="pg-wrap pr-week" aria-labelledby="week-title">
+        <div class="ds-ticket pr-ticket">
+          <div class="pr-ticket-main">
+            <span class="ds-stamp">Week pass</span>
+            <h2 id="week-title">One deadline? 7 days of Pro for $6.99.</h2>
+            <p>300 AI credits, 3 Local Scout searches. One payment, no renewal. It ends by itself, so there’s nothing to cancel.</p>
+            <a class="button" href="/#plans/week">Get one week</a>
+          </div>
+          <div class="pr-ticket-stub" aria-hidden="true">
+            <span class="pr-stub-label">Admits one</span>
+            <strong class="pr-stub-price">$6.99</strong>
+            <span class="pr-stub-once">once</span>
+            <span class="pr-stub-dates" data-week-dates>7 days from checkout</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="pg-wrap pr-plans pg-section" aria-labelledby="plans-title">
+        <div class="pg-section-head">
+          <p class="ds-eyebrow">Every plan</p>
+          <h2 id="plans-title" class="pg-h2">Free for good. More room when you need it.</h2>
+        </div>
+        <div class="pr-plan-grid">
+          <article class="pr-plan pr-plan-free">
+            <h3>Free</h3>
+            <p class="pr-plan-price"><strong>$0</strong><span>for good</span></p>
+            <p class="pr-plan-lead">Everything you need to find opportunities and keep track of them.</p>
+            <ul>
+              <li>Search research programs, labs and internships, with sources for every result</li>
+              <li>The free résumé check: a score and your first fixes</li>
+              <li>4 Local Scout searches and 2 Connect searches a month with a free account</li>
+              <li>Save, compare and track applications, with reminders</li>
+              <li>Your 12-month roadmap</li>
+            </ul>
+            <a class="button ghost" href="/">Start searching</a>
+          </article>
+
+          <article class="pr-plan pr-plan-diamond">
+            <h3><span class="pr-gem" aria-hidden="true"></span>Diamond</h3>
+            <p class="pr-plan-price"><strong>$49.99</strong><span>a month</span></p>
+            <p class="pr-plan-lead">Everything in Pro, with more room.</p>
+            <ul>
+              <li>Unlimited Local Scout searches (fair use: up to 10 a day)</li>
+              <li>2,500 AI credits every month</li>
+              <li>Priority support by email</li>
+              <li>The Diamond look across Internium</li>
+            </ul>
+            <a class="button ghost" href="/#plans">See Diamond</a>
+            <p class="pr-plan-fine">Secure checkout by Stripe. Cancel anytime. Payments aren’t refunded.</p>
+          </article>
+
+          <article class="pr-plan pr-plan-school">
+            <h3>Schools</h3>
+            <p class="pr-plan-price"><strong>Yearly</strong><span>plans from a free pilot</span></p>
+            <p class="pr-plan-lead">Pro for every student, and anonymous numbers for your career office.</p>
+            <ul>
+              <li>Students join with their school email and a code</li>
+              <li>Live outcome numbers, with no names</li>
+              <li>A campus board and a local employer map</li>
+              <li>Messages to groups of students</li>
+            </ul>
+            <a class="button ghost" href="/schools">See school plans</a>
+          </article>
+        </div>
+      </section>
+
+      <section class="pg-wrap pr-credits pg-section" aria-labelledby="credits-title">
+        <div class="pr-credits-copy">
+          <p class="ds-eyebrow">Credits</p>
+          <h2 id="credits-title" class="pg-h2">What 1,000 credits a month gets you</h2>
+          <p class="pg-body">Each Pro tool spends a few credits. Local Scout searches are counted on their own and don’t use them. Slide to plan your month.</p>
+        </div>
+        <div id="credit-calc" class="credit-calc pr-calc"></div>
+      </section>
+
+      <section class="pg-wrap pr-compare pg-section" aria-labelledby="compare-title">
+        <div class="pg-section-head">
+          <p class="ds-eyebrow">Side by side</p>
+          <h2 id="compare-title" class="pg-h2">Free and Pro</h2>
+        </div>
+        <div class="pr-table-wrap">
+          <table class="pr-table">
+            <thead><tr><th scope="col">What you get</th><th scope="col">Free</th><th scope="col"><span class="pr-th-pro">Pro</span></th></tr></thead>
             <tbody>
-              <tr><th scope="row">Search research and internships</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Search research and internships</th><td class="pr-y"><span class="ds-sr">Yes</span></td><td class="pr-y"><span class="ds-sr">Yes</span></td></tr>
               <tr><th scope="row">Local Scout</th><td>4 a month, up to 8 postings each</td><td>60 a month, wider and ranked by fit</td></tr>
-              <tr><th scope="row">Application tracker and reminders</th><td>Yes</td><td>Yes</td></tr>
-              <tr><th scope="row">Find the form link and email on a listing</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Application tracker and reminders</th><td class="pr-y"><span class="ds-sr">Yes</span></td><td class="pr-y"><span class="ds-sr">Yes</span></td></tr>
+              <tr><th scope="row">Find the form link and email on a listing</th><td class="pr-y"><span class="ds-sr">Yes</span></td><td class="pr-y"><span class="ds-sr">Yes</span></td></tr>
               <tr><th scope="row">Step-by-step applying</th><td>Guided</td><td>Done with AI</td></tr>
-              <tr><th scope="row">Eligibility and deadline check</th><td>—</td><td>Yes</td></tr>
-              <tr><th scope="row">Application forms filled in</th><td>—</td><td>Yes</td></tr>
+              <tr><th scope="row">Eligibility and deadline check</th><td class="pr-n"><span class="ds-sr">No</span></td><td class="pr-y"><span class="ds-sr">Yes</span></td></tr>
+              <tr><th scope="row">Application forms filled in</th><td class="pr-n"><span class="ds-sr">No</span></td><td class="pr-y"><span class="ds-sr">Yes</span></td></tr>
               <tr><th scope="row">Résumé check</th><td>Score and first fixes</td><td>Every fix, every version</td></tr>
-              <tr><th scope="row">Résumé tailored to each listing</th><td>—</td><td>Yes</td></tr>
+              <tr><th scope="row">Résumé tailored to each listing</th><td class="pr-n"><span class="ds-sr">No</span></td><td class="pr-y"><span class="ds-sr">Yes</span></td></tr>
               <tr><th scope="row">Emails, cover letters and follow-ups</th><td>Templates</td><td>Written for you</td></tr>
-              <tr><th scope="row">Coach and interview practice</th><td>—</td><td>Yes</td></tr>
+              <tr><th scope="row">Connect: professors and researchers</th><td>2 searches a month</td><td>Included</td></tr>
+              <tr><th scope="row">Coach and interview practice</th><td class="pr-n"><span class="ds-sr">No</span></td><td class="pr-y"><span class="ds-sr">Yes</span></td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section class="pricing-section faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Questions</h2>
-        <details class="trial-only" hidden><summary>How does the free trial work?</summary><p>You add a card on Stripe’s checkout and pay $0. For 3 days every Pro tool is on, with 150 AI credits. After 3 days the monthly plan starts at $19.99, unless you cancel on the Billing page before then. One trial per account.</p></details>
-        <details><summary>What’s the week pass?</summary><p>One payment of $6.99 for 7 days of Pro, with 300 AI credits and 3 Local Scout searches. It ends by itself and never renews, so there’s nothing to cancel.</p></details>
-        <details><summary>Can I cancel anytime?</summary><p>Yes. Go to Plans in Internium, open Manage billing and press Cancel. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
-        <details><summary>What’s the season plan?</summary><p>$79 covers four months, which is about one application season. It renews every four months until you cancel. That’s about the same as four months at today’s $19.99, and it stays at $79 when the monthly price goes back to $24.99 on March 15.</p></details>
-        <details><summary>Can I get a refund?</summary><p>No. Payments aren’t refunded, but when you cancel, Pro stays on until the end of the period you paid for. See <a href="/subscriptions">billing and cancelling</a>.</p></details>
-        <details><summary>Is my payment safe?</summary><p>Payments go through Stripe. Internium never sees or stores your card number.</p></details>
-        <details><summary>What happens if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month. A résumé review uses 20 and a coach message uses 2. Local Scout doesn’t use credits.</p></details>
-        <details><summary>Does Internium send applications for me?</summary><p>It fills out everything and writes your emails, but you always press Submit or Send yourself. Employers’ hiring systems only accept applications from the applicant, and it keeps you in control of what goes out.</p></details>
-        <details><summary>Can my school pay for it?</summary><p>If your school has an Internium plan, you get Pro free with your school email. Career offices can <a href="/schools">see school plans</a>.</p></details>
-        <details><summary>Does Internium guarantee an internship?</summary><p>No one can promise that. Internium finds more real openings, helps you apply well, and makes sure you follow up.</p></details>
+      <section class="pg-wrap pr-faq pg-section" aria-labelledby="faq-title">
+        <div class="pr-faq-head">
+          <p class="ds-eyebrow">Questions</p>
+          <h2 id="faq-title" class="pg-h2">Before you pay anything</h2>
+          <p class="pg-body">Still unsure? Write to <a href="mailto:support@internium.app">support@internium.app</a>.</p>
+        </div>
+        <div class="faq-list">
+          <details class="trial-only" hidden><summary>How does the free trial work?</summary><p>You add a card on Stripe’s checkout and pay $0. For 3 days every Pro tool is on, with 150 AI credits. After 3 days the monthly plan starts at $19.99, unless you cancel on the Billing page before then. One trial per account.</p></details>
+          <details><summary>What’s the week pass?</summary><p>One payment of $6.99 for 7 days of Pro, with 300 AI credits and 3 Local Scout searches. It ends by itself and never renews, so there’s nothing to cancel.</p></details>
+          <details><summary>Can I cancel anytime?</summary><p>Yes. Go to Plans in Internium, open Manage billing and press Cancel. Pro stays on until the end of the period you paid for, and you won’t be charged again.</p></details>
+          <details><summary>What’s the season plan?</summary><p>$79 covers four months, which is about one application season. It renews every four months until you cancel. That’s about the same as four months at today’s $19.99, and it stays at $79 when the monthly price goes back to $24.99 on March 15.</p></details>
+          <details><summary>Can I get a refund?</summary><p>No. Payments aren’t refunded, but when you cancel, Pro stays on until the end of the period you paid for. See <a href="/subscriptions">billing and cancelling</a>.</p></details>
+          <details><summary>Is my payment safe?</summary><p>Payments go through Stripe. Internium never sees or stores your card number.</p></details>
+          <details><summary>What happens if I run out of credits?</summary><p>Free features keep working, and your credits refill on the 1st of the month. A résumé review uses 20 and a coach message uses 2. Local Scout doesn’t use credits.</p></details>
+          <details><summary>Does Internium send applications for me?</summary><p>It fills out everything and writes your emails, but you always press Submit or Send yourself. Employers’ hiring systems only accept applications from the applicant, and it keeps you in control of what goes out.</p></details>
+          <details><summary>Can my school pay for it?</summary><p>If your school has an Internium plan, you get Pro free with your school email. Career offices can <a href="/schools">see school plans</a>.</p></details>
+          <details><summary>Does Internium guarantee an internship?</summary><p>No one can promise that. Internium finds more real openings, helps you apply well, and makes sure you follow up.</p></details>
+        </div>
       </section>
 
-      <section class="pricing-cta">
-        <h2>Not sure yet? Try it on your own résumé.</h2>
-        <p>You get a score and your first fixes in about 30 seconds. Free, no account.</p>
-        <div class="row-actions"><a class="button" href="/resume-check">Check my résumé free</a><a class="button ghost" href="/">Find internships</a></div>
+      <section class="pg-wrap pr-close pg-section" aria-labelledby="close-title">
+        <div class="pr-close-card">
+          <div class="pr-close-copy">
+            <p class="ds-eyebrow">Free résumé check</p>
+            <h2 id="close-title" class="pg-h2">Not sure yet? Try it on your own résumé.</h2>
+            <p class="pg-body">You get a score and your first fixes in about 30 seconds. Free, no account.</p>
+            <div class="pg-actions"><a class="button" href="/resume-check">Check my résumé free</a><a class="button quiet" href="/">Find internships</a></div>
+          </div>
+          <figure class="pr-close-sheet ds-paper" aria-label="An example score">
+            <figcaption class="pg-example">Example</figcaption>
+            <div class="pr-mini-dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="44" pathLength="100" /><circle class="f" cx="50" cy="50" r="44" pathLength="100" /></svg><strong>68</strong></div>
+            <p class="pr-mini-line pr-mini-b">Responsible for the robotics club’s social media.</p>
+            <p class="pr-mini-line pr-mini-a"><mark>Planned, filmed and posted a weekly build video</mark> for the robotics club.</p>
+          </figure>
+        </div>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <span>Internium</span>
-      <a href="/summer-internships">Internships</a><a href="/reu-programs">REU programs</a><a href="/guides">Guides</a><a href="/">Open Internium</a><a href="/pricing">Pricing</a><a href="/schools">For schools</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Billing and cancelling</a><a href="mailto:support@internium.app">Contact</a>
+    <footer class="site-footer pg-foot">
+      <div class="pg-foot-brand"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a><p>Every light is a real opening.</p></div>
+      <nav class="pg-foot-links" aria-label="More">
+        <a href="/summer-internships">Internships</a><a href="/reu-programs">REU programs</a><a href="/guides">Guides</a><a href="/resume-check">Résumé check</a><a href="/">Open Internium</a><a href="/pricing">Pricing</a><a href="/schools">For schools</a><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subscriptions">Billing and cancelling</a><a href="mailto:support@internium.app">Contact</a>
+      </nav>
     </footer>
   </body>
 </html>
