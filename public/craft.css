@@ -98,3 +98,8 @@ body:has(#view-plans:not([hidden])) .offer-dock { display: none; }
 /* A toast speaks first; the shortlist pill and the offer line step back until it has gone. */
 .offer-dock, .shortlist-pill { transition: opacity var(--d-2) var(--ease-out), visibility 0s; }
 body:has(.toast.show:not([hidden])) :is(.offer-dock, .shortlist-pill) { opacity: 0; visibility: hidden; transition: opacity var(--d-2) var(--ease-out), visibility 0s linear var(--d-2); }
+
+/* Phones: the shared window is a full-width sheet, whatever app.css sets for larger screens. */
+@media (max-width: 640px) {
+  body.app-body :is(dialog.dialog, dialog.dialog.wide, dialog.upsell-dialog) { box-sizing: border-box; width: 100%; max-width: 100%; margin: auto 0 0; }
+}
