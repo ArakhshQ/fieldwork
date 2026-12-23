@@ -144,11 +144,11 @@ function actions(item, from) {
   // Save and Track come from cards.js lazily, so this sheet stays light for Home's board.
   const row = el('div', null, 'ls-row-actions');
   box.append(row);
-  import('./cards.js').then(({ saveButton, trackButton }) => {
+  import('./cards.js').then((cards) => {
     if (!row.isConnected && current !== item) return;
-    const save = saveButton(item, { from: 'listing', label: true });
+    const save = cards.saveButton(item, { from: 'listing', label: true });
     save.classList.add('button', 'ghost');
-    row.append(save, trackButton(item, 'button ghost'));
+    row.append(save, cards.trackButton(item, 'button ghost'));
   });
   return box;
 }
