@@ -1346,3 +1346,16 @@ dialog.upsell-dialog .upsell-free { margin: 0; color: var(--fg-3); font-size: va
 #view-ai .fix .before small { display: inline-block; width: 100%; }
 #view-ai .fix .before { display: block; }
 #view-ai .fix .before small { display: inline-block; width: 100%; margin-bottom: 2px; text-decoration: none; }
+@media (max-width: 640px) {
+  #view-plans .cycle-toggle { display: flex; width: 100%; }
+  #view-plans .cycle-toggle > button { flex: 1 1 auto; justify-content: center; padding: 0 12px; white-space: nowrap; }
+  #view-plans .cycle-toggle .save { font-size: 0.6875rem; }
+  #view-plans .pl-pro-top { grid-template-columns: 56px minmax(0, 1fr); gap: var(--s-3) var(--s-4); }
+  #view-plans .pl-pro-id { display: contents; }
+  #view-plans .pl-seal { --seal: 56px; }
+  #view-plans .pl-pro h3 { align-self: center; }
+  #view-plans .pl-pitch { grid-column: 1 / -1; }
+  #view-plans .plan { padding: var(--s-5); }
+  :root body #view-plans .plan-pro.pl-pro { padding: var(--s-5); }
+  #view-plans .pl-pro .price strong { font-size: 4.25rem; }
+}
