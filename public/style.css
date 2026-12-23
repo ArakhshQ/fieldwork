@@ -3331,11 +3331,6 @@ textarea[readonly] { background: rgba(0, 0, 0, 0.02); border-color: var(--line);
   .tool-body.connect.with-side { grid-template-columns: minmax(0, 1fr); }
   .connect-side { position: static; order: 2; }
 }
-@media (min-width: 1180px) {
-  #view-discover:not([hidden]):has(.discover-recent:not([hidden])) { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 24px; align-items: start; }
-  #view-discover:has(.discover-recent:not([hidden])) > * { grid-column: 2; min-width: 0; }
-  #view-discover:has(.discover-recent:not([hidden])) > .discover-recent { grid-column: 1; grid-row: 1 / span 8; position: sticky; top: 84px; }
-}
 .discover-recent { margin: 14px 0; }
 
 /* Connect's search: gold glass like its plate on Home, with a microphone beside the box. */
@@ -3411,11 +3406,11 @@ body[data-tier='diamond'] :is(.home-connect, .connect-hero) .free-note { display
 body[data-tier='pro'] .home-connect .free-note { display: none; }
 
 /* ---- The page wears the plan: what you find sits on silver (Free), gold (Pro) or diamond glass ---- */
-body[data-tier='pro'] :is(.results .card, .connect-card, .side-recent, .side-meter, .scout-result, .result-section) {
+body[data-tier='pro'] :is(.connect-card, .side-meter, .scout-result, .result-section) {
   border-color: rgba(255, 236, 170, 0.46); background: var(--glare), var(--glass-gold-soft);
   box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 22px 44px -26px rgba(0, 0, 0, 0.272), 0 0 34px -22px rgba(226, 195, 106, 0.6);
 }
-body[data-tier='diamond'] :is(.results .card, .connect-card, .side-recent, .side-meter, .scout-result, .result-section) {
+body[data-tier='diamond'] :is(.connect-card, .side-meter, .scout-result, .result-section) {
   border-color: rgba(214, 240, 255, 0.6); background: var(--glare), var(--glass-diamond-soft);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 22px 44px -26px rgba(0, 0, 0, 0.272), 0 0 40px -20px rgba(170, 225, 255, 0.7);
 }

@@ -39,33 +39,40 @@
     <aside class="sidebar" aria-label="Internium">
       <a class="brand" href="#home" aria-label="Internium home">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span>Internium</span>
-        <span class="brand-tag">AI for your career</span>
+        <span class="brand-name">Internium</span>
       </a>
       <nav class="side-nav" aria-label="Main">
-        <a href="#home" data-view="home" data-icon="home">Home</a>
-        <a href="#discover" data-view="discover" data-icon="compass">Discover</a>
-        <a href="#ai/connect" data-view="connect" data-icon="people">Connect</a>
-        <a href="#saved" data-view="saved" data-icon="bookmark">Saved <span class="count" id="saved-count">0</span></a>
-        <a href="#applications" data-view="applications" data-icon="board">Applications</a>
-        <a href="#roadmap" data-view="roadmap" data-icon="calendar">Roadmap</a>
-        <a href="#ai" data-view="ai" data-icon="sparkle">AI Studio <span class="pro-badge">Pro</span></a>
-        <a href="#campus" data-view="campus" data-icon="campus" id="campus-nav" hidden>Campus</a>
-        <a href="#plans" data-view="plans" data-icon="crown">Plans</a>
+        <a href="#home" data-view="home" data-icon="home"><span class="nav-label">Home</span></a>
+        <a href="#discover" data-view="discover" data-icon="compass"><span class="nav-label">Discover</span></a>
+        <a href="#ai/connect" data-view="connect" data-icon="people"><span class="nav-label">Connect</span></a>
+        <a href="#saved" data-view="saved" data-icon="bookmark"><span class="nav-label">Saved</span><span class="count" id="saved-count">0</span></a>
+        <a href="#applications" data-view="applications" data-icon="board"><span class="nav-label">Apps</span></a>
+        <a href="#roadmap" data-view="roadmap" data-icon="calendar"><span class="nav-label">Roadmap</span></a>
+        <a href="#ai" data-view="ai" data-icon="sparkle"><span class="pro-badge">Pro</span><span class="nav-label">Studio</span></a>
+        <a href="#campus" data-view="campus" data-icon="campus" id="campus-nav" hidden><span class="nav-label">Campus</span></a>
+        <a href="#plans" data-view="plans" data-icon="crown"><span class="nav-label">Plans</span></a>
       </nav>
       <div class="side-foot">
+        <a href="#plans/billing" class="rail-credits" id="rail-credits" hidden>
+          <span class="rail-credits-ring" aria-hidden="true"></span>
+          <span class="rail-credits-text" id="rail-credits-text">Credits</span>
+        </a>
         <a href="#profile" class="me" data-view="profile">
           <span class="avatar" id="me-avatar">?</span>
           <span class="me-text"><strong id="me-name">Your profile</strong><small id="me-plan">Free</small></span>
         </a>
-        <button id="account-button" class="account-button" hidden>Sign in</button>
+        <button type="button" id="account-button" class="account-button" hidden>Sign in</button>
       </div>
     </aside>
 
     <a class="offer-bar" href="/#plans/trial" hidden><strong>Try Pro free for 3 days.</strong> Then $19.99 a month. Cancel anytime. <span>Start free trial</span></a>
     <header class="topbar">
       <a class="brand" href="#home" aria-label="Internium home"><span class="brand-mark" aria-hidden="true"></span><span>Internium</span></a>
-      <span class="top-me"><a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a></span>
+      <span class="top-me">
+        <a href="#saved" class="top-saved" id="top-saved" data-view="saved" data-icon="bookmark" aria-label="Saved"><span class="count" id="top-saved-count" hidden>0</span></a>
+        <button type="button" class="button small top-signin" id="top-signin" hidden>Sign in</button>
+        <a href="#profile" class="avatar" id="top-avatar" aria-label="Profile">?</a>
+      </span>
     </header>
 
     <main id="main">
@@ -289,9 +296,9 @@
 
       <!-- Discover -------------------------------------------------------- -->
       <section id="view-discover" class="view discover" data-view="discover" hidden>
-        <div class="hero">
-          <p class="eyebrow-line">Discover</p>
-          <h1 class="hero-title">Find research and internships.</h1>
+        <div class="hero disc-hero">
+          <p class="eyebrow-line disc-eyebrow"><span>Discover</span><span class="disc-live" id="disc-live" hidden><span class="ds-live" aria-hidden="true"></span><span id="disc-live-text"></span></span></p>
+          <h1 class="hero-title">Find what’s open.</h1>
           <form id="search-form" class="sentence" autocomplete="off">
             <span class="word">I’m looking for</span>
             <button type="button" class="slot" data-picker="type" aria-haspopup="dialog" id="slot-type">
@@ -300,7 +307,7 @@
             <span class="word">in</span>
             <span class="slot-field">
               <label for="query" class="visually-hidden">Field, role or interest</label>
-              <input id="query" name="q" required minlength="2" maxlength="240" placeholder="biomedical engineering" />
+              <input id="query" name="q" required minlength="2" maxlength="240" placeholder="biomedical engineering" enterkeyhint="search" />
             </span>
             <button type="button" class="slot" data-picker="place" aria-haspopup="dialog" id="slot-place">
               anywhere
@@ -311,7 +318,7 @@
             <button class="go" id="submit" data-icon="arrow"><span>Search</span></button>
           </form>
 
-          <div class="quick" role="group" aria-label="Quick preferences">
+          <div class="quick ds-rail" role="group" aria-label="Quick preferences">
             <button type="button" class="chip" data-flag="paid" aria-pressed="false">Paid or funded</button>
             <button type="button" class="chip" data-flag="remote" aria-pressed="false">Remote OK</button>
             <button type="button" class="chip" data-flag="noExperience" aria-pressed="false">No experience needed</button>
@@ -332,16 +339,22 @@
           Search is unavailable right now. Your saved items and applications still work.
         </div>
 
-        <div class="search-modes" aria-label="Two ways to search">
-          <button type="button" class="search-mode" data-mode="find">
-            <span class="search-mode-tag">Instant · nationwide</span>
-            <strong>Search the list</strong>
-            <span id="find-mode-text">Internships, research programs and labs, in seconds.</span>
+        <div class="search-modes" role="group" aria-label="Two ways to search">
+          <button type="button" class="search-mode" data-mode="find" aria-pressed="true">
+            <span class="search-mode-glyph find" aria-hidden="true"></span>
+            <span class="search-mode-text">
+              <strong>Search the list</strong>
+              <span class="search-mode-tag">Instant · nationwide</span>
+              <span class="search-mode-desc" id="find-mode-text">Internships, summer research programs and new labs, in seconds.</span>
+            </span>
           </button>
-          <button type="button" class="search-mode scout" data-mode="scout">
-            <span class="search-mode-tag">Live · near you · 1–2 minutes</span>
-            <strong>Local Scout</strong>
-            <span>AI reads local employers’ own sites and keeps what’s open.</span>
+          <button type="button" class="search-mode scout" data-mode="scout" aria-pressed="false" aria-controls="discover-scout">
+            <span class="search-mode-glyph scout" aria-hidden="true"></span>
+            <span class="search-mode-text">
+              <strong>Local Scout</strong>
+              <span class="search-mode-tag">Live · near you · 1–2 minutes</span>
+              <span class="search-mode-desc">Reads the websites of hospitals, labs, local companies and city offices near you, and keeps only what’s still open.</span>
+            </span>
           </button>
         </div>
 
@@ -351,21 +364,23 @@
 
         <section class="results" aria-labelledby="result-title">
           <div class="results-head">
-            <div>
+            <div class="results-title">
               <h2 id="result-title">Start with an idea</h2>
               <p id="status" class="status" role="status" aria-live="polite">
                 Pick one, or write your own above.
               </p>
+              <div id="understood" class="understood" hidden></div>
             </div>
             <div class="results-tools" id="results-tools" hidden>
-              <div class="refine" role="group" aria-label="Narrow these results">
+              <div class="refine ds-rail" role="group" aria-label="Narrow these results">
                 <button type="button" class="chip small" data-refine="open" aria-pressed="false">Open wording only</button>
                 <button type="button" class="chip small" data-refine="funding" aria-pressed="false">Mentions funding</button>
                 <button type="button" class="chip small" data-refine="official" aria-pressed="false">University or employer sites</button>
               </div>
-              <label class="sort">Sort
+              <label class="sort"><span>Sort</span>
                 <select id="sort">
                   <option value="relevance">Best match</option>
+                  <option value="deadline">Deadline soonest</option>
                   <option value="source">University or employer first</option>
                   <option value="title">Title A–Z</option>
                 </select>
@@ -375,6 +390,7 @@
           <p id="warnings" class="warnings" role="status"></p>
 
           <div id="starters" class="starters">
+            <p class="starters-head ds-eyebrow">Or start with one of these</p>
             <button type="button" data-preset='{"q":"neuroscience","type":"research","city":"Boston","state":"Massachusetts","season":"Summer 2027"}'>
               research in <em>neuroscience</em> near <em>Boston, MA</em> for <em>summer 2027</em>
             </button>
@@ -390,34 +406,57 @@
           </div>
 
           <section id="campus-strip" class="campus-strip" hidden></section>
-          <div id="cards" class="cards" aria-live="off"></div>
-          <div id="empty" class="empty" hidden>
-            <h3 id="empty-title"></h3>
-            <p id="empty-text"></p>
+          <div class="results-layout" id="results-layout">
+            <div class="results-list">
+              <div id="cards" class="cards" aria-live="off"></div>
+              <div id="empty" class="empty" hidden>
+                <span class="ds-empty-glyph" aria-hidden="true"></span>
+                <h3 id="empty-title"></h3>
+                <p id="empty-text"></p>
+                <div class="empty-actions" id="empty-actions"></div>
+              </div>
+              <div id="web-more" class="web-more" hidden>
+                <span class="web-more-glyph" aria-hidden="true"></span>
+                <div class="web-more-copy">
+                  <p class="ds-eyebrow">Local Scout</p>
+                  <p id="web-more-text">These are live postings from employer job boards. Want more?</p>
+                </div>
+                <button type="button" class="button gold" id="web-more-button" data-icon="target"><span>Scout my area</span><em class="free-badge" id="web-more-badge">Free daily</em></button>
+              </div>
+              <details id="search-details" class="search-details" hidden>
+                <summary>What we searched for</summary>
+                <ul id="query-list"></ul>
+              </details>
+            </div>
+            <aside class="results-side" id="results-side" aria-label="Where these results are" hidden>
+              <div class="results-map" id="results-map" hidden>
+                <div class="results-atlas" id="results-atlas" aria-hidden="true"></div>
+                <button type="button" class="results-map-toggle" id="results-map-toggle" aria-expanded="false">Bigger map</button>
+              </div>
+              <div class="results-where" id="results-where"></div>
+            </aside>
           </div>
-          <div id="web-more" class="web-more" hidden>
-            <p id="web-more-text">These are live postings from employer job boards. Want more?</p>
-            <button type="button" class="button gold" id="web-more-button" data-icon="target"><span>Scout my area</span><em class="free-badge" id="web-more-badge">Free daily</em></button>
-          </div>
-          <details id="search-details" class="search-details" hidden>
-            <summary>What we searched for</summary>
-            <ul id="query-list"></ul>
-          </details>
         </section>
       </section>
 
       <!-- Saved ----------------------------------------------------------- -->
       <section id="view-saved" class="view page" data-view="saved" hidden>
-        <div class="page-head">
+        <div class="page-head saved-head">
           <p class="eyebrow-line">Saved</p>
           <h1>Your shortlist</h1>
           <p id="saved-sub">Tick two or three to compare them.</p>
+          <div class="saved-stats" id="saved-stats" hidden></div>
         </div>
-        <div id="saved-cards" class="cards"></div>
+        <div class="saved-tools" id="saved-tools" hidden>
+          <div class="ds-seg" role="group" aria-label="Show" id="saved-filter"></div>
+          <div class="ds-seg" role="group" aria-label="Order" id="saved-order"></div>
+        </div>
+        <ol id="saved-cards" class="cards saved-list"></ol>
         <div id="saved-empty" class="empty" hidden>
+          <span class="ds-empty-glyph" aria-hidden="true"></span>
           <h3>Nothing saved yet</h3>
-          <p>Use the bookmark on any result to keep it here.</p>
-          <a class="button" href="#discover">Find opportunities</a>
+          <p>Tap the bookmark on any listing to keep it here, with its deadline counting down.</p>
+          <a class="button" href="#discover">Find what’s open</a>
         </div>
         <div id="compare-tray" class="compare-tray" hidden>
           <span id="compare-count">0 selected</span>
@@ -429,16 +468,17 @@
       <!-- Applications ---------------------------------------------------- -->
       <section id="view-applications" class="view page" data-view="applications" hidden>
         <div id="board-area">
-          <div class="page-head">
+          <div class="page-head apps-head">
             <p class="eyebrow-line">Applications</p>
             <h1>Everything you’re applying to</h1>
-            <p>Open a card to work through it, step by step.</p>
+            <p>Open one to work through it, step by step.</p>
             <div class="page-actions">
-              <button type="button" class="button" id="add-application">Add an application</button>
+              <button type="button" class="button" id="add-application" data-icon="plus"><span>Add an application</span></button>
               <button type="button" class="button ghost" id="check-replies" hidden>Check Gmail for replies</button>
-              <button type="button" class="button ghost" id="export-data">Export my data</button>
+              <button type="button" class="button quiet" id="export-data" data-icon="download"><span>Export my data</span></button>
             </div>
           </div>
+          <div class="apps-stages ds-seg" id="apps-stages" role="tablist" aria-label="Stages"></div>
           <div id="board" class="board"></div>
         </div>
         <div id="workspace" class="workspace" hidden></div>
@@ -656,10 +696,10 @@
       <a href="#discover" data-view="discover" data-icon="compass"><span>Discover</span></a>
       <a href="#ai/connect" data-view="connect" data-icon="people"><span>Connect</span></a>
       <a href="#applications" data-view="applications" data-icon="board"><span>Apps</span></a>
-      <a href="#ai" data-view="ai" data-icon="sparkle"><span>AI</span></a>
+      <a href="#ai" data-view="ai" data-icon="sparkle"><span>Studio</span></a>
       <a href="#campus" data-view="campus" data-icon="campus" id="campus-tab" hidden><span>Campus</span></a>
-      <a href="#profile" data-view="profile" data-icon="user"><span>Me</span></a>
     </nav>
+    <a href="#saved" class="shortlist-pill" id="shortlist-pill" hidden><span class="shortlist-dot" aria-hidden="true"></span><span id="shortlist-text">Saved</span><span class="shortlist-go" data-icon="arrow" aria-hidden="true"></span></a>
 
     <!-- Shared layers -------------------------------------------------------- -->
     <div id="picker" class="picker" role="dialog" aria-modal="false" hidden></div>
@@ -667,7 +707,7 @@
       <button class="close" id="dialog-close" aria-label="Close">×</button>
       <div id="dialog-body"></div>
     </dialog>
-    <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <dialog id="drawer" class="drawer ds-sheet" aria-labelledby="drawer-title">
       <button class="close" id="drawer-close" aria-label="Close">×</button>
       <h2 id="drawer-title">More filters</h2>
       <label>Study level
@@ -689,7 +729,7 @@
       </label>
       <label class="check"><input type="checkbox" id="f-social" /> Include posts from Reddit, LinkedIn and other communities</label>
       <label class="check"><input type="checkbox" id="f-closed" /> Show results that say applications are closed</label>
-      <p class="fine">These preferences shape the search. Results can still miss them, so check each listing.</p>
+      <p class="fine drawer-fine">These preferences shape the search. Results can still miss them, so check each listing.</p>
       <div class="form-actions">
         <button type="button" class="button" id="drawer-apply">Done</button>
         <button type="button" class="link-button" id="drawer-reset">Reset all filters</button>
