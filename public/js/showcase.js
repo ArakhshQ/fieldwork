@@ -77,6 +77,13 @@ export function mountShowcase() {
 
   let at = 0;
   let picked = false;
+  let seen = false;
+  let next = 0;
+  // Each example stays 6.5 s from the moment it is shown; the cycle stops once someone picks one.
+  const schedule = () => {
+    clearTimeout(next);
+    if (!reducedMotion()) next = setTimeout(() => (seen && !picked && !document.hidden && box.isConnected ? paint((at + 1) % EXAMPLES.length, true) : schedule()), 6500);
+  };
   const paint = (i, animate) => {
     at = i;
     const x = EXAMPLES[i];
@@ -89,6 +96,7 @@ export function mountShowcase() {
       fix.classList.add('play');
     }
     [...dots.children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    if (animate) schedule();
   };
   EXAMPLES.forEach((x, i) => {
     const b = el('button', null, 'sheet-dot');
@@ -108,7 +116,6 @@ export function mountShowcase() {
   };
   if (reducedMotion() || !('IntersectionObserver' in window)) return fill();
 
-  let seen = false;
   let scored = false;
   new IntersectionObserver((entries) => {
     seen = entries.some((e) => e.isIntersecting);
@@ -124,10 +131,9 @@ export function mountShowcase() {
         if (t < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
-      setTimeout(() => paint(at, true), 500);
+      setTimeout(() => paint(at, true), 250);
     }
   }, { threshold: 0.45 }).observe(sheet);
   sheet.addEventListener('pointerenter', () => (picked = true));
   sheet.addEventListener('focusin', () => (picked = true));
-  setInterval(() => seen && !picked && !document.hidden && box.isConnected && paint((at + 1) % EXAMPLES.length, true), 6000);
 }

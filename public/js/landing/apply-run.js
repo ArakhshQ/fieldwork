@@ -131,14 +131,18 @@ function build(host) {
   mail.append(to, subj, body, foot);
   email.append(mail);
 
-  // The checkpoint.
+  // The status line at the foot of the stage: what Pro is doing, then the gold checkpoint.
   const check = h('div', 'lp-run-check');
   check.setAttribute('role', 'status');
+  const dot = h('span', 'ds-live');
+  dot.setAttribute('aria-hidden', 'true');
   const seal = h('span', 'ds-seal s-40');
   seal.setAttribute('aria-hidden', 'true');
   const ct = h('div');
-  ct.append(h('strong', null, 'Your turn: review and send.'), h('span', null, 'Nothing goes out until you press send.'));
-  check.append(seal, ct);
+  const what = h('strong');
+  const sub = h('span');
+  ct.append(what, sub);
+  check.append(dot, seal, ct);
 
   const panels = h('div', 'lp-run-panels');
   panels.append(listing, form, resume, email);
@@ -148,15 +152,13 @@ function build(host) {
   const segs = h('div', 'lp-run-segs');
   segs.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < TOTAL; i++) segs.append(h('span'));
-  const now = h('p', 'lp-run-now');
-  now.setAttribute('aria-live', 'polite');
   const replay = h('button', 'link-button lp-run-replay', 'Replay');
   replay.type = 'button';
   replay.prepend(glyph('replay'));
-  bar.append(segs, now, replay);
+  bar.append(segs, replay);
 
   host.replaceChildren(stage, bar);
-  return { stage, panels, check, segs, now, replay, typers, body };
+  return { stage, panels, check, what, sub, segs, replay, typers, body };
 }
 
 const STEP_PANEL = ['listing', 'listing', 'form', 'resume', 'email', 'email'];
@@ -187,7 +189,10 @@ export function mountApplyRun(host, { autoplay = true, steps = null, scroll = nu
       if (i === step) li.setAttribute('aria-current', 'step');
       else li.removeAttribute('aria-current');
     });
-    ui.now.textContent = names[step] ? `${step < TOTAL - 1 ? `Step ${step + 1} of 5: ` : ''}${names[step]}` : '';
+    const done = step >= TOTAL - 1;
+    ui.check.classList.toggle('is-gold', done);
+    ui.what.textContent = done ? 'Your turn: review and send.' : names[step] || '';
+    ui.sub.textContent = done ? 'Nothing goes out until you press send.' : `Step ${step + 1} of 5 · on the example listing`;
     const go = animate && !reduced();
     // Each step's own small motion; earlier steps show their finished state.
     let delay = 0;
