@@ -1,1 +1,184 @@
 /* atlas.css: The night atlas: canvas host, glow fallback, legend, city and dark-area sheets (atlas builder). Loaded after /ds.css; see docs/design/DIRECTION.md. */
+
+/* ---- The host ---------------------------------------------------------------------------------
+   Host rules sit inside :where() (no specificity), so landing's own placement of #home-atlas
+   (absolute, full-bleed) always wins. The first paint is pure CSS: the night sky, a warm glow
+   where the country will light up, and grain. It needs no script, and it stays when WebGL and
+   canvas are both missing. */
+:where(.atlas) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--night-0, #060709);
+  background-image:
+    var(--grain),
+    radial-gradient(70% 46% at 64% 40%, rgba(255, 180, 92, 0.075), transparent 70%),
+    radial-gradient(38% 26% at 82% 32%, rgba(255, 241, 220, 0.06), transparent 72%),
+    radial-gradient(30% 22% at 47% 36%, rgba(255, 241, 220, 0.035), transparent 72%),
+    radial-gradient(120% 70% at 50% 108%, rgba(10, 11, 14, 1), rgba(6, 7, 9, 0) 70%);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+}
+/* Phones: the country recedes up the screen, so the glow sits higher and wider. */
+@media (max-aspect-ratio: 1/1) {
+  :where(.atlas) {
+    background-image:
+      var(--grain),
+      radial-gradient(90% 32% at 56% 26%, rgba(255, 180, 92, 0.08), transparent 72%),
+      radial-gradient(40% 16% at 80% 30%, rgba(255, 241, 220, 0.07), transparent 72%),
+      radial-gradient(34% 14% at 24% 20%, rgba(255, 241, 220, 0.04), transparent 72%),
+      linear-gradient(180deg, rgba(6, 7, 9, 0) 40%, var(--night-1, #0a0b0e) 100%);
+  }
+}
+
+/* With no renderer at all, the flat dot-matrix US keeps the map readable. */
+:where(.atlas[data-atlas='none'])::before {
+  content: '';
+  position: absolute;
+  inset: 8% 4% 18% 30%;
+  background: url('/atlas/us.svg') center / contain no-repeat;
+  opacity: 0.16;
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  :where(.atlas[data-atlas='none'])::before { inset: 6% 4% 52% 4%; }
+}
+
+/* ---- The canvas -------------------------------------------------------------------------------
+   Fades in over the glow on its first frame (650 ms; instant with reduced motion, see ds.css). */
+.atlas-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--d-5, 650ms) var(--ease-out, ease-out);
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.atlas.is-lit > .atlas-canvas { opacity: 1; }
+.atlas--still > .atlas-canvas { cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .atlas--hero > .atlas-canvas,
+  .atlas--strip > .atlas-canvas { cursor: crosshair; }
+}
+
+/* A scrim so the words on the hero stay readable over the lights: under the text on phones,
+   to the left of the country on desktop. It dims light, never hides the data. */
+.atlas--hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6, 7, 9, 0.55) 0%, rgba(6, 7, 9, 0) 14%),
+    linear-gradient(0deg, var(--night-1, #0a0b0e) 0%, rgba(10, 11, 14, 0.86) 30%, rgba(10, 11, 14, 0.35) 48%, rgba(10, 11, 14, 0) 62%);
+}
+@media (min-aspect-ratio: 21/20) {
+  .atlas--hero::after {
+    background:
+      linear-gradient(90deg, rgba(10, 11, 14, 0.9) 0%, rgba(10, 11, 14, 0.62) 26%, rgba(10, 11, 14, 0) 46%),
+      linear-gradient(0deg, var(--night-1, #0a0b0e) 0%, rgba(10, 11, 14, 0) 22%);
+  }
+}
+
+/* ---- The strip (Discover's results map) ---------------------------------------------------------- */
+.atlas--strip { border-radius: inherit; }
+.atlas--strip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--ln-1, rgba(243, 239, 231, 0.08));
+}
+
+/* ---- Legend: what the colours mean (landing places it; built by atlasLegend()) -------------------- */
+.atlas-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  color: var(--fg-3);
+  font-size: var(--fs-meta, 0.8125rem);
+  font-weight: 450;
+  line-height: 1.4;
+}
+.atlas-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: var(--fg-2);
+}
+.atlas-key::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--light-intern);
+  box-shadow: 0 0 6px 1px rgba(255, 241, 220, 0.55);
+}
+.atlas-key--program::before {
+  width: 8.4px;
+  height: 8.4px;
+  background: var(--light-program);
+  box-shadow: 0 0 8px 1px rgba(255, 180, 92, 0.55);
+}
+.atlas-key--lab::before {
+  width: 4px;
+  height: 4px;
+  background: var(--light-lab);
+  box-shadow: 0 0 5px 1px rgba(143, 179, 224, 0.5);
+}
+.atlas-switch {
+  min-height: 44px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  background: transparent;
+  color: var(--fg-3);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--d-2, 200ms) var(--ease-out, ease-out), background-color var(--d-2, 200ms) var(--ease-out, ease-out);
+}
+.atlas-switch:hover { background: var(--sf-3); color: var(--fg-2); }
+.atlas-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.atlas-switch[aria-pressed='false']::before { background: transparent; box-shadow: inset 0 0 0 1px var(--light-lab); }
+.atlas-switch[aria-pressed='true'] { color: var(--fg-1); }
+.atlas-switch-hint { color: var(--fg-3); }
+.atlas-fine { flex-basis: 100%; margin: 0; color: var(--fg-3); font-size: var(--fs-meta, 0.8125rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-canvas { transition: none; }
+}
+
+/* ---- The remote ring's label (decorative; landing says the count in words too) ------------------ */
+.atlas-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: var(--r-pill, 999px);
+  background: rgba(17, 19, 24, 0.86);
+  box-shadow: 0 0 0 1px var(--ln-2, rgba(243, 239, 231, 0.14));
+  color: var(--fg-1);
+  font-size: var(--fs-meta, 0.8125rem);
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(calc(var(--tx, 0px) - 50%), calc(var(--ty, 0px) - 100% - 10px));
+  animation: atlas-tag-in var(--d-3, 320ms) var(--ease-out, ease-out) both;
+}
+.atlas-tag[hidden] { display: none; }
+@keyframes atlas-tag-in { from { opacity: 0; } to { opacity: 1; } }

@@ -12,11 +12,19 @@ function albers(lat1, lat2, lat0, lon0) {
   const n = (Math.sin(p1) + Math.sin(p2)) / 2;
   const c = Math.cos(p1) ** 2 + 2 * n * Math.sin(p1);
   const r0 = Math.sqrt(c - 2 * n * Math.sin(lat0 * RAD)) / n;
-  return (lon, lat) => {
+  const f = (lon, lat) => {
     const t = n * (lon - lon0) * RAD;
     const r = Math.sqrt(c - 2 * n * Math.sin(lat * RAD)) / n;
     return [r * Math.sin(t), r0 - r * Math.cos(t)];
   };
+  // The inverse: projected [x, y] back to [lon, lat].
+  f.inverse = (x, y) => {
+    const r = Math.hypot(x, r0 - y);
+    const s = (c - (r * n) ** 2) / (2 * n);
+    if (Math.abs(s) > 1) return null;
+    return [lon0 + Math.atan2(x, r0 - y) / n / RAD, Math.asin(s) / RAD];
+  };
+  return f;
 }
 
 // Each region: a projection, the bounds of its projected land, and where it sits in the box.
@@ -59,6 +67,23 @@ export function project(lon, lat) {
     }
     default: return null;
   }
+}
+
+/**
+ * [x, y] in the 1000 x 620 box back to [lon, lat] for the lower 48 states; null outside them
+ * (the insets and the sea). Used to say where a tap on the map landed.
+ */
+export function unproject(x, y) {
+  x = Number(x); y = Number(y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const ll = L48.f.inverse((x - L48.ox) / L48.k + L48.x0, L48.y1 - (y - L48.oy) / L48.k);
+  return ll && region(ll[0], ll[1]) === 'L48' ? ll : null;
+}
+
+/** Miles between two [lon, lat] points (great circle). */
+export function miles(a, b) {
+  const h = Math.sin(((b[1] - a[1]) * RAD) / 2) ** 2 + Math.cos(a[1] * RAD) * Math.cos(b[1] * RAD) * Math.sin(((b[0] - a[0]) * RAD) / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 /** The inset frames, for drawing a hairline box around them. */
