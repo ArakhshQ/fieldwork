@@ -26,8 +26,8 @@ export function loadAtlasData({ signal } = {}) {
 const KINDS = ['internship', 'program', 'lab'];
 const COLOR = [[1, 0.945, 0.863], [1, 0.706, 0.361], [0.561, 0.702, 0.878]]; // --light-intern, -program, -lab
 const SIZE = [1, 1.4, 0.6];
-const KIND_GAIN = [1, 1, 0.75];
-const MATCH = 1.3, DIM = 0.06;
+const KIND_GAIN = [1, 1, 0.95];
+const MATCH = 1.3, DIM = 0.06, DIM_RESULTS = 0.14;
 const RAD = Math.PI / 180;
 const TOUCH = 28; // touch radius (CSS px)
 const DARK_MILES = 60;
@@ -188,7 +188,8 @@ function toPlane(v, px, py) {
 const FRAMES = {
   wide: { pitch: 30, yaw: -3, fov: 30, box: [0.36, 0.98, 0.1, 0.84] },
   tall: { pitch: 44, yaw: 0, fov: 40, box: [-0.03, 1.03, 0.03, 0.37] },
-  strip: { pitch: 14, yaw: 0, fov: 28, box: [0.03, 0.97, 0.06, 0.94] },
+  strip: { pitch: 14, yaw: 0, fov: 28, box: [0.01, 0.99, 0.02, 0.98] },
+  column: { pitch: 40, yaw: 0, fov: 34, box: [0.05, 0.95, 0.12, 0.78] },
 };
 
 function fitCamera(spec, W, H, samples) {
@@ -252,7 +253,7 @@ float d=sqrt(d2);
 float core=exp(-d2*mix(40.,24.,vw*vw))*mix(.36,1.15,vw);
 float halo=(exp(-d2*9.)*.16+exp(-d*4.5)*.06)*hal*vw*vw+(exp(-d2*9.)*.05)*hal;
 float ring=vr*exp(-pow((d-.62)/.07,2.))*.32;
-vec3 c=(vc*(halo+ring)+mix(vc,vec3(1.),.5)*core)*va;
+vec3 c=(vc*(halo+ring)+mix(vc,vec3(1.),vc.b>vc.r?.12:.5)*core)*va;
 gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));
 }`;
 const VS_GLOW = `
@@ -562,20 +563,21 @@ export function mountAtlas(host, opts = {}) {
     const P = A.P, out = new Float32Array(P.N);
     const ti = filter.topic == null ? -1 : A.topics.indexOf(filter.topic);
     const per = new Float32Array(A.cities.length);
+    const warm = new Float32Array(A.cities.length); // the sodium haze comes from internships and programs, not labs
     let count = 0;
     for (let i = 0; i < P.N; i++) {
       const ring = P.flags[i] & 8;
       let b;
       if (ring) b = filter.remote && !results ? MATCH : 0;
       else if (!kinds[KINDS[P.kind[i]]]) b = 0;
-      else if (results) b = results.has(P.city[i]) ? MATCH : DIM;
+      else if (results) b = results.has(P.city[i]) ? MATCH : DIM_RESULTS;
       else if (filter.remote) b = DIM;
       else if (filter.topic != null) b = P.topic[i] === ti ? MATCH : DIM;
       else b = 1;
       out[i] = b * KIND_GAIN[P.kind[i]];
-      if (b >= 1 && !ring) count++, (per[P.city[i]] += 1);
+      if (b >= 1 && !ring) count++, (per[P.city[i]] += 1), P.kind[i] < 2 && (warm[P.city[i]] += 1);
     }
-    return { out, per, count };
+    return { out, per, warm, count };
   }
 
   function glowTargets(per) {
@@ -596,11 +598,11 @@ export function mountAtlas(host, opts = {}) {
   function apply(instant) {
     if (!A || !R) return { count: 0, top: [] };
     const tNow = now();
-    const { out, per, count } = computeTargets();
+    const { out, per, warm, count } = computeTargets();
     const P = A.P;
     const k = progress(tNow);
     if (!bFrom) (bFrom = new Float32Array(P.N)), (bTo = new Float32Array(P.N)), (bBuf = new Float32Array(P.N * 2));
-    const g = glowTargets(per);
+    const g = glowTargets(warm);
     if (!gFrom) (gFrom = new Float32Array(g.length)), (gTo = new Float32Array(g.length)), (gBuf = new Float32Array(g.length));
     for (let i = 0; i < P.N; i++) {
       bFrom[i] = instant ? out[i] : bFrom[i] + (bTo[i] - bFrom[i]) * k;
@@ -634,7 +636,7 @@ export function mountAtlas(host, opts = {}) {
   // ---- Camera
   function frameSpec() {
     const W = canvas?.clientWidth || host.clientWidth || 1, H = canvas?.clientHeight || host.clientHeight || 1;
-    const spec = { ...(mode === 'strip' ? FRAMES.strip : W / H >= 1.05 ? FRAMES.wide : FRAMES.tall), ...(opts.lens && typeof opts.lens === 'object' ? opts.lens : {}) };
+    const spec = { ...(mode === 'strip' ? (W / H < 0.9 ? FRAMES.column : FRAMES.strip) : W / H >= 1.05 ? FRAMES.wide : FRAMES.tall), ...(opts.lens && typeof opts.lens === 'object' ? opts.lens : {}) };
     if (opts.frame && typeof opts.frame === 'object') spec.box = [opts.frame.x0 ?? spec.box[0], opts.frame.x1 ?? spec.box[1], opts.frame.y0 ?? spec.box[2], opts.frame.y1 ?? spec.box[3]];
     return { spec, W, H };
   }

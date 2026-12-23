@@ -87,7 +87,12 @@
 }
 
 /* ---- The strip (Discover's results map) ---------------------------------------------------------- */
-.atlas--strip { border-radius: inherit; }
+.atlas--strip {
+  border-radius: inherit;
+  background-color: var(--night-0, #060709);
+  background-image: var(--grain), radial-gradient(60% 60% at 55% 45%, rgba(255, 180, 92, 0.06), transparent 72%);
+  background-repeat: repeat, no-repeat;
+}
 .atlas--strip::after {
   content: '';
   position: absolute;
