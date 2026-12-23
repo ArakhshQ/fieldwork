@@ -720,3 +720,6 @@ body.pg-contract { min-height: 100vh; background-color: var(--paper-2); backgrou
 /* 44px touch targets */
 .pg .pg-foot-brand .brand { min-height: 44px; }
 .pg-pricing .pr-calc .cc-row input[type='range'], .pg-schools .sch-students input[type='range'] { height: 44px; }
+
+/* The admin bar is dark on a paper page: its wordmark needs the light ink */
+.admin-page .site-header .brand { color: var(--paper); }

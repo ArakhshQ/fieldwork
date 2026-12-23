@@ -22,11 +22,12 @@ test('every stored program has a web page of its own, and every date is a real o
     for (const k of ['deadline', 'review'])
       if (x[k]) {
         assert.equal(new Date(`${x[k]}T12:00:00Z`).toISOString().slice(0, 10), x[k], award);
-        assert.ok(x[k].startsWith(String(data.summer)) && x[k] < `${data.summer}-06-01`, `${award} ${k} ${x[k]}`);
+        assert.ok(x[k] >= `${data.summer - 1}-12-01` && x[k] < `${data.summer}-06-01`, `${award} ${k} ${x[k]}`); // a few close on December 31
       }
     if (x.last) assert.ok(x.last < data.checked, award);
+    if (x.checked) assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(x.checked) && x.checked > data.checked, award);
     if (x.stipend) assert.match(x.stipend, /^\$[\d,]+( stipend| a week)$/, award);
-    assert.ok(Object.keys(x).every((k) => ['url', 'deadline', 'review', 'last', 'closed', 'note', 'stipend'].includes(k)), award);
+    assert.ok(Object.keys(x).every((k) => ['url', 'deadline', 'review', 'last', 'closed', 'note', 'stipend', 'checked'].includes(k)), award);
   }
 });
 
@@ -40,6 +41,9 @@ test('a deadline that has passed becomes "closed", never a date to apply by', ()
   assert.equal(after.closed, 'Applications for summer 2027 closed on February 1, 2027.');
   assert.equal(siteFacts({ url: 'javascript:alert(1)', deadline: '2027-02-01' }, { today: '2027-01-01' }), null);
   assert.equal(longDate('nonsense'), '');
+  // A row read on a later day says so; the others keep the day of the whole file.
+  assert.equal(before.siteChecked, '2026-12-22');
+  assert.equal(siteFacts({ ...x, checked: '2026-12-23' }, { today: '2027-02-01', checked: '2026-12-22', summer: 2027 }).siteChecked, '2026-12-23');
 });
 
 test('a hand-checked row wins, unless its own date has passed', () => {
@@ -80,7 +84,7 @@ test('search results and pages show the same official page, date and pay', async
 
   const seo = createSeo({ clock, catalog: { all: async () => ({ jobs: [] }) }, research: { all: async () => c } });
   const html = await seo.render(programPath(c.programs[0]), 'https://internium.app');
-  for (const part of ['Open the official page', `<time datetime="${x.deadline}">`, 'Save with its deadline', 'data-calendar="', 'We last read the program’s own page on December 22, 2026', x.stipend]) assert.ok(html.includes(part), part);
+  for (const part of ['Open the official page', `<time datetime="${x.deadline}">`, 'Save with its deadline', 'data-calendar="', `We last read the program’s own page on ${longDate(x.checked || data.checked)}`, x.stipend]) assert.ok(html.includes(part), part);
   assert.ok(!html.includes('Search the web for'));
   const hub = await seo.render('/reu-programs', 'https://internium.app');
   assert.ok(hub.includes(`<a href="${programPath(c.programs[0])}">Circuits of the Learning Brain</a>`) && hub.includes('Official page') && hub.includes('class="seo-save"'));
