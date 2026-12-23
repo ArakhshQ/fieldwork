@@ -1,7 +1,10 @@
 // Discover: the sentence-style search, its pickers, filters and results.
 import { $, el, toast, US_STATES, stateAbbr, reducedMotion, closeOnBackdrop, ago } from './ui.js';
 import { getState } from './store.js';
-import { opportunityCard } from './cards.js';
+import { opportunityCard, cardSkeleton } from './cards.js';
+import { placeOf, deadlineOf } from './facts.js';
+import { moment } from './moments.js';
+import { icon } from './icons.js';
 import { isPro, proHeaders } from './pro.js';
 import { createScout, takeScoutHandoff } from './studio.js';
 import { paintCampusStrip } from './campus.js';
@@ -228,6 +231,9 @@ let web = { state: 'idle', results: [], error: '', queries: [], warnings: '' };
 const SHOW_STEP = { listings: 9, programs: 6, labs: 6, web: 24 };
 let shownCount = { ...SHOW_STEP };
 let counts = null; // what's actually shown after filters, for the status line
+let failed = { listings: false, research: false }; // a catalog that didn't answer: an error with Retry
+let placeFilter = null; // a place picked in "Where these are": { city, state, text } or { remote: true }
+let atlas = null; // the results map (landing/atlas.js, strip mode), once mounted
 
 function searchInput() {
   return {
@@ -250,12 +256,7 @@ function searchInput() {
 
 function skeletons(n = 6) {
   const out = [];
-  for (let i = 0; i < n; i++) {
-    const s = el('div', null, 'card skeleton');
-    s.style.setProperty('--i', i);
-    s.append(el('span'), el('span'), el('span'), el('span'));
-    out.push(s);
-  }
+  for (let i = 0; i < n; i++) out.push(cardSkeleton(i));
   return out;
 }
 
@@ -348,7 +349,13 @@ async function runSearch({ typeOnce = false } = {}) {
   web = { state: 'idle', results: [], error: '', queries: [], warnings: '' };
   shownCount = { ...SHOW_STEP };
   counts = null;
+  failed = { listings: false, research: false };
+  placeFilter = null;
+  atlas?.clearResults();
+  $('results-side').hidden = true;
+  $('understood').hidden = true;
   $('starters').hidden = true;
+  $('empty').hidden = true;
   $('submit').disabled = true;
   $('result-title').textContent = 'Searching…';
   $('status').textContent = '';
@@ -369,7 +376,10 @@ async function runSearch({ typeOnce = false } = {}) {
           listings = d.results || [];
           showUnderstood(d.understood);
         })
-        .catch(() => (listings = []))
+        .catch(() => {
+          listings = [];
+          failed.listings = true;
+        })
         .then(renderResults),
     );
   if (useResearch)
@@ -379,7 +389,10 @@ async function runSearch({ typeOnce = false } = {}) {
           research = { programs: d.programs?.results || [], labs: d.labs?.results || [] };
           showUnderstood(d.understood);
         })
-        .catch(() => (research = { programs: [], labs: [] }))
+        .catch(() => {
+          research = { programs: [], labs: [] };
+          failed.research = true;
+        })
         .then(renderResults),
     );
   if (useWeb) jobs.push(runWeb(input));
@@ -391,6 +404,7 @@ async function runSearch({ typeOnce = false } = {}) {
   renderResults();
   toResults();
   const found = listings.length + research.programs.length + research.labs.length + web.results.length;
+  if (found) moment('search', { from: 'discover' });
   const kind = { internship: 'internships', research: 'research' }[input.type] || 'everything';
   noteTool(`Search: ${kind}, ${found} ${found === 1 ? 'result' : 'results'}`, found || web.state !== 'error' ? 'ok' : 'failed');
 }
@@ -421,24 +435,234 @@ function passes(r) {
     (!refine.open || ['open_signal', 'live_posting', 'active_award'].includes(r.status)) &&
     (refine.closed || r.status !== 'closed_signal') &&
     (!refine.funding || !!r.fundingEvidence) &&
-    (!refine.official || r.officialHint)
+    (!refine.official || r.officialHint) &&
+    (!placeFilter || samePlace(r, placeFilter))
   );
+}
+
+function samePlace(r, want) {
+  const p = placeOf(r);
+  if (want.remote) return !!(p?.remote || r.remote);
+  return !!p && p.city === want.city && p.state === want.state;
 }
 
 function sorted(list) {
   const out = list.filter(passes);
   const sort = $('sort').value;
   if (sort === 'title') out.sort((a, b) => a.title.localeCompare(b.title));
+  if (sort === 'deadline') {
+    const left = (r) => {
+      const d = deadlineOf(r);
+      return d && !d.passed ? d.days : 1e6;
+    };
+    out.sort((a, b) => left(a) - left(b));
+  }
   if (sort === 'source') out.sort((a, b) => Number(!!b.officialHint) - Number(!!a.officialHint));
   return out;
 }
 
-function groupHead(title, note, count) {
-  const head = el('div', null, 'group-head');
+function groupHead(title, note, count, key) {
+  const head = el('div', null, `group-head g-${key}`);
   const h = el('h3');
-  h.append(el('span', title), el('span', String(count), 'count'));
+  h.append(el('span', null, `group-dot g-${key}`), el('span', title), el('span', count.toLocaleString(), 'group-count ds-num'));
   head.append(h, el('p', note, 'fine'));
   return head;
+}
+
+// ---- What the search is using, as removable tokens -------------------------------------
+const FLAG_LABELS = { paid: 'Paid or funded', remote: 'Remote OK', noExperience: 'No experience needed', international: 'Open to international students', housing: 'Housing provided' };
+
+/** Take a phrase the server read from the words ("in Boston") back out of the typed words. */
+function dropFromWords(value) {
+  const q = $('query');
+  const words = String(value || '').trim();
+  if (!words) return;
+  const esc = words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  q.value = q.value.replace(new RegExp(`\\s*\\b(?:in|near|around|at|for)?\\s*${esc}\\b`, 'i'), '').replace(/\s{2,}/g, ' ').trim();
+}
+
+function renderTokens() {
+  const box = $('understood');
+  if (!box) return;
+  if (!lastQuery) {
+    box.hidden = true;
+    return;
+  }
+  const tokens = [];
+  const add = (label, onRemove, from = false) => tokens.push({ label, onRemove, from });
+  const rerun = () => {
+    renderSentence();
+    runSearch();
+  };
+  if (prefs.type !== 'all') add(prefs.type === 'research' ? 'Research only' : 'Internships only', () => ((prefs.type = 'all'), delete fromWords.type, rerun()), fromWords.type === prefs.type);
+  if (prefs.city || prefs.state) {
+    const from = !!(fromWords.city || fromWords.state);
+    add(placePhrase(), () => {
+      if (from) dropFromWords(prefs.city || prefs.state);
+      Object.assign(prefs, { city: '', state: '', radius: 0 });
+      delete fromWords.city;
+      delete fromWords.state;
+      rerun();
+    }, from);
+  }
+  if (prefs.season) {
+    const from = fromWords.season === prefs.season;
+    add(seasonPhrase(), () => {
+      if (from) dropFromWords(prefs.season.split(' ')[0]);
+      prefs.season = '';
+      delete fromWords.season;
+      rerun();
+    }, from);
+  }
+  for (const [k, label] of Object.entries(FLAG_LABELS))
+    if (prefs[k]) {
+      const from = k === 'remote' && fromWords.remote === true;
+      add(label, () => {
+        if (from) dropFromWords('remote');
+        prefs[k] = false;
+        delete fromWords[k];
+        rerun();
+      }, from);
+    }
+  if (prefs.level) add(prefs.level, () => ((prefs.level = ''), rerun()));
+  if (prefs.duration) add(prefs.duration, () => ((prefs.duration = ''), rerun()));
+  if (placeFilter)
+    add(placeFilter.remote ? 'Only remote' : `Only ${placeFilter.text}`, () => {
+      placeFilter = null;
+      renderResults();
+    });
+  box.hidden = !tokens.length;
+  if (!tokens.length) return box.replaceChildren();
+  const label = el('span', 'Using', 'tokens-label');
+  const list = tokens.map((t) => {
+    const b = el('button', null, `token${t.from ? ' from-words' : ''}`);
+    b.type = 'button';
+    b.setAttribute('aria-label', `Remove: ${t.label}`);
+    b.title = t.from ? 'Read from your words. Remove it' : 'Remove it';
+    b.append(el('span', t.label), icon('x', 'icon token-x'));
+    b.addEventListener('click', t.onRemove);
+    return b;
+  });
+  box.replaceChildren(label, ...list);
+}
+
+// ---- Where these are: the map strip and the places list ---------------------------------
+let atlasTried = false;
+let mapItems = [];
+
+async function ensureAtlas() {
+  if (atlasTried) return;
+  atlasTried = true;
+  try {
+    const mod = await import('./landing/atlas.js');
+    const host = $('results-atlas');
+    const a = mod.mountAtlas(host, { mode: 'strip', data: mod.loadAtlasData(), interactive: true });
+    const { renderer } = await a.ready;
+    if (renderer === 'none') {
+      a.destroy();
+      return;
+    }
+    atlas = a;
+    $('results-map').hidden = false;
+    atlas.showResults(mapItems);
+    // A tap on a lit city narrows the list to it.
+    host.addEventListener('atlas:city', (e) => {
+      const { city, state } = e.detail || {};
+      if (!city) return;
+      const st = state && state.length === 2 ? state : stateAbbr(state || '');
+      placeFilter = { city, state: st, text: `${city}, ${st}` };
+      renderResults();
+    });
+  } catch {
+    atlas = null;
+  }
+}
+
+function renderWhere(items, groups) {
+  const side = $('results-side');
+  const box = $('results-where');
+  if (!side || !box) return;
+  mapItems = items;
+  side.hidden = !items.length && !placeFilter;
+  if (side.hidden) return;
+  if (atlas) atlas.showResults(items);
+  else ensureAtlas();
+  const byPlace = new Map();
+  let remote = 0;
+  let unknown = 0;
+  for (const r of items) {
+    const p = placeOf(r);
+    if (p?.remote || r.remote) remote++;
+    if (!p || !p.city) {
+      if (!(p?.remote || r.remote)) unknown++;
+      continue;
+    }
+    const key = `${p.city}|${p.state}`;
+    const cur = byPlace.get(key) || { city: p.city, state: p.state, text: `${p.city}, ${p.state}`, n: 0 };
+    cur.n++;
+    byPlace.set(key, cur);
+  }
+  const top = [...byPlace.values()].sort((a, b) => b.n - a.n).slice(0, 7);
+  const max = Math.max(1, ...top.map((t) => t.n), remote);
+
+  // The tally: thin numerals beside bold words.
+  const tally = el('div', null, 'where-tally');
+  const kinds = [
+    ['listings', 'internships', 'internship'],
+    ['programs', 'summer programs', 'summer program'],
+    ['labs', 'new labs', 'new lab'],
+    ['web', 'from the web', 'from the web'],
+  ];
+  for (const [key, many, one] of kinds) {
+    const n = groups.find((g) => g.key === key)?.items.length || 0;
+    if (!n) continue;
+    const row = el('p', null, `tally-row g-${key}`);
+    row.append(el('span', n.toLocaleString(), 'tally-n ds-num'), el('span', n === 1 ? one : many, 'tally-label'));
+    tally.append(row);
+  }
+
+  const head = el('h3', 'Where these are', 'ds-eyebrow where-head');
+  const list = el('ol', null, 'where-list');
+  const row = (label, n, pick, on) => {
+    const li = el('li');
+    const b = el('button', null, 'where-row');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(!!on));
+    const bar = el('span', null, 'where-bar');
+    bar.style.setProperty('--w', `${Math.max(4, Math.round((n / max) * 100))}%`);
+    b.append(el('span', label, 'where-name'), bar, el('span', n.toLocaleString(), 'where-n ds-num'));
+    b.addEventListener('click', () => {
+      placeFilter = on ? null : pick;
+      renderResults();
+      if (!on) document.querySelector('.results-head')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    });
+    li.append(b);
+    return li;
+  };
+  for (const t of top) list.append(row(t.text, t.n, { city: t.city, state: t.state, text: t.text }, placeFilter && !placeFilter.remote && placeFilter.city === t.city && placeFilter.state === t.state));
+  if (remote) list.append(row('Remote', remote, { remote: true }, !!placeFilter?.remote));
+  const parts = [tally, head, list];
+  if (unknown) parts.push(el('p', `${unknown.toLocaleString()} without a stated place.`, 'fine where-note'));
+  parts.push(el('p', placeFilter ? 'Tap the place again to see every result.' : 'Tap a place to see only its listings.', 'fine where-hint'));
+  box.replaceChildren(...parts);
+}
+
+/** "119 open for “biology”" in the results heading, the number in thin numerals. */
+function paintTitle(total, waiting) {
+  const t = $('result-title');
+  if (waiting) {
+    t.textContent = 'Searching…';
+    return;
+  }
+  const q = lastQuery.q.trim();
+  t.replaceChildren(el('span', total.toLocaleString(), 'rt-count ds-num'), el('span', ` ${total === 1 ? 'result' : 'results'} for `, 'rt-words'), el('span', `“${q}”`, 'rt-q'));
+}
+
+function emptyAction(label, onClick, cls = 'button') {
+  const b = el('button', label, cls);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
 }
 
 function renderResults() {
@@ -478,10 +702,9 @@ function renderResults() {
   const waiting = loading && total === 0;
 
   $('results-tools').hidden = anyRaw === 0;
-  $('result-title').textContent = waiting
-    ? 'Searching…'
-    : `${total} ${total === 1 ? 'result' : 'results'} for ${lastQuery.q.trim()}`;
+  paintTitle(total, waiting);
   renderStatus();
+  renderTokens();
   $('warnings').textContent = web.state === 'error' ? web.error : web.warnings;
   $('query-list').replaceChildren(...web.queries.map((q) => el('li', q)));
   $('search-details').hidden = !web.queries.length;
@@ -497,12 +720,16 @@ function renderResults() {
   const prevIds = new Set([...cards.querySelectorAll('.card[data-id]')].map((c) => c.dataset.id));
   const nodes = [];
   let i = 0;
+  const onHover = (r) => {
+    const p = placeOf(r);
+    if (atlas && p?.city) atlas.pulse({ city: p.city, state: p.state });
+  };
   for (const g of groups) {
     const webLoading = g.key === 'web' && web.state === 'loading';
     if (!g.items.length && !webLoading) continue;
-    nodes.push(groupHead(g.title, g.note, g.items.length));
+    nodes.push(groupHead(g.title, g.note, g.items.length, g.key));
     for (const r of g.items.slice(0, shownCount[g.key])) {
-      const card = opportunityCard(r);
+      const card = opportunityCard(r, { from: 'discover', onHover });
       card.dataset.id = r.id;
       if (!prevIds.has(r.id)) {
         card.style.setProperty('--i', Math.min(i++, 8));
@@ -522,19 +749,46 @@ function renderResults() {
     if (webLoading) nodes.push(...skeletons(3));
   }
   cards.replaceChildren(...nodes);
+  // The places list counts every result that passes the other filters, so a picked place can be swapped.
+  const keep = placeFilter;
+  placeFilter = null;
+  const seenAll = new Set();
+  const everyItem = [...listings, ...research.programs, ...(refine.open ? [] : research.labs), ...web.results]
+    .filter((r) => (seenAll.has(r.url) ? false : seenAll.add(r.url)))
+    .filter(passes);
+  placeFilter = keep;
+  renderWhere(everyItem, groups);
   const empty = !loading && total === 0;
   $('empty').hidden = !empty;
   if (empty) {
-    $('empty-title').textContent = anyRaw
-      ? 'Nothing matches these filters'
-      : web.state === 'error'
-        ? 'Search didn’t finish'
-        : 'No results for this sentence';
-    $('empty-text').textContent = anyRaw
-      ? 'Turn off a filter above to see the other results.'
-      : web.state === 'error'
-        ? web.error
-        : 'Try a broader field, a bigger area, or fewer preferences.';
+    const q = lastQuery.q.trim();
+    const broke = (failed.listings || failed.research || web.state === 'error') && !anyRaw;
+    const acts = [];
+    if (anyRaw) {
+      $('empty-title').textContent = 'Nothing matches these filters';
+      $('empty-text').textContent = 'Turn off a filter above to see the other results.';
+      acts.push(
+        emptyAction('Show every result', () => {
+          Object.assign(refine, { open: false, funding: false, official: false });
+          for (const chip of document.querySelectorAll('[data-refine]')) chip.setAttribute('aria-pressed', 'false');
+          placeFilter = null;
+          renderResults();
+        }),
+      );
+    } else if (broke && !(failed.listings || failed.research) && web.error) {
+      $('empty-title').textContent = 'Search didn’t finish';
+      $('empty-text').textContent = web.error;
+      acts.push(emptyAction('Try again', () => runSearch()));
+    } else if (broke) {
+      $('empty-title').textContent = 'Couldn’t reach the list.';
+      $('empty-text').textContent = 'Check your connection and try again. Your saved items and applications still work.';
+      acts.push(emptyAction('Retry', () => runSearch()));
+    } else {
+      $('empty-title').textContent = `Nothing open for ‘${q}’ in the list yet.`;
+      $('empty-text').textContent = 'Job boards miss local places. Local Scout reads the websites of hospitals, labs, local companies and city offices near you. Or try a broader field or a bigger area.';
+      acts.push(emptyAction('Scout my area', () => $('web-more-button').click()));
+    }
+    $('empty-actions').replaceChildren(...acts);
   }
 }
 
@@ -565,12 +819,12 @@ function paintRecent() {
   const list = recentSearches();
   box.hidden = !list.length;
   if (!list.length) return;
-  const ul = el('ul');
+  const ul = el('ul', null, 'recent-list ds-rail');
   for (const s of list) {
     const where = s.city ? [s.city, s.state ? stateAbbr(s.state) : ''].filter(Boolean).join(', ') : s.state;
     const b = el('button', null, 'recent-item');
     b.type = 'button';
-    b.append(el('strong', s.q), el('span', [s.type === 'research' ? 'Research' : s.type === 'internship' ? 'Internships' : 'Everything', where].filter(Boolean).join(' · ')));
+    b.append(icon('refresh', 'icon recent-icon'), el('strong', s.q), el('span', [s.type === 'research' ? 'Research' : s.type === 'internship' ? 'Internships' : '', where].filter(Boolean).join(' · ')));
     b.addEventListener('click', () => {
       applyPreset({ q: s.q, type: s.type, city: s.city, state: s.state, season: s.season });
       runSearch();
@@ -589,8 +843,9 @@ function paintRecent() {
     }
     paintRecent();
   });
+  clear.setAttribute('aria-label', 'Clear recent searches');
   const head = el('div', null, 'recent-head');
-  head.append(el('h2', 'Recent searches'), clear);
+  head.append(el('h2', 'Recent', 'ds-eyebrow'), clear);
   box.replaceChildren(head, ul);
 }
 
@@ -709,6 +964,7 @@ export function initDiscover() {
   $('use-profile').addEventListener('click', fillFromProfile);
   for (const b of document.querySelectorAll('.search-mode'))
     b.addEventListener('click', () => {
+      setMode(b.dataset.mode);
       if (b.dataset.mode === 'find') {
         $('search-form').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
         $('query').focus({ preventScroll: true });
@@ -746,6 +1002,7 @@ export function initDiscover() {
     if (!location.hash.startsWith('#discover')) return;
     const h = takeScoutHandoff();
     if (!h?.wishes) return;
+    setMode('scout');
     setTimeout(() => {
       scout.fill(h.wishes, { run: h.run });
       scout.scrollIntoView();
@@ -756,6 +1013,7 @@ export function initDiscover() {
   pickUpHandoff();
   $('web-more-button').addEventListener('click', () => {
     if (!lastQuery) return;
+    setMode('scout');
     scout.fill({ city: lastQuery.city, state: lastQuery.state, field: lastQuery.q, radius: lastQuery.radius });
     scout.scrollIntoView();
   });
@@ -790,8 +1048,41 @@ export function initDiscover() {
     drawer.close();
   });
 
+  setMode('find');
+
+  // Phone: the map strip grows to a bigger map on a tap, and back.
+  const toggle = $('results-map-toggle');
+  toggle.addEventListener('click', () => {
+    const big = $('results-map').classList.toggle('big');
+    toggle.setAttribute('aria-expanded', String(big));
+    toggle.textContent = big ? 'Smaller map' : 'Bigger map';
+  });
+
   renderSentence();
   cyclePlaceholder();
+}
+
+/** The two ways to search are a switch: the Local Scout panel shows only when it's chosen. */
+function setMode(mode) {
+  for (const o of document.querySelectorAll('.search-mode')) o.setAttribute('aria-pressed', String(o.dataset.mode === mode));
+  const panel = $('discover-scout');
+  if (panel) panel.hidden = mode !== 'scout';
+}
+
+/** "2,500+" : live numbers, rounded down, never hard-coded. */
+function roundDown(n) {
+  if (!n) return '';
+  if (n < 100) return String(n);
+  const step = n >= 1000 ? 100 : 10;
+  return `${(Math.floor(n / step) * step).toLocaleString()}+`;
+}
+
+/** When the list was last read: "checked today", or the date when it is older than 36 hours. */
+function checkedWords(iso) {
+  const t = new Date(iso).valueOf();
+  if (Number.isNaN(t)) return '';
+  if (Date.now() - t < 36 * 3600000) return 'checked today';
+  return `checked ${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 }
 
 export function setSearchAvailability(c) {
@@ -801,7 +1092,18 @@ export function setSearchAvailability(c) {
   const programs = (config.research?.programs || 0) + (config.research?.labs || 0);
   const text = document.getElementById('find-mode-text');
   if (text && jobs + programs > 0)
-    text.textContent = `${jobs ? `${jobs.toLocaleString()} internships` : ''}${jobs && programs ? ' and ' : ''}${programs ? `${programs.toLocaleString()} research programs and labs` : ''}, in seconds.`;
+    text.textContent = `${jobs ? `${roundDown(jobs)} internships` : ''}${jobs && programs ? ' and ' : ''}${programs ? `${roundDown(programs)} research programs and labs` : ''}, in seconds.`;
+  // The live line above the heading: what's in the list right now.
+  const parts = [];
+  if (jobs) parts.push(`${roundDown(jobs)} internships`);
+  if (config.research?.programs) parts.push(`${roundDown(config.research.programs)} summer programs`);
+  if (config.research?.labs) parts.push(`${roundDown(config.research.labs)} new labs`);
+  const newest = [config.internships?.generatedAt, config.research?.generatedAt].filter(Boolean).sort().pop();
+  const live = $('disc-live');
+  if (live && parts.length) {
+    $('disc-live-text').textContent = `${parts.join(' · ')}${newest ? ` · ${checkedWords(newest)}` : ''}`;
+    live.hidden = false;
+  }
   $('setup').hidden = !!config.searchConfigured || internshipsReady() || researchReady();
   $('access').hidden = !config.accessCodeRequired;
 }
