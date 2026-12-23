@@ -27,6 +27,7 @@ import { createTranscriber } from './lib/transcribe.mjs';
 import { createSeo } from './lib/seo.mjs';
 import { createResumeCheck } from './lib/resume-check.mjs';
 import { withPhrase } from './lib/phrase.mjs';
+import { createAtlas, handleAtlas, fillBoard } from './lib/atlas.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -213,6 +214,7 @@ export function createApp({
   const speech = createSpeech({ env });
   const transcriber = createTranscriber({ env });
   const seo = createSeo({ catalog, research, clock });
+  const atlas = createAtlas({ catalog, research, clock }); // the night map on Home (/api/atlas, /atlas/us.svg, board rows)
   const resumeCheck = createResumeCheck({ env, clock });
   const admin = createAdmin({ env, fetchImpl, clock, ai });
   const visits = createVisits({ env, fetchImpl, clock });
@@ -570,6 +572,9 @@ export function createApp({
       return send(200, await findApplyLinks(target, fetchImpl, lookup ? { lookup } : {}));
     }
 
+    // The night map's data and the dot-matrix US (lib/atlas.mjs).
+    if ((url.pathname === '/api/atlas' || url.pathname === '/atlas/us.svg') && (await handleAtlas(req, res, url, { atlas, headers }))) return;
+
     if (req.method === 'GET' && url.pathname === '/api/config')
       return send(200, {
         searchConfigured: !!env.TAVILY_API_KEY,
@@ -725,6 +730,8 @@ export function createApp({
     } catch {
       return notFound();
     }
+    // Home: the freshest postings go into the board as plain HTML, so the proof shows before any script runs.
+    if (url.pathname === '/') bytes = fillBoard(bytes, await atlas.boardRows(6).catch(() => ''));
     return sendPage(target.mime, bytes, target.immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
   });
   server.on('close', () => stripeSetup?.stop());
@@ -742,7 +749,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   app.listen(port, host, () => {
     console.log('Internium server ready');
     // Warm the catalogs so the first visitor doesn't wait for the download.
-    fetch(`http://127.0.0.1:${port}/api/config`).catch(() => {});
+    fetch(`http://127.0.0.1:${port}/api/config`)
+      .then(() => fetch(`http://127.0.0.1:${port}/api/atlas`)) // and the night map, built once from them
+      .catch(() => {});
   });
   process.on('SIGTERM', () => app.close(() => process.exit(0)));
 }
