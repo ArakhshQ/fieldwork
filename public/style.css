@@ -2654,82 +2654,13 @@ html.voice-open { overflow: hidden; }
 .success-line { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(31, 158, 114, 0.1); color: #247950; font-weight: 600; }
 .connect .suggestion { padding: 10px 14px; font-size: 0.92rem; }
 
-/* ---- Lists and guides for people arriving from search (lib/seo.mjs) ---------- */
-.seo-search { display: flex; gap: 10px; margin: 24px 0 4px; max-width: 680px; }
-.seo-search input[type='search'] { flex: 1 1 auto; min-width: 0; min-height: 50px; font-size: 1.05rem; }
-.seo-search .button { flex: none; }
-.seo-body h3 { margin: 24px 0 10px; font-size: 1.08rem; }
-.seo-page { max-width: 860px; margin: 0 auto; padding: 34px var(--pad) 72px; }
-.seo-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: 0.88rem; }
-.seo-crumbs a { color: var(--ink-2); text-decoration: none; }
-.seo-crumbs a:hover { color: var(--sapphire); }
-.seo-page h1 { margin: 0; font-size: clamp(2rem, 4.6vw, 3rem); line-height: 1.08; text-wrap: balance; }
-.seo-lead { margin: 16px 0 8px; font-size: 1.12rem; line-height: 1.6; color: var(--ink-2); max-width: 64ch; }
-.seo-body h2 { margin: 42px 0 12px; font-size: 1.4rem; line-height: 1.2; scroll-margin-top: 84px; }
-.seo-body p, .seo-body > ul:not([class]) li, .seo-body > ol li { line-height: 1.7; color: var(--ink-2); }
-.seo-body p { margin: 0 0 14px; max-width: 70ch; }
-.seo-body > ul:not([class]), .seo-body > ol { display: grid; gap: 9px; margin: 0 0 16px; padding-left: 22px; max-width: 70ch; }
-.seo-body > ul:not([class]) strong, .seo-body > ol strong { color: var(--ink); font-weight: 600; }
-.seo-body a:not(.button) { color: var(--sapphire-ink); text-underline-offset: 3px; }
-.seo-list { margin: 0 0 14px; padding: 4px 18px; list-style: none; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.seo-list li { display: grid; gap: 3px; padding: 13px 0; border-top: 1px solid var(--line); }
-.seo-list li:first-child { border-top: 0; }
-.seo-list li > a, .seo-list li > strong { justify-self: start; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.seo-body .seo-list li > a { text-decoration: none; }
-.seo-body .seo-list li > a:hover { text-decoration: underline; }
-.seo-list span, .seo-table td span { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
 .seo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
 .seo-cards a { display: grid; gap: 4px; height: 100%; padding: 16px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); text-decoration: none; transition: box-shadow 0.2s var(--ease); }
 .seo-cards a:hover { box-shadow: 0 0 0 1px var(--sapphire), var(--shadow); }
 .seo-cards strong { color: var(--ink); font-weight: 600; }
 .seo-cards span { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
-.seo-jump, .seo-inline { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
-.seo-jump a, .seo-inline a { padding: 7px 13px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-size: 0.92rem; font-weight: 500; text-decoration: none; }
-.seo-inline { max-width: none !important; }
-.seo-jump span { color: var(--muted); }
-.seo-state { margin-bottom: 8px; border-radius: var(--r); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.seo-state summary { padding: 13px 18px; font-weight: 600; cursor: pointer; }
-.seo-state summary span { margin-left: 6px; color: var(--muted); font-weight: 500; }
-.seo-state .seo-list { margin: 0; box-shadow: none; border-top: 1px solid var(--line); border-radius: 0; background: none; }
-.seo-state > p { margin: 0; padding: 12px 18px; }
-.seo-body h2.seo-state-name { margin: 28px 0 10px; font-size: 1.1rem; }
-.seo-table-wrap { overflow-x: auto; margin-bottom: 14px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.seo-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.seo-table th, .seo-table td { padding: 12px 16px; text-align: left; vertical-align: top; line-height: 1.5; }
-.seo-table th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
-.seo-table td { border-top: 1px solid var(--line); }
-.seo-table td a { font-weight: 600; }
-.seo-table td span { display: block; }
-.seo-table time { white-space: nowrap; }
-.seo-template { margin: 0 0 16px; padding: 20px 22px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.seo-template p:last-child { margin-bottom: 0; }
-.seo-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; margin: 44px 0 0; padding: 26px 28px; border-radius: var(--r-xl); background: var(--royal-deep); --on-accent: #1a1a1c; }
-.seo-cta > div { flex: 1 1 320px; }
-.seo-body .seo-cta h2 { margin: 0 0 6px; color: var(--on-accent); }
-.seo-body .seo-cta p { margin: 0; color: #0a1336; }
-.seo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 24px; max-width: none !important; }
-.seo-facts { margin: 0 0 14px; padding: 4px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.seo-facts > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 18px; padding: 13px 0; border-top: 1px solid var(--line); }
-.seo-facts > div:first-child { border-top: 0; }
-.seo-facts dt { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
-.seo-facts dd { margin: 0; line-height: 1.55; }
-.seo-inline a span { margin-left: 4px; color: var(--muted); font-weight: 400; }
-.seo-body details.seo-state:target > summary { color: var(--sapphire); }
-@media (max-width: 560px) { .seo-facts > div { grid-template-columns: 1fr; } .seo-actions .button { flex: 1 1 100%; justify-content: center; } }
-.seo-note { margin-top: 40px; }
 .home-explore { margin-top: 34px; }
-.seo .site-header .button { gap: 0.28em; }
-.seo-table td .seo-small { display: none; }
-@media (max-width: 560px) {
-  .seo-search { flex-direction: column; }
-  .seo-search input[type='search'] { flex: none; font-size: 1rem; }
-  .seo-dates :is(th, td):nth-child(n + 3), .seo-wide, .seo .site-header nav a[href='/pricing'] { display: none; }
-  .seo-table td .seo-small { display: block; }
-  .seo-table th, .seo-table td { padding: 11px 12px; }
-  .seo-dates time { white-space: normal; }
-  .seo .site-header nav { flex-wrap: nowrap; gap: 0; }
-  .seo .site-header nav a { padding: 7px 6px; }
-}
+@media (max-width: 560px) { .seo-wide { display: none; } }
 /* A long phrase stays inside the card instead of widening the page. */
 .slot-field { min-width: 0; max-width: 100%; }
 .slot-field input#query { max-width: 100%; }
@@ -3512,10 +3443,6 @@ body[data-tier='diamond'] .connect-hero:not(.scout-hero) .connect-hero-title :is
 .example-top .example-in:hover { background: rgba(255, 236, 170, 0.22); }
 body[data-tier='diamond'] .example-top .example-in { background: rgba(190, 235, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(190, 235, 255, 0.4); color: #1d1d1f; }
 .plan .fair { font-size: 0.8rem; }
-.seo-faq { display: grid; gap: 10px; margin: 0 0 14px; }
-.seo-faq section { padding: 14px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.seo-faq h3 { margin: 0 0 6px; font-size: 1.02rem; }
-.seo-faq p { margin: 0; }
 
 /* ---- Launch offer: one gold line across the top, shown only while the offer runs ---- */
 .offer-bar { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 9px 16px; background: var(--gold-plate); color: #1b1505; font: 560 0.9rem/1.3 var(--sans); text-align: center; text-decoration: none; position: relative; z-index: 21; }
@@ -3542,26 +3469,6 @@ h1, .seo-page h1, .sch-hero h1 { line-height: 1.12; }
 }
 .welcome .home-scout { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
-/* ---- A program page's reason to use Internium: a gold panel after the facts ---- */
-.seo-gold {
-  margin: 26px 0 8px; padding: 26px 28px 24px; border-radius: var(--r-xl);
-  background: var(--gold-plate); color: var(--on-gold);
-  box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 240, 190, 0.45), 0 26px 60px -34px rgba(201, 161, 60, 0.75);
-}
-.seo-body .seo-gold h2 { margin: 2px 0 14px; color: #1c1503; font-size: clamp(1.45rem, 3.6vw, 1.8rem); line-height: 1.15; letter-spacing: -0.02em; }
-.seo-gold-kicker { margin: 0 !important; color: #3a2b07 !important; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-.seo-gold ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.seo-gold li { position: relative; padding-left: 28px; color: #2e2206; line-height: 1.6; }
-.seo-gold li::before { content: ''; position: absolute; left: 2px; top: 0.5em; width: 10px; height: 10px; border-radius: 2px; background: #fafafa; transform: rotate(45deg); }
-.seo-gold li strong { color: #1c1503; }
-.seo-gold-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0 !important; max-width: none !important; }
-.seo-gold-actions .button { background: #17140c; color: #f0dc9c; box-shadow: none; }
-.seo-gold-actions .button.ghost { background: rgba(28, 21, 3, 0.1); color: #1c1503; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.4); }
-.from-app .seo-gold-pro { display: none; }
-@media (max-width: 560px) {
-  .seo-gold { padding: 22px 18px 20px; margin-left: calc(-1 * min(var(--pad), 8px)); margin-right: calc(-1 * min(var(--pad), 8px)); }
-  .seo-gold-actions .button { flex: 1 1 100%; justify-content: center; }
-}
 
 /* ---- Phones and tablets: no see-through blur anywhere (18 Dec 2026) ----
    Safari on iPhone draws a blurred (backdrop-filter) layer as a separate picture and, while the page
@@ -3645,132 +3552,6 @@ h1, .seo-page h1, .sch-hero h1 { line-height: 1.12; }
 .billing-cancel-form .button.danger:hover:not(:disabled) { background: #f0f0f0; }
 .billing-cancel-form select { display: block; width: auto; }
 
-/* =====================================================================================
-   Program and REU pages that invite a next step (21 Dec 2026, lib/seo.mjs). Visitors from Google
-   landed on a wall of text and left. Now: the facts as tiles, a free email that writes itself in a
-   gold panel, what Internium does as silver (free) and gold (Pro) tiles, steps as cards, and
-   similar programs as cards. Silver for free things, gold for the hook and for Pro.
-   ===================================================================================== */
-.seo-ico { width: 22px; height: 22px; flex: none; }
-.seo-program { max-width: 980px; }
-.seo-kicker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-.seo-kicker span { padding: 4px 11px; border-radius: 999px; background: var(--glass-silver); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); color: var(--silver-hi); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; }
-.seo-kicker span:first-child { background: var(--glass-gold); color: var(--gold-ink); box-shadow: inset 0 0 0 1px rgba(255, 226, 140, 0.4); }
-
-/* The facts, as four tiles */
-.seo-glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 26px 0 0; }
-.seo-glance-tile { display: grid; align-content: start; gap: 4px; padding: 16px 16px 15px; border-radius: var(--r-lg); background: var(--glass-silver); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.06), var(--shadow); }
-.seo-glance-tile .seo-ico { color: var(--gold); margin-bottom: 4px; }
-.seo-glance-tile > span { color: var(--muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.seo-glance-tile strong { color: var(--ink); font-size: 1.12rem; line-height: 1.3; font-weight: 650; overflow-wrap: anywhere; }
-.seo-glance-tile small { color: var(--ink-2); font-size: 0.86rem; line-height: 1.45; }
-.seo-program .seo-actions { margin: 16px 0 0; }
-
-/* The free email, in gold */
-.seo-try { margin: 30px 0 0; padding: 26px 28px 22px; border-radius: var(--r-xl); background: var(--gold-plate); color: var(--on-gold); box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 240, 190, 0.45), 0 30px 70px -38px rgba(201, 161, 60, 0.8); }
-.seo-try-kicker { margin: 0 0 4px !important; color: #3a2b07 !important; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-.seo-body .seo-try h2 { margin: 0 0 8px; color: #1c1503; font-size: clamp(1.45rem, 3.4vw, 1.85rem); line-height: 1.15; letter-spacing: -0.02em; }
-.seo-body .seo-try-head p:not(.seo-try-kicker) { margin: 0; color: #2e2206; max-width: 62ch; }
-.seo-try-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 18px; margin-top: 20px; align-items: start; }
-.seo-try-form { display: grid; gap: 10px; }
-.seo-try-form label { display: grid; gap: 4px; }
-.seo-try-form label span { color: #3a2b07; font-size: 0.82rem; font-weight: 650; }
-.seo-try .seo-try-form input:not([type='checkbox']):not([type='file']):not([type='radio']), .seo-try .seo-try-form select { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid transparent; border-radius: 10px; background: rgba(0, 0, 0, 0.08); color: #1c1503; font: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.seo-try .seo-try-form input::placeholder { color: rgba(28, 21, 3, 0.42); }
-.seo-try .seo-try-form input:not([type='checkbox']):not([type='file']):not([type='radio']):hover, .seo-try .seo-try-form select:hover { border-color: transparent; }
-.seo-try .seo-try-form input:not([type='checkbox']):not([type='file']):not([type='radio']):focus, .seo-try .seo-try-form select:focus { outline: none; background: #4d4d4f; box-shadow: inset 0 0 0 2px #fafafa; }
-.seo-try-out { display: grid; gap: 10px; padding: 18px 20px; border-radius: 14px; background: #585859; color: #1d1f24; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
-.seo-body .seo-try-subject { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding-bottom: 10px; border-bottom: 1px solid rgba(0, 0, 0, 0.12); color: #1d1f24; max-width: none; }
-.seo-try-subject span { color: #6a6f78; font-size: 0.82rem; font-weight: 600; }
-.seo-try-subject strong { font-size: 0.95rem; }
-.seo-try-body { display: grid; gap: 10px; }
-.seo-body .seo-try-body p { margin: 0; color: #2a2d33; font-size: 0.95rem; line-height: 1.6; max-width: none; }
-.seo-body .seo-try-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; max-width: none; }
-.seo-try .button { background: #17140c; color: #f0dc9c; box-shadow: none; }
-.seo-try .button:hover:not(:disabled) { background: #000; color: #fff3c4; }
-.seo-try .button.ghost { background: transparent; color: #1c1503; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.35); }
-.seo-try-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
-.seo-try-more li { display: grid; gap: 4px; padding: 13px 15px; border-radius: 12px; background: rgba(0, 0, 0, 0.08); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); color: #2e2206; font-size: 0.9rem; line-height: 1.5; }
-.seo-try-more li.pro { background: rgba(23, 20, 12, 0.88); color: #e8dcb4; }
-.seo-try-more strong { color: #1c1503; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }
-.seo-try-more li.pro strong { color: #634f0f; }
-.seo-body .seo-try-more a { justify-self: start; color: #1c1503; font-weight: 650; }
-.seo-body .seo-try-more li.pro a { color: #342b07; }
-
-/* What Internium does: silver tiles for free, gold for Pro */
-.seo-offers { margin: 46px 0 0; }
-.seo-body .seo-offers h2 { margin: 0 0 4px; }
-.seo-body .seo-offers-sub { margin: 0 0 16px; color: var(--muted); }
-.seo-offers ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.seo-offers a { position: relative; display: grid; align-content: start; gap: 6px; height: 100%; padding: 18px 18px 17px; border-radius: var(--r-lg); background: var(--glass-silver); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.06); text-decoration: none; transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
-.seo-offers a:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.08), var(--shadow-lift); }
-.seo-offers li.pro a { background: var(--glass-gold-soft); box-shadow: inset 0 1px 0 rgba(255, 236, 170, 0.35), inset 0 0 0 1px rgba(255, 226, 140, 0.3); }
-.seo-offers .seo-ico { color: var(--silver-hi); }
-.seo-offers li.pro .seo-ico { color: var(--gold); }
-.seo-offers em { position: absolute; top: 16px; right: 16px; padding: 3px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.05); color: var(--silver-hi); font-size: 0.72rem; font-style: normal; font-weight: 700; letter-spacing: 0.04em; }
-.seo-offers li.pro em { background: var(--gold-plate); color: #1c1503; }
-.seo-offers strong { margin-top: 6px; color: var(--ink); font-size: 1.02rem; font-weight: 650; }
-.seo-offers span { color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; }
-
-/* What students work on: short, with the rest a click away */
-.seo-body .seo-about { font-size: 1.05rem; color: var(--ink); }
-.seo-more { margin: -4px 0 12px; }
-.seo-more summary { display: inline-flex; color: var(--gold-ink); font-weight: 600; cursor: pointer; }
-.seo-more[open] summary { margin-bottom: 10px; }
-
-/* How to apply, as numbered cards */
-.seo-body ol.seo-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; max-width: none; }
-.seo-body ol.seo-steps li { position: relative; padding: 18px 18px 16px 58px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); counter-increment: step; line-height: 1.6; }
-.seo-body ol.seo-steps li::before { content: counter(step); position: absolute; left: 16px; top: 16px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent-dark); font-weight: 700; font-size: 0.9rem; }
-.seo-body ol.seo-steps strong { display: block; margin-bottom: 2px; }
-
-/* Other programs as cards */
-.seo-pcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
-.seo-pcards a { display: grid; gap: 4px; height: 100%; padding: 15px 17px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line); text-decoration: none; transition: box-shadow 0.2s var(--ease), transform 0.2s var(--ease); }
-.seo-pcards a:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--silver-hi), var(--shadow-lift); }
-.seo-pcards strong { color: var(--ink); font-weight: 600; line-height: 1.4; }
-.seo-pcards span, .seo-pcards small { color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
-.seo-pcards em { justify-self: start; margin-top: 4px; padding: 3px 9px; border-radius: 999px; background: var(--glass-gold-soft); color: var(--gold-ink); font-size: 0.8rem; font-style: normal; font-weight: 600; }
-
-/* The closing band: search, and save this one */
-.seo-band { display: grid; gap: 4px; margin: 46px 0 0; padding: 28px; border-radius: var(--r-xl); background: var(--royal-deep); box-shadow: inset 0 0 0 1px rgba(255, 226, 140, 0.28), 0 30px 60px -40px rgba(201, 161, 60, 0.6); }
-.seo-band .seo-try-kicker { color: var(--gold) !important; }
-.seo-body .seo-band h2 { margin: 0 0 6px; }
-.seo-body .seo-band p { margin: 0; }
-.seo-band .seo-search { margin: 16px 0 0; max-width: none; }
-.seo-body .seo-band-save { margin-top: 10px; }
-
-/* REU list pages: what Internium does with the list */
-.seo-offer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 22px 0 6px; }
-.seo-offer-card { display: grid; align-content: start; gap: 4px; padding: 15px 16px; border-radius: var(--r-lg); background: var(--glass-silver); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(0, 0, 0, 0.06); text-decoration: none; }
-.seo-offer-card .seo-ico { color: var(--silver-hi); margin-bottom: 4px; }
-.seo-offer-card strong { color: var(--ink); font-weight: 650; }
-.seo-offer-card span { color: var(--ink-2); font-size: 0.88rem; line-height: 1.5; }
-.seo-offer-card.pro { background: var(--gold-plate); box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.5), 0 18px 40px -26px rgba(201, 161, 60, 0.8); transition: transform 0.2s var(--ease); }
-.seo-offer-card.pro:hover { transform: translateY(-2px); }
-.seo-offer-card.pro .seo-ico, .seo-offer-card.pro strong { color: #1c1503; }
-.seo-offer-card.pro span { color: #2e2206; }
-.seo-list li { transition: background 0.15s; }
-.seo-list li:hover { background: rgba(0, 0, 0, 0.013); }
-.from-app .seo-try-more li.pro, .from-app .seo-offers li.pro, .from-app .seo-offer-card.pro { display: none; }
-
-@media (max-width: 860px) {
-  .seo-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .seo-offers ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .seo-try-grid { grid-template-columns: 1fr; }
-}
-@media (max-width: 560px) {
-  .seo-try { padding: 22px 16px 18px; margin-left: calc(-1 * min(var(--pad), 8px)); margin-right: calc(-1 * min(var(--pad), 8px)); }
-  .seo-try-out { padding: 16px; }
-  .seo-try-more, .seo-offers ul, .seo-body ol.seo-steps, .seo-pcards, .seo-offer { grid-template-columns: 1fr; }
-  .seo-try-actions .button, .seo-program .seo-actions .button { flex: 1 1 100%; justify-content: center; }
-  .seo-glance-tile { padding: 14px 13px; }
-  .seo-glance-tile strong { font-size: 1rem; }
-  .seo-band { padding: 22px 18px; }
-  .seo-band .seo-search { flex-wrap: wrap; }
-  .seo-band .seo-search .button { flex: 1 1 100%; justify-content: center; }
-}
-
 /* ---- The free-trial card (trial-offer.js): a gold card, shown once per browser on any page ---- */
 dialog.trial-card { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 24px; background: transparent; color: #1c1503; overflow: visible; }
 dialog.trial-card[open] { animation: trial-card-in 0.45s var(--glide); }
@@ -3836,20 +3617,6 @@ dialog.trial-card::backdrop { background: rgba(6, 7, 9, 0.62); backdrop-filter: 
   .home-topics .chip { padding: 9px 14px; }
 }
 
-/* Program pages: small Save in the deadline tables, and when we last read the official page. */
-.seo-save { margin-left: 10px; padding: 2px 11px; border: 0; border-radius: 999px; background: var(--glass-silver); color: var(--ink); font: 600 0.8rem/1.5 var(--sans); cursor: pointer; text-decoration: none; }
-.seo-save:hover { background: var(--accent); color: var(--on-accent-dark, #14171c); }
-.seo-program .seo-read { margin: 10px 0 0; }
-@media (max-width: 600px) { .seo-save { padding: 6px 14px; } }
-
-/* On a phone the deadline, the pay and the official page fit the first screen; who leads it and who can apply are in the fine print. */
-@media (max-width: 600px) {
-  .seo-program .seo-glance { margin-top: 14px; }
-  .seo-program .seo-glance-tile:nth-child(n + 3) { display: none; }
-  .seo-program .seo-lead { font-size: 1rem; }
-  .seo-program h1 { font-size: 1.75rem; }
-}
-.seo-body .seo-offer { margin: 26px 0 8px; }
 
 /* Result cards: the way to the posting is the filled button, tracking it the quiet one. */
 .card-foot .fine { flex: 1 1 100%; }
@@ -4008,15 +3775,6 @@ body[data-check='busy'] .check-output { min-height: 60vh; display: grid; place-i
   .site-header nav a[href='/reu-programs'] { white-space: nowrap; }
 }
 
-/* The band on list and program pages */
-.seo-check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; margin: 40px 0 6px; padding: 22px 24px; border-radius: 20px; background: #68686a; color: #1d180b; box-shadow: 0 0 0 1px rgba(236, 209, 137, 0.7), 0 30px 60px -40px rgba(0, 0, 0, 0.304); }
-.seo-check-score { display: flex; align-items: baseline; font: 700 2.9rem/1 var(--display); letter-spacing: -0.05em; }
-.seo-check-score span { color: #b8902f; }
-.seo-check h2, .seo-body .seo-check h2 { margin: 0 0 4px; color: #1d180b; font-size: 1.3rem; letter-spacing: -0.02em; }
-.seo-check p, .seo-body .seo-check p { margin: 0; color: #544720; font-size: 0.97rem; line-height: 1.5; }
-.seo-check .button { background: #17140c; color: #f6e2a4; white-space: nowrap; }
-.seo-check .button:hover { background: #000; color: #fff1c2; }
-@media (max-width: 700px) { .seo-check { grid-template-columns: minmax(0, 1fr); } .seo-check-score { display: none; } .seo-check .button { justify-content: center; } }
 
 /* Pricing and the upgrade window */
 .pricing-try a { color: #634f0f; font-weight: 600; text-underline-offset: 4px; }
@@ -4053,7 +3811,6 @@ body[data-cycle='season'] .when-monthly, body[data-cycle='monthly'] .when-season
 .plans .plan.plan-pro ul li::before { background: rgba(28, 21, 3, 0.86); }
 .plans .plan.plan-pro ul li::after { border-color: #f4e0a0; }
 .price-plans .plan-pro > .button { min-height: 50px; }
-@media (max-width: 700px) { .seo-band .seo-search { flex-wrap: nowrap; } .seo-band .seo-search .button { flex: none; } }
 @media (max-width: 385px) { .site-header { gap: 6px; } .site-header nav a { padding: 7px 6px; font-size: 0.8rem; } .site-header .account .button { padding-left: 12px; padding-right: 12px; } }
 
 .upsell-dialog .upsell-list { margin-top: 18px; }

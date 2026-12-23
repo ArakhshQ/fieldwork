@@ -58,7 +58,8 @@ test('a program page says what the record says, labels what it doesn’t know, a
   const seo = seoFor({ programs: [r, reu({ title: 'Robots in the Wild', pi: 'Bo Other' }), nih()] });
   const html = await seo.render(programPath(r), 'https://internium.app');
   assert.match(html, /<title>Example University REU: Circuits of the Learning Brain<\/title>/);
-  assert.match(html, /<h1>Circuits of the Learning Brain, Example University<\/h1>/);
+  // The h1 reads as the whole name; on screen the parts are split, but the words and their order are the same.
+  assert.equal(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]+>/g, ''), 'Circuits of the Learning Brain, Example University');
   for (const part of ['Austin, TX', 'Led by Ada Person', 'Not in the award record', 'April 2025 to March 2028', 'Each summer ten undergraduates', 'From the National Science Foundation record', 'The grant record doesn’t give its web address', 'https://etap.nsf.gov/', 'More programs at Example University', 'Robots in the Wild', 'href="/pricing"'])
     assert.ok(html.includes(part), part);
   assert.ok(!html.includes('ada@example.edu'), 'the lead’s email is not printed on a public page');
@@ -71,10 +72,11 @@ test('a program page says what the record says, labels what it doesn’t know, a
   assert.match(saved.url, /^https:\/\/www\.nsf\.gov\//);
   assert.equal(saved.kind, 'Summer research program');
   assert.ok(!('email' in saved));
-  // The page leads with tiles and a free email, then what Internium does, then the long sections.
+  // The page leads with the glance card, then the program file (each fact with its source), what students do,
+  // the free email, what Internium does, and how to apply.
   const at = (s) => html.indexOf(s);
-  assert.ok(at('class="seo-glance"') > 0 && at('class="seo-glance"') < at('data-draft='), 'facts as tiles first');
-  assert.ok(at('<h2>What students work on') < at('data-draft=') && at('data-draft=') < at('class="seo-offers"') && at('class="seo-offers"') < at('<h2>How to apply') && at('<h2>How to apply') < at('class="seo-facts"'), 'then what students do, the email, the offers, how to apply, and the fine print');
+  assert.ok(at('class="seo-glance"') > 0 && at('class="seo-glance"') < at('class="seo-facts"'), 'facts as tiles first');
+  assert.ok(at('class="seo-facts"') < at('<h2>What students work on') && at('<h2>What students work on') < at('data-draft=') && at('data-draft=') < at('class="seo-offers"') && at('class="seo-offers"') < at('<h2>How to apply'), 'then the file, what students do, the email, the offers and how to apply');
   assert.ok(html.includes('Write to Dr. Person in a minute'));
   assert.ok(html.includes('Dear Dr. Person,') && html.includes('[your college]'), 'the email is on the page before anyone types');
   assert.ok(html.includes('NSF REU</span>') && html.includes('Summer 2027</span>'), 'chips above the name');
@@ -208,7 +210,7 @@ test('REU list pages say what Internium does after the deadlines and before the 
   const seo = seoFor({ programs });
   for (const path of ['/reu-programs', '/reu-programs/chemistry']) {
     const html = await seo.render(path, 'https://internium.app');
-    assert.ok(html.includes('class="seo-offer"') && html.indexOf('class="seo-offer"') < html.indexOf(path === '/reu-programs' ? '<h2>By field' : '<ul class="seo-list"'), path);
+    assert.ok(html.includes('class="seo-offer"') && html.indexOf('class="seo-offer"') < html.indexOf(path === '/reu-programs' ? '<h2>By field' : 'class="seo-list'), path);
     const dates = html.indexOf('class="seo-table seo-dates"');
     assert.ok(dates < 0 || dates < html.indexOf('class="seo-offer"'), `${path}: the deadlines come first`);
     assert.equal(html.match(/class="seo-offer"/g).length, 1);
