@@ -1,8 +1,8 @@
 {
- "generatedAt": "2027-01-01T16:04:49.529Z",
+ "generatedAt": "2027-01-02T14:50:40.585Z",
  "windowDays": 120,
  "programCount": 950,
- "labCount": 2456,
+ "labCount": 2357,
  "sources": {
   "nsfPrograms": {
    "ok": true,
@@ -14,11 +14,11 @@
   },
   "nsfLabs": {
    "ok": true,
-   "count": 386
+   "count": 388
   },
   "nihLabs": {
    "ok": true,
-   "count": 2070
+   "count": 1969
   }
  }
 }
